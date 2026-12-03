@@ -108,6 +108,15 @@ class HomeAssistant:
             hits = _match(target, states)
         return [h for h in hits if self.allowed(h["entity_id"])], [h for h in hits if not self.allowed(h["entity_id"])]
 
+    @staticmethod
+    def _in_room(room: str | None, allowed: list[dict[str, Any]], refused: list[dict[str, Any]]):
+        """Narrow matches to entities whose name has every word of the room's name, if any do."""
+        words = _words(room or "")
+        if not words:
+            return allowed, refused
+        here = [e for e in allowed if words <= _entity_words(e)]
+        return (here, [e for e in refused if words <= _entity_words(e)]) if here else (allowed, refused)
+
     # ------------------------------------------------------------------ actions
     async def set_power(self, entity: dict[str, Any], on: bool) -> None:
         eid = entity["entity_id"]
@@ -139,6 +148,8 @@ class HomeAssistant:
         target = slots.get("target", "")
         try:
             allowed, refused = await self.resolve(target)
+            if not _words(target):  # "the lights": prefer the ones in the room this device is in
+                allowed, refused = self._in_room(_device_room(ctx), allowed, refused)
         except HomeAssistantError as exc:
             return Reply(str(exc), error=True)
         if not allowed:
@@ -189,13 +200,22 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in GENERIC}
 
 
+def _entity_words(s: dict[str, Any]) -> set[str]:
+    return _words(_friendly(s)) | _words(s.get("entity_id", "").split(".", 1)[-1].replace("_", " "))
+
+
+def _device_room(ctx: SkillContext) -> str | None:
+    conn = ctx.rt.devices.connections.get(ctx.device_id) if ctx.device_id and hasattr(ctx.rt, "devices") else None
+    return getattr(conn, "room", None)
+
+
 def _match(target: str, states: list[dict[str, Any]]) -> list[dict[str, Any]]:
     tw = _words(target)
     wants_light = bool(re.search(r"\b(light|lights|lamp|lamps)\b", target))
     scored = []
     for s in states:
         eid = s.get("entity_id", "")
-        names = _words(_friendly(s)) | _words(eid.split(".", 1)[-1].replace("_", " "))
+        names = _entity_words(s)
         if not tw:  # "the lights": every light (never switches, which may power other things)
             if wants_light and eid.startswith("light."):
                 scored.append((1.0, s))

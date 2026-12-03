@@ -184,6 +184,7 @@ export interface Device {
   online: boolean;
   live: LiveDevice | null;
   voice: VoiceState | null;
+  settings?: { wake_threshold?: number } | null;
 }
 
 export interface Approval {

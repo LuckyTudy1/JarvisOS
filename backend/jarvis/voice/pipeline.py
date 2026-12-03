@@ -117,10 +117,10 @@ class VoicePipeline:
         await self.device.start_listening()
 
     def _wake_detector(self):
-        gen = getattr(self.rt.voice, "generation", 0)
+        gen = (getattr(self.rt.voice, "generation", 0), self.rt.devices.wake_threshold(self.device.id))
         if self._wake_gen != gen:
             make = getattr(self.rt.voice, "make_wake", None)
-            self._wake = make() if callable(make) else self.rt.voice.wake
+            self._wake = make(threshold=gen[1]) if callable(make) else self.rt.voice.wake
             self._wake_gen = gen
         return self._wake
 

@@ -8,7 +8,7 @@
 4. **Understanding.** A built-in parser handles everyday commands with no internet and no Claude. Anything else is a question for Claude, if you've connected it ([integrations](integrations.md#claude)).
 5. **Reply.** Piper speaks in a British voice (`en_GB-alan-medium`). Long Claude answers are spoken sentence by sentence as they arrive.
 
-Say "Jarvis" again, or press the action button, while it's speaking to interrupt it.
+Say "Jarvis" again, or press the action button, while it's speaking to interrupt it. The microphone mute button on an Echo Dot or `jarvis-device` is respected: while muted, JARVIS ignores the wake word and the light ring shows the muted colour.
 
 ## Things to say
 
@@ -16,6 +16,8 @@ These work without Claude or the internet unless marked.
 
 | Kind | Examples |
 |---|---|
+| Interrupting | "Jarvis, stop", "be quiet", "cancel that", "repeat that" |
+| Help | "what can you do" |
 | Timers | "Jarvis, set a timer for ten minutes", "how long is left on the timer", "cancel the pasta timer" |
 | Alarms | "wake me up at half past six", "set an alarm for 7am on weekdays", "snooze", "stop" |
 | Reminders | "remind me to put the bins out at eight" |

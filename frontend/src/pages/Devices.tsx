@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { api, Device, LiveDevice, Reply } from "../api";
 import { fmtTime, useAction, useApi, useSession } from "../hooks";
-import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Modal, Note, PageHeader, ReauthDialog, StateBadge } from "../components/ui";
+import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Modal, Note, PageHeader, ReauthDialog, StateBadge, Toggle } from "../components/ui";
 
 const LINK_LABELS: Record<string, string> = {
   echomuse: "Echo Dot (EchoMuse)",
@@ -177,9 +177,15 @@ function DeviceBody({ device }: { device: Device }) {
 function EditDevice(props: { device: Device; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(props.device.name);
   const [room, setRoom] = useState(props.device.room ?? "");
+  const own = props.device.settings?.wake_threshold;
+  const [customWake, setCustomWake] = useState(own !== undefined);
+  const [wake, setWake] = useState(own ?? 0.5);
   const { run, busy } = useAction();
   const save = async () => {
-    const r = await run(() => api.patch(`/devices/${props.device.id}`, { name, room }), "Saved");
+    const r = await run(
+      () => api.patch(`/devices/${props.device.id}`, { name, room, wake_threshold: customWake ? wake : null }),
+      "Saved",
+    );
     if (r !== undefined) {
       props.onSaved();
       props.onClose();
@@ -204,9 +210,18 @@ function EditDevice(props: { device: Device; onClose: () => void; onSaved: () =>
         <Field label="Name">
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         </Field>
-        <Field label="Room" hint="Used for multi-room: “turn on the kitchen lights” from the kitchen Dot, and wake arbitration.">
+        <Field label="Room" hint="“Turn on the lights” said to this device means the lights in this room, when their names include the room’s name.">
           <input value={room} onChange={(e) => setRoom(e.target.value)} maxLength={60} />
         </Field>
+        <Toggle checked={customWake} onChange={setCustomWake} label="Its own wake word sensitivity" />
+        {customWake && (
+          <Field
+            label={`Wake threshold ${wake.toFixed(2)}`}
+            hint="Lower wakes more easily (for a quiet voice or a far corner); higher means fewer false wakes (next to a TV). Otherwise the Voice page's setting applies."
+          >
+            <input type="range" min={0.2} max={0.9} step={0.05} value={wake} onChange={(e) => setWake(Number(e.target.value))} aria-label="Wake threshold for this device" />
+          </Field>
+        )}
       </div>
     </Modal>
   );

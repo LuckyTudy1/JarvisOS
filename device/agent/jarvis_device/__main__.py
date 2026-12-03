@@ -61,12 +61,16 @@ def discover(timeout: float = 5.0) -> str | None:
 
 
 async def keyboard(agent: DeviceAgent) -> None:  # pragma: no cover - interactive
+    """Keys typed in a terminal act as the device's buttons. Only used when stdin is a terminal:
+    under systemd stdin is /dev/null, and reading it must not stop the agent."""
     loop = asyncio.get_running_loop()
     print("Keys: Enter = action button, + / - = volume, m = mute, q = quit")
     while True:
         line = await loop.run_in_executor(None, sys.stdin.readline)
+        if line == "":  # end of input: no more keys, but keep running
+            return
         key = line.strip().lower()
-        if key == "q" or line == "":
+        if key == "q":
             raise SystemExit(0)
         if key in KEYS:
             await agent.press(KEYS[key])
@@ -109,11 +113,12 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - interactiv
     print(f"Connecting to {controller} as {cfg.device_id} ...")
 
     async def amain():
-        kb = asyncio.create_task(keyboard(agent))
+        kb = asyncio.create_task(keyboard(agent)) if sys.stdin is not None and sys.stdin.isatty() else None
         try:
             await agent.run_forever()
         finally:
-            kb.cancel()
+            if kb is not None:
+                kb.cancel()
 
     try:
         asyncio.run(amain())

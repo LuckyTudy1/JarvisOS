@@ -79,6 +79,26 @@ async def test_ha_controls_only_allowed_devices(ha):
     assert calls[-1][2]["rgb_color"] == [0, 0, 255]
 
 
+async def test_ha_lights_from_a_device_mean_the_lights_in_its_room(ha):
+    from types import SimpleNamespace
+
+    rt, calls = ha
+    rt.devices.connections["kitchen-dot"] = SimpleNamespace(room="Kitchen")
+    rt.devices.connections["hall-dot"] = SimpleNamespace(room="Hall")  # no lights named "hall"
+    try:
+        r = await rt.assistant.handle("turn off the lights", device_id="kitchen-dot", principal=_owner(rt))
+        assert r.speech == "Okay, Kitchen Light is off."
+        assert calls[-1][2] == {"entity_id": "light.kitchen"}
+        n = len(calls)
+        await rt.assistant.handle("turn off the lights", device_id="hall-dot", principal=_owner(rt))
+        assert [c[2]["entity_id"] for c in calls[n:]] == ["light.bedroom", "light.kitchen"]  # all of them
+        await rt.assistant.handle("turn on the bedroom light", device_id="kitchen-dot", principal=_owner(rt))
+        assert calls[-1][2] == {"entity_id": "light.bedroom"}  # a named light is never narrowed to the room
+    finally:
+        rt.devices.connections.pop("kitchen-dot")
+        rt.devices.connections.pop("hall-dot")
+
+
 async def test_ha_safety_domains_are_never_controlled(ha):
     rt, calls = ha
     n = len(calls)

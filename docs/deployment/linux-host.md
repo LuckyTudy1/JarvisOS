@@ -56,6 +56,7 @@ sudo deploy/install.sh
 | `--dry-run` | Print every command it would run, change nothing |
 | `--yes` | Don't ask before installing Debian packages |
 | `--device` | Also use this computer's microphone and speaker, as a JARVIS device |
+| `--device-only` | On a *second* machine (a spare Pi in another room): install only the microphone/speaker agent, no jarvisd. See [adding devices](../guides/devices.md) |
 | `--no-voice` | Leave out the local speech engines (use a Wyoming server, or text only) |
 | `--no-start` | Install, but don't start the service |
 

@@ -8,6 +8,7 @@ import asyncio
 import json
 import socket
 import struct
+import sys
 
 import numpy as np
 import pytest
@@ -263,3 +264,58 @@ def test_agent_led_description_and_mixing():
     pb.push("speech", (np.ones(50, dtype=np.int16) * 1000).tobytes())
     out = np.frombuffer(pb.read(200), dtype=np.int16)
     assert out[0] == 1150 and out[60] == 1000  # music ducked under speech, then full level
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX process handling")
+def test_device_agent_keeps_running_without_a_terminal(tmp_path):
+    """As a systemd service the agent's stdin is /dev/null. It must connect and stay up, not quit."""
+    import os
+    import socket
+    import subprocess
+    import time
+
+    import httpx2 as httpx
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env = {**os.environ, "JARVIS__VOICE__ASR__ENGINE": "disabled", "JARVIS__VOICE__WAKE__ENGINE": "disabled",
+           "JARVIS__VOICE__TTS__ENGINE": "tone", "JARVIS__SERVER__MDNS": "false", "JARVIS__UPDATES__AUTO_CHECK": "false"}
+    env.pop("ANTHROPIC_API_KEY", None)
+    server = subprocess.Popen([sys.executable, "-m", "jarvis.main", "--data-dir", str(tmp_path / "data"),
+                               "--host", "127.0.0.1", "--port", str(port), "--log-level", "WARNING"], env=env,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    agent = None
+    try:
+        base = f"http://127.0.0.1:{port}/api/v1"
+        for _ in range(120):
+            try:
+                if httpx.get(base + "/health").status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            time.sleep(0.25)
+        code = httpx.get(base + "/setup/status").json()["setup_code"]
+        token = httpx.post(base + "/setup", json={"setup_code": code, "username": "owner",
+                                                  "password": "Agent-Test-Pass-42", "pin": "2468"}).json()["token"]
+        agent = subprocess.Popen([sys.executable, "-m", "jarvis_device", "--null-audio", "--name", "kitchen-pi",
+                                  "--controller", f"ws://127.0.0.1:{port}"],
+                                 env={**env, "JARVIS_DEVICE_DIR": str(tmp_path / "agent")},
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        devices = []
+        for _ in range(60):
+            devices = httpx.get(base + "/devices", headers={"Authorization": f"Bearer {token}"}).json()
+            if devices:
+                break
+            time.sleep(0.25)
+        assert [(d["name"], d["approved"]) for d in devices] == [("kitchen-pi", False)]  # waiting for approval
+        time.sleep(1)
+        assert agent.poll() is None  # still running
+    finally:
+        for proc in (agent, server):
+            if proc is not None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()

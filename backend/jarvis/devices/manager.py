@@ -24,6 +24,7 @@ class DeviceManager:
         self.pipelines: dict[str, VoicePipeline] = {}
         self._pending_wakes: list[tuple[DeviceConnection, float, str]] = []
         self._arbitration: asyncio.Task | None = None
+        self._settings_cache: dict[str, float | None] = {}
         for topic in ("timer.finished", "alarm.ringing", "reminder.due", "alarm.stopped", "schedule.missed"):
             rt.events.subscribe(topic, self._on_schedule_event)
 
@@ -63,6 +64,34 @@ class DeviceManager:
         self.rt.db.update("devices", "id", device_id, {"approved": approved})
         self.rt.events.publish_nowait("device.approved", {"id": device_id, "approved": approved}, "devices")
 
+    # ------------------------------------------------------------------ per-device settings
+    def settings(self, device_id: str) -> dict[str, Any]:
+        row = self.rt.db.query_one("SELECT settings FROM devices WHERE id = ?", (device_id,))
+        try:
+            return json.loads(row["settings"]) if row and row["settings"] else {}
+        except ValueError:
+            return {}
+
+    def wake_threshold(self, device_id: str) -> float | None:
+        """This device's own wake-word sensitivity, or None to use the default."""
+        if device_id not in self._settings_cache:
+            value = self.settings(device_id).get("wake_threshold")
+            self._settings_cache[device_id] = float(value) if isinstance(value, (int, float)) else None
+        return self._settings_cache[device_id]
+
+    async def set_wake_threshold(self, device_id: str, threshold: float | None) -> None:
+        settings = self.settings(device_id)
+        if threshold is None:
+            settings.pop("wake_threshold", None)
+        else:
+            settings["wake_threshold"] = round(float(threshold), 3)
+        self.rt.db.update("devices", "id", device_id, {"settings": json.dumps(settings) if settings else None})
+        self._settings_cache.pop(device_id, None)  # the device's wake detector is rebuilt on its next frame
+        conn = self.connections.get(device_id)
+        hub = getattr(self.rt, "echolink", None)
+        if conn is not None and hub is not None and hasattr(hub, "push_config"):
+            await hub.push_config(conn)  # an Echo Dot that detects the wake word itself gets the new value
+
     def rename(self, device_id: str, name: str | None = None, room: str | None = None) -> None:
         values: dict[str, Any] = {}
         if name:
@@ -82,6 +111,7 @@ class DeviceManager:
             await self.detach(conn)
             await conn.close()
         self.rt.db.execute("DELETE FROM devices WHERE id = ?", (device_id,))
+        self._settings_cache.pop(device_id, None)
 
     # ------------------------------------------------------------------ live connections
     async def attach(self, conn: DeviceConnection, approved: bool = True) -> VoicePipeline:

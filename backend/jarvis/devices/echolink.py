@@ -374,15 +374,17 @@ class EchoLinkHub:
         self.links[conn.id] = conn
         await conn.send({"type": "ack", "device_id": conn.id, "features": CONTROLLER_FEATURES,
                          "time_ms": int(time.time() * 1000)})
-        await self._push_config(conn)
+        await self.push_config(conn)
         pipe = await self.rt.devices.attach(conn, approved=True)
         conn.on_listen_end = pipe.on_device_endpoint
         await conn.open_wake_stream()
 
-    async def _push_config(self, conn: EchoLinkConnection) -> None:
+    async def push_config(self, conn: EchoLinkConnection) -> None:
         w = self.rt.config.voice.wake
-        if "wake_on_device" in conn.capabilities:
-            await conn.send({"type": "config", "owwOnDevice": True, "owwThreshold": w.threshold,
+        if "wake_on_device" in getattr(conn, "capabilities", ()):
+            own = self.rt.devices.wake_threshold(conn.id)
+            await conn.send({"type": "config", "owwOnDevice": True,
+                             "owwThreshold": own if own is not None else w.threshold,
                              "owwMinFrames": w.min_frames})
 
     async def _on_approved(self, event) -> None:

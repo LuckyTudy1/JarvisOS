@@ -253,6 +253,23 @@ try {
     checkProblems("privacy");
   });
 
+  await step("a device gets its own room and wake sensitivity", async () => {
+    const attached = await page.evaluate(async () => (await fetch("/api/v1/devices/simulator/attach", { method: "POST" })).status);
+    if (attached !== 200) throw new Error(`could not attach the simulator: HTTP ${attached}`);
+    await page.goto(`${base}/#/devices`);
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    const dialog = page.locator(".modal", { hasText: "Edit Simulator" });
+    await dialog.getByLabel("Room").fill("Kitchen");
+    await dialog.getByText("Its own wake word sensitivity").click();
+    await dialog.getByLabel("Wake threshold for this device").fill("0.7");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await dialog.waitFor({ state: "detached", timeout: 5000 });
+    const sim = (await page.evaluate(async () => (await fetch("/api/v1/devices")).json())).find((d) => d.id === "simulator");
+    if (sim.room !== "Kitchen" || sim.settings?.wake_threshold !== 0.7)
+      throw new Error(`device settings not saved: ${JSON.stringify({ room: sim.room, settings: sim.settings })}`);
+    checkProblems("devices");
+  });
+
   await step("signing out returns to the login page", async () => {
     await page.getByRole("button", { name: /sign out/i }).click();
     await page.getByRole("heading", { name: /sign in/i }).waitFor({ timeout: 5000 });

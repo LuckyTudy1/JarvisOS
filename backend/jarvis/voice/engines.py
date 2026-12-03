@@ -96,12 +96,18 @@ class VoiceEngines:
         self.status[kind] = {"engine": engine.name, "ok": True, "detail": "ready"}
         return engine
 
-    def make_wake(self) -> WakeWordProvider | None:
-        """Wake detectors keep audio state, so every device stream gets its own instance."""
+    def make_wake(self, threshold: float | None = None) -> WakeWordProvider | None:
+        """Wake detectors keep audio state, so every device stream gets its own instance.
+
+        ``threshold`` is the device's own sensitivity, if it has one; otherwise the default applies.
+        """
         if self.wake is None:
             return None
         clone = getattr(self.wake, "clone", None)
-        return clone() if callable(clone) else self.wake
+        det = clone() if callable(clone) else self.wake
+        if threshold is not None and det is not self.wake and hasattr(det, "set_threshold"):
+            det.set_threshold(threshold)
+        return det
 
     def make_vad(self) -> VoiceActivityDetector:
         v = self._cfg().vad

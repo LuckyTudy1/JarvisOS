@@ -287,6 +287,37 @@ async def test_low_confidence_asks_for_confirmation(voice_rig):
     assert rt.voice.tts.spoken[-1].startswith("It's ")
 
 
+async def test_each_device_can_have_its_own_wake_sensitivity(voice_rig, owner_client):
+    rt, dev, pipe = voice_rig
+
+    class FakeOWW:
+        def __init__(self, threshold=0.5):
+            self.threshold = threshold
+
+        def clone(self):
+            return FakeOWW(self.threshold)
+
+        def set_threshold(self, value):
+            self.threshold = value
+
+        def process(self, pcm):
+            return []
+
+    rt.voice.wake = FakeOWW(0.5)
+    rt.voice.generation += 1
+    assert pipe._wake_detector().threshold == 0.5  # the default
+    r = owner_client.patch(f"/api/v1/devices/{dev.id}", json={"wake_threshold": 0.8})
+    assert r.status_code == 200 and rt.devices.wake_threshold(dev.id) == 0.8
+    assert pipe._wake_detector().threshold == 0.8 and rt.voice.wake.threshold == 0.5  # only this device
+    listed = next(d for d in owner_client.get("/api/v1/devices").json() if d["id"] == dev.id)
+    assert listed["settings"] == {"wake_threshold": 0.8}
+    assert owner_client.patch(f"/api/v1/devices/{dev.id}", json={"wake_threshold": 2}).status_code == 422
+    owner_client.patch(f"/api/v1/devices/{dev.id}", json={"name": "Kitchen"})  # leaves the setting alone
+    assert rt.devices.wake_threshold(dev.id) == 0.8
+    owner_client.patch(f"/api/v1/devices/{dev.id}", json={"wake_threshold": None})  # back to the default
+    assert rt.devices.wake_threshold(dev.id) is None and pipe._wake_detector().threshold == 0.5
+
+
 async def test_mute_buttons_and_interrupt(voice_rig):
     rt, dev, pipe = voice_rig
     await dev.press("mute", muted=True)
