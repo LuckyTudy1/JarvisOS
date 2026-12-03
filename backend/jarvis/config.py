@@ -227,17 +227,20 @@ class CalendarConfig(_Section):
 
 
 class EmailConfig(_Section):
-    imap_host: str | None = None
+    auth: Literal["password", "google", "microsoft"] = "password"  # app password or OAuth (XOAUTH2)
+    imap_host: str | None = None       # optional with google/microsoft
     imap_port: int = 993
-    imap_username: str | None = None  # password lives in the secret store
+    imap_username: str | None = None   # the account address; the password lives in the secret store
     smtp_host: str | None = None
     smtp_port: int = 587
+    display_name: str | None = None
     max_messages: int = Field(10, ge=1, le=50)
+    contacts: dict[str, str] = Field(default_factory=dict)  # "mum" -> "mum@example.com"
 
 
 class CompanionEntry(_Section):
-    name: str
-    url: str  # e.g. http://192.168.1.20:8790 (shared secret in secret store)
+    name: str                          # e.g. "computer", "laptop"
+    url: str                           # e.g. http://192.168.1.20:8790 (pairing secret in the secret store)
 
 
 class IntegrationsConfig(_Section):
@@ -245,7 +248,7 @@ class IntegrationsConfig(_Section):
     calendar: CalendarConfig = Field(default_factory=CalendarConfig)
     email: EmailConfig = Field(default_factory=EmailConfig)
     companions: list[CompanionEntry] = Field(default_factory=list)
-    spotify_client_id: str | None = None
+    spotify_device: str | None = None  # preferred Spotify Connect device name
     search_enabled: bool = True
 
 

@@ -398,7 +398,9 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
       lambda m, t, n: _i("calendar.agenda", day="tomorrow" if "tomorrow" in t else "today"))
     r(r"\b(?:new |any |unread |read |check )(?:my )?e-?mails?\b|\bdo i have (?:any )?(?:new )?e-?mails?\b|\bmy inbox\b",
       lambda m, t, n: _i("email.check"))
-    r(r"^(?:send|write) (?:an )?e-?mail to (?P<to>.+?)(?: saying| about| that)? (?P<body>.+)$",
+    r(r"^(?:send|write) (?:an )?e-?mail to (?P<to>.+?) (?:saying|about|that) (?P<body>.+)$",
+      lambda m, t, n: _i("email.draft", to=m.group("to"), body=m.group("body")))
+    r(r"^(?:send|write) (?:an )?e-?mail to (?P<to>\S+) (?P<body>.+)$",
       lambda m, t, n: _i("email.draft", to=m.group("to"), body=m.group("body")))
 
     # ---- search (explicit)

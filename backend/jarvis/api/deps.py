@@ -49,3 +49,14 @@ def require(permission: str) -> Callable[..., Principal]:
 
 def client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
+
+
+def require_reauth(rt: JarvisRuntime, principal: Principal, password: str | None, pin: str | None) -> None:
+    """Independent re-authentication for sensitive changes (permissions, plugins, updates)."""
+    if principal.role not in ("owner", "admin") or principal.user_id is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "only an owner or admin can do this")
+    ok = (password and rt.auth.verify_password(principal.user_id, password)) or \
+         (pin and rt.auth.verify_pin(principal.user_id, pin))
+    if not ok:
+        rt.audit.record(principal.username, "reauth", "failed", "denied")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "re-enter your password or PIN to confirm this change")

@@ -33,8 +33,36 @@ async def volume(ctx: SkillContext) -> Reply:
     return Reply("", data={"volume": dev.volume})  # a confirmation tone is enough
 
 
+def _spotify(ctx: SkillContext):
+    reg = getattr(ctx.rt, "integrations", None)
+    sp = reg.get("spotify") if reg else None
+    return sp if sp is not None and sp.configured() else None
+
+
+async def _spotify_call(ctx: SkillContext, coro_fn) -> Reply:
+    from ..integrations.oauth import OAuthError
+    from ..integrations.spotify import SpotifyError
+
+    try:
+        return Reply(await coro_fn())
+    except (SpotifyError, OAuthError) as exc:
+        return Reply(str(exc), error=True)
+
+
+def _spotify_in_control(ctx: SkillContext) -> bool:
+    return bool(getattr(ctx.rt.music, "spotify_active", False)) and ctx.rt.music.state == "stopped" \
+        and _spotify(ctx) is not None
+
+
 @skill("music.play", permission="music.control")
 async def play(ctx: SkillContext) -> Reply:
+    source = ctx.slots.get("source")
+    sp = _spotify(ctx)
+    if sp is not None and (source == "spotify" or (source is None and ctx.rt.config.music.default_source == "spotify")):
+        await ctx.rt.music.stop()
+        ctx.rt.music.spotify_active = True
+        return await _spotify_call(ctx, lambda: sp.play(ctx.slots.get("query"), ctx.slots.get("kind")))
+    ctx.rt.music.spotify_active = False
     try:
         track = await ctx.rt.music.play(ctx.slots.get("query"), ctx.slots.get("source"), ctx.slots.get("kind"),
                                         ctx.device_id)
@@ -49,11 +77,15 @@ async def play(ctx: SkillContext) -> Reply:
 
 @skill("music.pause", permission="music.control")
 async def pause(ctx: SkillContext) -> Reply:
+    if _spotify_in_control(ctx):
+        return await _spotify_call(ctx, lambda: _spotify(ctx).control("pause"))
     return Reply("") if await ctx.rt.music.pause() else Reply("Nothing's playing.")
 
 
 @skill("music.resume", permission="music.control")
 async def resume(ctx: SkillContext) -> Reply:
+    if _spotify_in_control(ctx):
+        return await _spotify_call(ctx, lambda: _spotify(ctx).control("resume"))
     return Reply("") if await ctx.rt.music.resume() else Reply("There's nothing to resume.")
 
 
@@ -66,6 +98,8 @@ async def stop(ctx: SkillContext) -> Reply:
 @skill("music.next", "music.previous", permission="music.control")
 async def skip(ctx: SkillContext) -> Reply:
     player = ctx.rt.music
+    if _spotify_in_control(ctx):
+        return await _spotify_call(ctx, lambda: _spotify(ctx).control(ctx.intent.name.split(".")[1]))
     if player.current and player.current.live:
         return Reply("You can't skip on live radio.")
     track = await (player.next() if ctx.intent.name == "music.next" else player.previous())
@@ -76,6 +110,8 @@ async def skip(ctx: SkillContext) -> Reply:
 
 @skill("music.now_playing", permission="music.control")
 async def now_playing(ctx: SkillContext) -> Reply:
+    if _spotify_in_control(ctx):
+        return await _spotify_call(ctx, lambda: _spotify(ctx).now_playing())
     cur = ctx.rt.music.current
     if not cur or ctx.rt.music.state == "stopped":
         return Reply("Nothing's playing at the moment.")

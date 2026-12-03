@@ -55,3 +55,33 @@ async def get_json(url: str, params: dict | None = None, timeout: float = 10.0, 
         return json.loads(raw)
     except ValueError as exc:
         raise HttpError("invalid JSON from service") from exc
+
+
+async def request_json(method: str, url: str, *, json_body: Any = None, data: dict | None = None,
+                       params: dict | None = None, headers: dict | None = None, timeout: float = 10.0,
+                       verify: bool = True) -> Any:
+    """Any-method request returning parsed JSON (``None`` for an empty body)."""
+    try:
+        async with client(timeout, headers=headers or {}, verify=verify) as c:
+            r = await c.request(method, url, json=json_body, data=data, params=params)
+    except httpx.TimeoutException as exc:
+        raise HttpError("the request timed out") from exc
+    except httpx.HTTPError as exc:
+        raise HttpError(f"network error: {type(exc).__name__}") from exc
+    if r.status_code == 429:
+        raise HttpError("the service is rate-limiting requests", 429)
+    if r.status_code >= 400:
+        detail = ""
+        try:
+            body = r.json()
+            detail = str(body.get("error", {}).get("message") if isinstance(body.get("error"), dict)
+                         else body.get("error_description") or body.get("message") or body.get("error") or "")[:200]
+        except (ValueError, AttributeError):
+            pass
+        raise HttpError(f"HTTP {r.status_code}{': ' + detail if detail else ''}", r.status_code)
+    if not r.content:
+        return None
+    try:
+        return r.json()
+    except ValueError as exc:
+        raise HttpError("invalid JSON from service") from exc

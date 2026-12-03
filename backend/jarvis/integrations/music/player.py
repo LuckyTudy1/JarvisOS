@@ -22,6 +22,7 @@ CHUNK_BYTES = int(SPEAKER_RATE * CHUNK_SECONDS) * 2
 class MusicPlayer:
     def __init__(self, rt):
         self.rt = rt
+        self.spotify_active = False  # the last "play" went to Spotify Connect
         self.state = "stopped"     # stopped | playing | paused
         self.current: Track | None = None
         self.queue: list[Track] = []
