@@ -25,7 +25,9 @@ secret.key
 # Frontend
 frontend/node_modules/
 frontend/dist/
-backend/jarvis/static/assets/
+frontend/e2e/screenshots/
+# backend/jarvis/static/ is the built Control Centre. It is committed on purpose so that
+# installing JARVIS doesn't need Node.js; rebuild it with scripts/build_frontend.sh.
 # Editors / OS
 .DS_Store
 .idea/

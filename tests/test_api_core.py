@@ -36,7 +36,8 @@ def test_endpoints_require_auth(client):
 
 def test_login_and_permissions(owner_client):
     c = owner_client
-    r = c.post("/api/v1/users", json={"username": "kid", "password": "Kid-Password-9", "role": "child"})
+    r = c.post("/api/v1/users", json={"username": "kid", "password": "Kid-Password-9", "role": "child",
+                                       "confirm_pin": "4321"})
     assert r.status_code == 200
     c.headers.pop("Authorization")
     login = c.post("/api/v1/auth/login", json={"username": "kid", "password": "Kid-Password-9"})
@@ -65,6 +66,29 @@ def test_config_patch_and_audit(owner_client):
     assert bad.status_code == 400
     audit = owner_client.get("/api/v1/audit").json()
     assert any(a["action"] == "config.update" for a in audit)
+
+
+def test_sensitive_config_needs_reauth(owner_client, tmp_path):
+    body = {"path": "security.voice_personal_data", "value": True}
+    r = owner_client.patch("/api/v1/config", json=body)
+    assert r.status_code == 401
+    assert owner_client.get("/api/v1/config").json()["security"]["voice_personal_data"] is False
+    assert owner_client.patch("/api/v1/config", json={**body, "pin": "0000"}).status_code == 401
+    assert owner_client.patch("/api/v1/config", json={**body, "pin": "4321"}).status_code == 200
+    assert owner_client.get("/api/v1/config").json()["security"]["voice_personal_data"] is True
+    # ordinary settings don't need it
+    assert owner_client.patch("/api/v1/config", json={"path": "updates.auto_check", "value": False}).status_code == 200
+    audit = owner_client.get("/api/v1/audit?action=reauth").json()
+    assert audit and audit[0]["result"] == "denied"
+
+
+def test_retired_settings_are_ignored(tmp_path):
+    from jarvis.config import ConfigManager
+
+    path = tmp_path / "config.yaml"
+    path.write_text("security:\n  require_approval_for_sensitive: false\nupdates:\n  auto_install: true\n")
+    cfg = ConfigManager(path).config
+    assert not hasattr(cfg.security, "require_approval_for_sensitive")
 
 
 def test_terminal_core_commands(owner_client):
@@ -134,3 +158,33 @@ def test_security_headers(client):
     r = client.get("/api/v1/health")
     assert r.headers["X-Frame-Options"] == "DENY"
     assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
+
+
+def test_user_changes_need_reauth(owner_client):
+    c = owner_client
+    new = {"username": "sam", "password": "Sam-Password-77", "role": "member"}
+    assert c.post("/api/v1/users", json=new).status_code == 401
+    sam = c.post("/api/v1/users", json={**new, "confirm_pin": "4321"}).json()
+    # promoting or disabling someone is a permission change
+    assert c.patch(f"/api/v1/users/{sam['id']}", json={"role": "admin"}).status_code == 401
+    r = c.patch(f"/api/v1/users/{sam['id']}", json={"role": "admin", "confirm_password": "Correct-Horse-42"})
+    assert r.status_code == 200 and r.json()["role"] == "admin"
+    audit = c.get("/api/v1/audit?action=users.update").json()[0]
+    assert "confirm_password" not in audit["details"]
+    # an admin can't touch an owner's account
+    c.headers.pop("Authorization")
+    tok = c.post("/api/v1/auth/login", json={"username": "sam", "password": "Sam-Password-77"}).json()["token"]
+    c.headers["Authorization"] = "Bearer " + tok
+    owner_id = next(u["id"] for u in c.get("/api/v1/users").json() if u["role"] == "owner")
+    r = c.patch(f"/api/v1/users/{owner_id}", json={"disabled": True, "confirm_password": "Sam-Password-77"})
+    assert r.status_code == 403
+    # own password change needs the current one
+    assert c.patch(f"/api/v1/users/{sam['id']}", json={"password": "Brand-New-Pass-88"}).status_code == 401
+    r = c.patch(f"/api/v1/users/{sam['id']}", json={"password": "Brand-New-Pass-88",
+                                                    "confirm_password": "Sam-Password-77"})
+    assert r.status_code == 200
+    assert c.get("/api/v1/status").status_code == 401  # a password change signs out every session
+    tok = c.post("/api/v1/auth/login", json={"username": "sam", "password": "Brand-New-Pass-88"}).json()["token"]
+    c.headers["Authorization"] = "Bearer " + tok
+    assert c.patch(f"/api/v1/users/{sam['id']}", json={"display_name": "Sam"}).status_code == 200
+    assert c.request("DELETE", f"/api/v1/users/{sam['id']}", json={}).status_code == 400  # not yourself

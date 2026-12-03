@@ -127,8 +127,15 @@ def validate(defn: dict[str, Any]) -> dict[str, Any]:
             out_c.append({"type": kind, "after": _hhmm(c.get("after"), "after"), "before": _hhmm(c.get("before"), "before")})
         elif kind == "days":
             out_c.append({"type": kind, "days": _days(c.get("days"))})
+        elif kind == "home_state":
+            entity = str(c.get("entity_id", "")).strip().lower()
+            if not re.match(r"^[a-z_]+\.[a-z0-9_]+$", entity):
+                raise AutomationError("a home_state condition needs a Home Assistant entity id like binary_sensor.front_door")
+            out_c.append({"type": kind, "entity_id": entity, "state": str(c.get("state", "on")).strip()[:40] or "on"})
+        elif kind == "device_online":
+            out_c.append({"type": kind, "device_id": str(c.get("device_id", "")).strip()[:80]})
         else:
-            out_c.append(dict(c))
+            out_c.append({"type": kind, "value": bool(c.get("value", True))})
     out_a = []
     for a in actions:
         kind = a.get("type")
@@ -320,7 +327,7 @@ class AutomationEngine(Service):
             return self._finish(r, rc, "skipped", f"{r['name']} ran too often in the last minute (rate limited)")
         self._recent[routine_id] = recent + [now]
         d = r["definition"]
-        failed = self._failed_condition(d["conditions"], rc)
+        failed = await self._failed_condition(d["conditions"], rc)
         if failed:
             return self._finish(r, rc, "skipped", f"condition not met: {failed}", spoken=False)
         self._running.add(routine_id)
@@ -356,7 +363,7 @@ class AutomationEngine(Service):
         role = VOICE_ROLE + ("+personal" if self.rt.config.security.voice_personal_data else "")
         return Principal(user_id=None, username=f"routine:{d['name']}", role=role, kind="routine")
 
-    def _failed_condition(self, conditions: list[dict[str, Any]], rc: RunContext) -> str | None:
+    async def _failed_condition(self, conditions: list[dict[str, Any]], rc: RunContext) -> str | None:
         local = datetime.now(ZoneInfo(self.rt.config.general.timezone))
         hm = local.strftime("%H:%M")
         for c in conditions:
@@ -376,6 +383,20 @@ class AutomationEngine(Service):
                 playing = self.rt.music.state == "playing"
                 if playing != bool(c.get("value", True)):
                     return "music state"
+            elif kind == "home_state":
+                # Reading a state is allowed for any entity (it controls nothing); unknown -> not met.
+                ha = self.rt.integrations.get("homeassistant") if hasattr(self.rt, "integrations") else None
+                if ha is None or not ha.configured():
+                    return "Home Assistant isn't linked"
+                try:
+                    states = await ha.states()
+                except Exception as exc:  # noqa: BLE001 - a failed lookup means the condition isn't met
+                    return f"couldn't read {c['entity_id']}: {exc}"
+                current = next((st.get("state") for st in states if st.get("entity_id") == c["entity_id"]), None)
+                if current is None or str(current).lower() != str(c["state"]).lower():
+                    return f"{c['entity_id']} is {current or 'unknown'}, not {c['state']}"
+            else:
+                return f"unsupported condition {kind}"
         return None
 
     async def _action(self, a: dict[str, Any], rc: RunContext, d: dict[str, Any]) -> None:

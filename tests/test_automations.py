@@ -134,3 +134,31 @@ def test_automations_api(owner_client):
     assert owner_client.get("/api/v1/automations/runs").json()["runs"][0]["routine_id"] == rid
     assert "say" in owner_client.get("/api/v1/automations/schema").json()["actions"]
     assert owner_client.delete(f"/api/v1/automations/{rid}").json()["ok"]
+
+
+async def test_home_state_condition(runtime, monkeypatch):
+    from jarvis.integrations import homeassistant as ha_mod
+
+    states = [{"entity_id": "binary_sensor.front_door", "state": "off", "attributes": {}}]
+
+    async def fake_request(method, url, **kw):
+        return states
+
+    monkeypatch.setattr(ha_mod, "request_json", fake_request)
+    eng = runtime.automations
+    with pytest.raises(AutomationError, match="entity id"):
+        validate({"name": "x", "conditions": [{"type": "home_state", "entity_id": "front door"}],
+                  "actions": [{"type": "say", "text": "a"}]})
+    r = eng.save({"name": "Door", "conditions": [{"type": "home_state", "entity_id": "binary_sensor.front_door",
+                                                   "state": "on"}],
+                  "actions": [{"type": "say", "text": "The front door is open."}]})
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert res["status"] == "skipped" and "isn't linked" in res["reason"]  # unknown -> never silently true
+    runtime.config_manager.update("integrations.homeassistant.url", "http://ha.local:8123")
+    runtime.secrets.set("homeassistant.token", "t")
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert res["status"] == "skipped" and "is off, not on" in res["reason"]
+    states[0] = {**states[0], "state": "on"}
+    runtime.integrations.get("homeassistant")._states = None  # drop the 10-second state cache
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert res["status"] == "ok" and res["spoken"] == ["The front door is open."]

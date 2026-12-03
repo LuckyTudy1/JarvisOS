@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from ..runtime import JarvisRuntime
 from ..security.auth import AuthError, Principal
 from ..security.network import is_loopback
-from .deps import SESSION_COOKIE, client_ip, get_principal, get_runtime, require
+from .deps import SESSION_COOKIE, client_ip, get_principal, get_runtime, require, require_reauth
 
 router = APIRouter(prefix="/api/v1", tags=["auth"])
 
@@ -25,7 +25,13 @@ class LoginBody(BaseModel):
     password: str
 
 
-class UserCreate(BaseModel):
+class Confirm(BaseModel):
+    """The acting user's own password or PIN, re-entered for this change."""
+    confirm_password: str | None = None
+    confirm_pin: str | None = None
+
+
+class UserCreate(Confirm):
     username: str
     password: str | None = None
     role: str = "member"
@@ -33,7 +39,7 @@ class UserCreate(BaseModel):
     pin: str | None = None
 
 
-class UserUpdate(BaseModel):
+class UserUpdate(Confirm):
     role: str | None = None
     disabled: bool | None = None
     display_name: str | None = None
@@ -107,6 +113,25 @@ def me(principal: Principal = Depends(get_principal), rt: JarvisRuntime = Depend
     return data
 
 
+def _confirm_identity(rt: JarvisRuntime, principal: Principal, body: Confirm) -> None:
+    """Changing your own password or PIN needs the current password or PIN, so a borrowed session can't."""
+    ok = principal.user_id is not None and (
+        (body.confirm_password and rt.auth.verify_password(principal.user_id, body.confirm_password))
+        or (body.confirm_pin and rt.auth.verify_pin(principal.user_id, body.confirm_pin)))
+    if not ok:
+        rt.audit.record(principal.username, "reauth", "failed", "denied")
+        raise HTTPException(401, "enter your current password or PIN to change it")
+
+
+def _guard_owner_account(rt: JarvisRuntime, principal: Principal, user_id: int) -> None:
+    try:
+        target = rt.auth.get_user(user_id)
+    except AuthError as exc:
+        raise HTTPException(404, "no such user") from exc
+    if target and target.get("role") == "owner" and principal.role != "owner":
+        raise HTTPException(403, "only an owner can change or remove an owner's account")
+
+
 @router.get("/users")
 def list_users(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("users.manage"))):
     return rt.auth.list_users()
@@ -117,6 +142,7 @@ def create_user(body: UserCreate, request: Request, rt: JarvisRuntime = Depends(
                 principal: Principal = Depends(require("users.manage"))):
     if body.role == "owner" and principal.role != "owner":
         raise HTTPException(403, "only an owner can create another owner")
+    require_reauth(rt, principal, body.confirm_password, body.confirm_pin)
     try:
         user = rt.auth.create_user(body.username, body.password, body.role, body.display_name, body.pin)
     except AuthError as exc:
@@ -134,19 +160,29 @@ def update_user(user_id: int, body: UserUpdate, request: Request, rt: JarvisRunt
         raise HTTPException(403, "permission 'users.manage' required")
     if body.role == "owner" and principal.role != "owner":
         raise HTTPException(403, "only an owner can grant the owner role")
+    if self_edit:
+        if body.password is not None or body.pin is not None:
+            _confirm_identity(rt, principal, body)
+    else:
+        _guard_owner_account(rt, principal, user_id)
+        require_reauth(rt, principal, body.confirm_password, body.confirm_pin)
     try:
         user = rt.auth.update_user(user_id, role=body.role, disabled=body.disabled, display_name=body.display_name,
                                    password=body.password, pin=body.pin)
     except AuthError as exc:
         raise HTTPException(400, str(exc)) from exc
-    rt.audit.record(principal.username, "users.update", str(user_id),
-                    details=body.model_dump(exclude_none=True), ip=client_ip(request))
+    changed = body.model_dump(exclude_none=True, exclude={"confirm_password", "confirm_pin"})
+    rt.audit.record(principal.username, "users.update", str(user_id), details=changed, ip=client_ip(request))
     return user
 
 
 @router.delete("/users/{user_id}")
-def delete_user(user_id: int, request: Request, rt: JarvisRuntime = Depends(get_runtime),
+def delete_user(user_id: int, body: Confirm, request: Request, rt: JarvisRuntime = Depends(get_runtime),
                 principal: Principal = Depends(require("users.manage"))):
+    if principal.user_id == user_id:
+        raise HTTPException(400, "you can't delete your own account")
+    _guard_owner_account(rt, principal, user_id)
+    require_reauth(rt, principal, body.confirm_password, body.confirm_pin)
     try:
         rt.auth.delete_user(user_id)
     except AuthError as exc:

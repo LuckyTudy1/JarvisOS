@@ -6,7 +6,7 @@ import asyncio
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket
 from pydantic import BaseModel
 
 from ..config import ConfigError
@@ -15,7 +15,7 @@ from ..security.approvals import ApprovalError
 from ..security.auth import Principal
 from ..security.network import client_allowed
 from ..security.redact import redact
-from .deps import client_ip, get_principal, get_runtime, principal_for_websocket, require
+from .deps import client_ip, get_principal, get_runtime, principal_for_websocket, require, require_reauth
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
 
@@ -63,6 +63,12 @@ async def restart_service(name: str, request: Request, rt: JarvisRuntime = Depen
 class ConfigPatch(BaseModel):
     path: str
     value: Any
+    password: str | None = None  # needed for SENSITIVE_CONFIG paths
+    pin: str | None = None
+
+
+# Changing these weakens or widens what JARVIS trusts, so they need a fresh password or PIN.
+SENSITIVE_CONFIG = ("security.", "server.", "plugins.", "updates.source", "updates.channel")
 
 
 @router.get("/config")
@@ -80,6 +86,8 @@ def patch_config(body: ConfigPatch, request: Request, rt: JarvisRuntime = Depend
                  principal: Principal = Depends(require("config.write"))):
     if body.path.startswith(("security.", "server.", "plugins.", "updates.")) and principal.role not in ("owner", "admin"):
         raise HTTPException(403, "only owners and admins can change security, server, plugin or update settings")
+    if body.path.startswith(SENSITIVE_CONFIG):
+        require_reauth(rt, principal, body.password, body.pin)
     try:
         rt.config_manager.update(body.path, body.value)
     except ConfigError as exc:
@@ -304,12 +312,25 @@ async def events_ws(ws: WebSocket):
         except asyncio.QueueFull:
             pass
 
-    unsubscribe = rt.events.subscribe("*", on_event)
-    try:
+    async def send_events() -> None:
         while True:
             item = await queue.get()
             await ws.send_text(json.dumps(redact(item), default=str))
-    except (WebSocketDisconnect, RuntimeError):
-        pass
+
+    async def wait_for_close() -> None:
+        # The dashboard never sends anything. Listening still matters: it is how a closed tab or a
+        # server shutdown is noticed while no events are flowing. Without it the handler waits on
+        # the queue forever and uvicorn can't finish shutting down.
+        while (await ws.receive())["type"] != "websocket.disconnect":
+            pass
+
+    unsubscribe = rt.events.subscribe("*", on_event)
+    tasks = [asyncio.create_task(send_events()), asyncio.create_task(wait_for_close())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     finally:
         unsubscribe()
+        for t in tasks:
+            t.cancel()
+        # also collects WebSocketDisconnect/RuntimeError from a send to a closed socket
+        await asyncio.gather(*tasks, return_exceptions=True)

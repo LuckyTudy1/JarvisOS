@@ -10,6 +10,7 @@ Secrets (API keys, tokens, passwords) never live here; they go to the encrypted 
 from __future__ import annotations
 
 import copy
+import logging
 import os
 import threading
 from pathlib import Path
@@ -273,7 +274,6 @@ class SecurityConfig(_Section):
     session_ttl_minutes: int = Field(720, ge=5, le=43200)
     login_attempts_per_minute: int = Field(5, ge=1, le=100)
     api_requests_per_second: float = Field(20.0, ge=1, le=1000)
-    require_approval_for_sensitive: bool = True
     approval_ttl_seconds: int = Field(300, ge=30, le=3600)
     # Let anyone speaking to a device hear calendar and email summaries. Off by default:
     # voice is not authentication, and private information would be read aloud.
@@ -376,6 +376,19 @@ class ConfigError(ValueError):
     pass
 
 
+# Settings that existed in earlier versions. A config file that still has them keeps loading.
+RETIRED_KEYS = ("updates.auto_install", "security.require_approval_for_sensitive")
+
+
+def _drop_retired(data: dict) -> dict:
+    for key in RETIRED_KEYS:
+        section, _, name = key.partition(".")
+        if isinstance(data.get(section), dict) and name in data[section]:
+            data[section].pop(name)
+            logging.getLogger(__name__).warning("ignoring retired setting %s", key)
+    return data
+
+
 class ConfigManager:
     """Loads, validates, updates and persists the configuration."""
 
@@ -393,7 +406,7 @@ class ConfigManager:
             loaded = yaml.safe_load(self.path.read_text(encoding="utf-8")) or {}
             if not isinstance(loaded, dict):
                 raise ConfigError(f"{self.path} must contain a mapping")
-            user = loaded
+            user = _drop_retired(loaded)
         self._user = user
         merged = deep_merge(user, env_overrides(self._environ))
         try:

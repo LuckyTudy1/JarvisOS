@@ -104,9 +104,9 @@ async def attach_simulator(rt: JarvisRuntime = Depends(get_runtime), _: Principa
 def simulator_state(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("devices.read"))):
     dev = rt.devices.get("simulator")
     if dev is None:
-        raise HTTPException(404, "simulator not attached")
+        return {"attached": False}  # a normal state, polled by the dashboard: not an error
     pipe = rt.devices.pipeline("simulator")
-    return dev.info() | {"led_history": dev.led_history[-30:], "audio_log": dev.audio_log[-30:],
+    return dev.info() | {"attached": True, "led_history": dev.led_history[-30:], "audio_log": dev.audio_log[-30:],
                          "voice": pipe.info() if pipe else None}
 
 
