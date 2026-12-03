@@ -31,6 +31,7 @@ interface Training {
   };
   test_phrases: string[];
   examples: { id: number; ts: string; recognised: string; confirmed: string | null; outcome: string; source: string; is_test: number }[];
+  speech_hidden?: boolean;
   corrections: { id: number; heard: string; replacement: string; count: number; enabled: number }[];
   vocabulary: { id: number; phrase: string; kind: string }[];
 }
@@ -209,6 +210,10 @@ function TrainingPanel() {
       <Card title="Recent examples">
         {t.data.examples.length === 0 ? (
           <Empty>No training examples yet.</Empty>
+        ) : t.data.speech_hidden ? (
+          <p className="muted">
+            {t.data.examples.length} recent example{t.data.examples.length === 1 ? "" : "s"}. Only owners and admins see what was said, and correct it.
+          </p>
         ) : (
           <div className="list">
             {t.data.examples.slice(0, 15).map((ex) => (

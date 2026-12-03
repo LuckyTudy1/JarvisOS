@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from ..runtime import JarvisRuntime
 from ..security.auth import Principal
-from ..security.speech_privacy import hide_voice_info, sees_speech
+from ..security.speech_privacy import hide_example_speech, hide_voice_info, sees_speech
 from ..voice.audio import MIC_RATE, read_wav
 from ..voice.providers.base import ProviderUnavailable
 from ..voice.training import TEST_PHRASES
@@ -56,9 +56,12 @@ async def transcribe(request: Request, rt: JarvisRuntime = Depends(get_runtime),
 
 # ---------------------------------------------------------------------------- training
 @router.get("/training")
-def training(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("system.read"))):
+def training(rt: JarvisRuntime = Depends(get_runtime), principal: Principal = Depends(require("system.read"))):
+    examples = rt.training.examples(50)
+    hidden = not sees_speech(principal)
     return {"stats": rt.training.stats(), "test_phrases": TEST_PHRASES,
-            "examples": rt.training.examples(50), "corrections": rt.training.corrections(),
+            "examples": [hide_example_speech(e) for e in examples] if hidden else examples,
+            "speech_hidden": hidden, "corrections": rt.training.corrections(),
             "vocabulary": rt.training.vocabulary()}
 
 
@@ -69,6 +72,8 @@ class CorrectBody(BaseModel):
 @router.post("/training/examples/{example_id}/correct")
 def correct_example(example_id: int, body: CorrectBody, rt: JarvisRuntime = Depends(get_runtime),
                     principal: Principal = Depends(require("voice.train"))):
+    if not sees_speech(principal):  # correcting needs seeing what was heard, which is owner/admin only
+        raise HTTPException(403, "only owners and admins can see and correct what was said")
     try:
         rt.training.correct_example(example_id, body.text)
     except KeyError as exc:

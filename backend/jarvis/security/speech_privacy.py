@@ -24,6 +24,11 @@ def sees_speech(principal: Principal) -> bool:
     return principal.role in ("owner", "admin")
 
 
+def hide_example_speech(example: dict[str, Any]) -> dict[str, Any]:
+    """A voice training example with what was recognised and confirmed hidden."""
+    return {**example, **{k: HIDDEN for k in ("recognised", "confirmed") if example.get(k)}}
+
+
 def hide_event_speech(event: dict[str, Any]) -> dict[str, Any]:
     fields = SPEECH_EVENT_FIELDS.get(event.get("topic", ""))
     data = event.get("data")

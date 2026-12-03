@@ -118,6 +118,21 @@ def test_training_api(owner_client):
     assert any(c["heard"] == "of" for c in owner_client.get("/api/v1/voice/training").json()["corrections"])
     wav = owner_client.post("/api/v1/voice/tts", json={"text": "Hello"})
     assert wav.status_code == 200 and wav.content[:4] == b"RIFF" and wav.headers["x-is-speech"] == "false"
+    # what was said is for owners and admins only
+    owner_client.post("/api/v1/users", json={"username": "kid", "password": "Kid-Password-9", "role": "child",
+                                             "confirm_pin": "4321"})
+    owner_client.post("/api/v1/users", json={"username": "teen", "password": "Teen-Password-9", "role": "member",
+                                             "confirm_pin": "4321"})
+    for who, password in (("kid", "Kid-Password-9"), ("teen", "Teen-Password-9")):
+        login = owner_client.post("/api/v1/auth/login", json={"username": who, "password": password})
+        assert login.status_code == 200, who
+        as_them = {"Authorization": "Bearer " + login.json()["token"]}
+        seen = owner_client.get("/api/v1/voice/training", headers=as_them).json()
+        assert seen["speech_hidden"] and seen["examples"][0]["recognised"] == "(hidden)", who
+        assert "turn" not in str(seen["examples"])
+        r = owner_client.post(f"/api/v1/voice/training/examples/{ex['id']}/correct", json={"text": "x"}, headers=as_them)
+        assert r.status_code == 403, who
+    assert owner_client.get("/api/v1/voice/training").json()["speech_hidden"] is False
 
 
 # ---------------------------------------------------------------------------- Wyoming protocol
