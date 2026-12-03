@@ -158,3 +158,28 @@ def test_schedules_api(owner_client):
     assert {i["kind"] for i in items} == {"timer", "alarm"}
     out = owner_client.post("/api/v1/terminal/exec", json={"command": "timers list"}).json()
     assert "tea" in out["output"]
+
+
+async def test_timers_alarms_and_reminders_survive_a_restart(runtime, data_dir):
+    """Acceptance criterion: alarms and timers survive software restarts. A second JARVIS on the
+    same data directory finds them active, with the same due times, and keeps counting down."""
+    from jarvis.runtime import JarvisRuntime
+
+    sch = runtime.scheduler
+    timer = sch.create_timer(600, "pasta")
+    at = (datetime.now(LONDON) + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
+    alarm = sch.create_alarm(at, {"type": "weekdays"})
+    reminder = sch.create_reminder(at + timedelta(hours=12), "put the bins out")
+    runtime.db.close()
+
+    rt2 = JarvisRuntime(data_dir, environ=dict(runtime.environ), configure_logs=False, enable_network_services=False)
+    try:
+        await rt2.scheduler.start()
+        for before in (timer, alarm, reminder):
+            after = rt2.scheduler.get(before.id)
+            assert after.state == "active" and after.due_at == before.due_at, before.kind
+        assert rt2.scheduler.find("timer", name="pasta").remaining() <= 600
+        assert rt2.scheduler.get(alarm.id).recurrence == {"type": "weekdays"}
+        assert rt2.scheduler.take_missed_announcements() == []
+    finally:
+        rt2.db.close()

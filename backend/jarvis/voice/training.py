@@ -187,6 +187,7 @@ class TrainingManager:
             "corrections": self.db.scalar("SELECT COUNT(*) FROM corrections WHERE enabled = 1"),
             "vocabulary": self.db.scalar("SELECT COUNT(*) FROM vocabulary"),
             "training_completed": self._config().voice.training_completed,
+            "initial_training": bool(self._config().voice.initial_training and not self._config().voice.training_completed),
             "note": "Corrections and vocabulary hints are applied after/before recognition; the speech model "
                     "itself is not retrained.",
         }

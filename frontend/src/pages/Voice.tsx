@@ -27,6 +27,7 @@ interface Training {
     corrections: number;
     vocabulary: number;
     training_completed: boolean;
+    initial_training: boolean;
     note: string;
   };
   test_phrases: string[];
@@ -196,6 +197,12 @@ function TrainingPanel() {
               ["Training completed", s.training_completed ? "yes" : "not yet"],
             ]}
           />
+          {s.initial_training && (
+            <Note tone="info">
+              First-run training is on: devices start in training mode (purple light ring). Say “Jarvis”, then any sentence, and JARVIS reads back
+              what it heard. Say “Jarvis, stop voice training” to finish; it won't start by itself again.
+            </Note>
+          )}
         </div>
       </Card>
 

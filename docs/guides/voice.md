@@ -43,11 +43,12 @@ Training does **not** retrain the speech model. Nothing that small can, and JARV
 
 ### Training by voice
 
-1. Say "Jarvis, start voice training". The light ring shows the training colour.
-2. Say a sentence. The Voice page's **Test phrases** card has ones that cover numbers, times and common commands.
-3. JARVIS reads back what it heard: *"Did you say: …?"*
-4. Say **yes** (it replies "Okay, speech recognition updated") or **no** ("Sorry, what did you say?"). Then say it again. After three tries it suggests correcting it on the Voice page.
-5. Repeat for as long as you like. Say "Jarvis, stop voice training" to finish. You can come back to it at any time, and earlier examples are kept.
+A new installation starts in training mode: every device's light ring is purple, and the first time you say "Jarvis" it explains what to do. Once someone finishes or stops training, it never starts by itself again. To train later, say "Jarvis, start voice training".
+
+1. Say **"Jarvis"**, then a sentence. The Voice page's **Test phrases** card has ones that cover numbers, times and common commands.
+2. JARVIS reads back what it heard: *"Did you say: …?"* Nothing you say during training is carried out.
+3. Say **yes** (it replies "Okay, speech recognition updated") or **no** ("Sorry, what did you say?"). After a no, say the sentence again, without "Jarvis". After three tries it suggests correcting it on the Voice page.
+4. Repeat from step 1 for as long as you like. Say "Jarvis, stop voice training" to finish. You can come back to it at any time, and earlier examples are kept. Five or more examples count as having completed training.
 
 When training is off, JARVIS doesn't confirm every request. It asks "Did you say…?" only when recognition confidence is low: below 0.35 by default, which you can change with `config set voice.clarify_below_confidence 0.5` in the [terminal](terminal.md).
 

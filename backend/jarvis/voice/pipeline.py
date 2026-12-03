@@ -37,12 +37,20 @@ NO = re.compile(r"^(no|nope|wrong|incorrect|that is wrong|that's wrong|negative|
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9£\"'])")
 
 
+TRAINING_INTRO = ("Hello, I'm Jarvis. Let's start with a short voice training, so that I learn how you speak. "
+                  "Say Jarvis, then any sentence, and I'll read back what I heard. Say Jarvis, stop voice training, "
+                  "when you've had enough. Go ahead.")
+
+
 class VoicePipeline:
     def __init__(self, rt, device: "DeviceConnection"):
         self.rt = rt
         self.device = device
         self.state = "idle"
-        self.training_mode = False
+        # First run: devices start in training mode until training is finished or stopped once.
+        self._initial_training = self._initial_training_due()
+        self._training_intro = self._initial_training
+        self.training_mode = self._initial_training
         self.pending_confirm: dict[str, Any] | None = None
         self.vad = rt.voice.make_vad()
         self._audio = bytearray()
@@ -60,6 +68,10 @@ class VoicePipeline:
     @property
     def cfg(self):
         return self.rt.config
+
+    def _initial_training_due(self) -> bool:
+        voice = self.rt.config.voice
+        return bool(voice.initial_training and not voice.training_completed)
 
     async def led(self, state: str, progress: float | None = None) -> None:
         if self.device.muted and state in ("standby",):
@@ -99,7 +111,18 @@ class VoicePipeline:
             await self.interrupt()
         elif self.state in ("listening", "processing"):
             return
+        if self._initial_training and not self._initial_training_due():
+            # finished or stopped on another device
+            self._initial_training = self._training_intro = self.training_mode = False
         self._publish("voice.wake", score=score, source=source)
+        if self._training_intro:
+            self._training_intro = False
+            await self.led("wake")
+            await self.play_cue("activation")
+            await self._speak_one(TRAINING_INTRO)
+            if not self._interrupt.is_set():
+                await self.begin_listening(wake=False, timeout=8.0)
+            return
         await self.begin_listening(wake=True)
 
     async def begin_listening(self, wake: bool = False, timeout: float | None = None) -> None:
@@ -270,7 +293,7 @@ class VoicePipeline:
         if reply.action == "training.start":
             self.training_mode = True
         elif reply.action == "training.stop":
-            self.training_mode = False
+            self.training_mode = self._initial_training = self._training_intro = False
         spoken = await streamer.finish()
         follow = reply.expect_follow_up or self.cfg.voice.follow_up_seconds > 0
         led = "error" if reply.error else None

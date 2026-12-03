@@ -34,7 +34,9 @@ def runtime(data_dir: Path):
     from jarvis.runtime import JarvisRuntime
 
     env = {"JARVIS__VOICE__ASR__ENGINE": "disabled", "JARVIS__VOICE__TTS__ENGINE": "tone",
-           "JARVIS__VOICE__WAKE__ENGINE": "disabled", "JARVIS__SERVER__MDNS": "false"}
+           "JARVIS__VOICE__WAKE__ENGINE": "disabled", "JARVIS__SERVER__MDNS": "false",
+           # tests start from a household that has done its first-run voice training
+           "JARVIS__VOICE__INITIAL_TRAINING": "false"}
     rt = JarvisRuntime(data_dir, environ=env, configure_logs=False, enable_network_services=False)
     yield rt
     try:

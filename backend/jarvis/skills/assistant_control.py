@@ -202,5 +202,7 @@ async def training_stop(ctx: SkillContext) -> Reply:
     stats = ctx.rt.training.stats()
     if not ctx.rt.config.voice.training_completed and stats["examples"] >= 5:
         ctx.rt.config_manager.update("voice.training_completed", True)
+    if ctx.rt.config.voice.initial_training:  # first-run training happens once; asking starts it again
+        ctx.rt.config_manager.update("voice.initial_training", False)
     acc = f" Accuracy so far is {stats['accuracy_percent']} percent." if stats["accuracy_percent"] is not None else ""
     return Reply(f"Voice training finished.{acc}", action="training.stop")

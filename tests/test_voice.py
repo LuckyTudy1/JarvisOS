@@ -276,6 +276,19 @@ async def test_training_dialogue(voice_rig):
     await dev.wake()
     await utter(dev, pipe, "stop voice training")
     assert not pipe.training_mode and "Voice training finished" in rt.voice.tts.spoken[-1]
+    # Acceptance criterion: training can be completed and revisited. Earlier examples are kept.
+    kept = len(rt.training.examples(limit=100))
+    await dev.wake()
+    await utter(dev, pipe, "start voice training")
+    assert pipe.training_mode and dev.led_history[-1] == "training"
+    await dev.wake()  # as the brief describes it: "Jarvis", then the sentence
+    await utter(dev, pipe, "what time is it")
+    await utter(dev, pipe, "yes")
+    assert rt.voice.tts.spoken[-1] == "Okay, speech recognition updated."
+    assert len(rt.training.examples(limit=100)) == kept + 1
+    await dev.wake()
+    await utter(dev, pipe, "stop voice training")
+    assert not pipe.training_mode
 
 
 async def test_low_confidence_asks_for_confirmation(voice_rig):
@@ -405,3 +418,43 @@ async def test_music_player_streams_local_file_to_device(runtime, tmp_path):
     assert music and abs(sum(a["seconds"] for a in music) - 0.6) < 0.1
     assert music[0]["rate"] == 48000
     assert AudioClip(b"", 48000).seconds == 0
+
+
+async def test_a_new_installation_starts_in_voice_training(tmp_path):
+    """Brief §7: "When JARVIS is first configured, it should enter Training Mode." Devices start
+    in training (purple ring), the first "Jarvis" explains it, and once someone finishes or stops
+    training it doesn't start by itself again, on any device."""
+    from jarvis.runtime import JarvisRuntime
+    from jarvis.voice.pipeline import TRAINING_INTRO
+
+    data = tmp_path / "fresh"
+    data.mkdir()
+    rt = JarvisRuntime(data, environ={"JARVIS__VOICE__ASR__ENGINE": "disabled", "JARVIS__VOICE__TTS__ENGINE": "tone",
+                                      "JARVIS__VOICE__WAKE__ENGINE": "disabled", "JARVIS__SERVER__MDNS": "false",
+                                      "JARVIS__DEVICES__ARBITRATION_WINDOW_MS": "0"},  # one device at a time here
+                       configure_logs=False, enable_network_services=False)
+    try:
+        rt.voice.build()
+        rt.voice.stt, rt.voice.tts = FakeSTT(), FakeTTS()
+        rt.events.subscribe("voice.say", lambda e: rt.voice.tts.spoken.append(e.data["text"]))
+        dev, other = SimulatedDevice(), SimulatedDevice(device_id="kitchen", name="Kitchen")
+        pipe, pipe2 = await rt.devices.attach(dev), await rt.devices.attach(other)
+        assert pipe.training_mode and pipe2.training_mode
+        await pipe.led("standby")
+        assert dev.led_history[-1] == "training"  # purple ring while waiting
+        await dev.wake()
+        assert rt.voice.tts.spoken[-1] == TRAINING_INTRO and pipe.state == "listening"
+        await utter(dev, pipe, "turn on the kitchen lights")
+        assert rt.voice.tts.spoken[-1] == "Did you say: turn on the kitchen lights?"
+        await utter(dev, pipe, "yes")
+        assert rt.voice.tts.spoken[-1] == "Okay, speech recognition updated."
+        await dev.wake()
+        assert rt.voice.tts.spoken[-1] != TRAINING_INTRO  # explained once
+        await utter(dev, pipe, "stop voice training")
+        assert not pipe.training_mode and rt.config.voice.initial_training is False
+        # the other device leaves first-run training too, and new devices never enter it
+        await other.wake()
+        assert not pipe2.training_mode and rt.voice.tts.spoken[-1] != TRAINING_INTRO
+        assert not (await rt.devices.attach(SimulatedDevice(device_id="lounge", name="Lounge"))).training_mode
+    finally:
+        rt.db.close()
