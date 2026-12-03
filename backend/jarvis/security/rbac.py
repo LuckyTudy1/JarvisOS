@@ -1,0 +1,106 @@
+"""Role-based access control.
+
+Roles are coarse household roles; permissions are fine-grained capability strings checked by
+the API, the terminal interpreter, AI tools and plugins.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+
+
+class Role(str, Enum):
+    OWNER = "owner"
+    ADMIN = "admin"
+    MEMBER = "member"
+    CHILD = "child"
+    GUEST = "guest"
+
+
+PERMISSIONS: dict[str, str] = {
+    "system.read": "View status, devices and diagnostics",
+    "system.admin": "Restart services, run diagnostics that change state",
+    "config.read": "Read settings",
+    "config.write": "Change settings",
+    "users.manage": "Create, edit and remove household users",
+    "devices.read": "View devices",
+    "devices.manage": "Approve, rename, restart and remove devices",
+    "voice.use": "Use the voice assistant",
+    "voice.train": "Run and edit voice training",
+    "ai.use": "Ask Claude questions",
+    "ai.configure": "Change Claude models, defaults and credentials",
+    "scheduler.use": "Create and manage timers, alarms and reminders",
+    "integrations.read": "View integration status",
+    "integrations.manage": "Link and unlink accounts",
+    "calendar.read": "Read calendar events",
+    "email.read": "Read and summarise email",
+    "email.send": "Send email (always also needs a fresh approval)",
+    "smarthome.control": "Control approved smart-home devices",
+    "music.control": "Control music playback",
+    "automations.read": "View routines",
+    "automations.manage": "Create and edit routines",
+    "plugins.read": "View plugins",
+    "plugins.manage": "Install, enable and remove plugins",
+    "updates.read": "View versions and updates",
+    "updates.manage": "Install updates, roll back, restore backups",
+    "logs.read": "Read logs and audit trail",
+    "terminal.use": "Use the JARVIS terminal (read-only commands)",
+    "terminal.admin": "Use administrative terminal commands",
+    "data.export": "Export local data",
+    "data.delete": "Delete local data",
+    "computer.control": "Control approved computer companion functions",
+    "secrets.manage": "Store or remove credentials",
+    "tasks.use": "Start, view and cancel background tasks",
+}
+
+_MEMBER = {
+    "system.read", "config.read", "devices.read", "voice.use", "voice.train", "ai.use",
+    "scheduler.use", "integrations.read", "calendar.read", "email.read", "smarthome.control",
+    "music.control", "automations.read", "plugins.read", "updates.read", "terminal.use",
+    "computer.control", "tasks.use",
+}
+_CHILD = {"voice.use", "ai.use", "scheduler.use", "music.control", "smarthome.control", "system.read",
+          "tasks.use"}
+_GUEST = {"voice.use", "scheduler.use", "music.control"}
+
+ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
+    Role.OWNER: frozenset(PERMISSIONS),
+    Role.ADMIN: frozenset(PERMISSIONS),
+    Role.MEMBER: frozenset(_MEMBER | {"automations.manage", "data.export"}),
+    Role.CHILD: frozenset(_CHILD),
+    Role.GUEST: frozenset(_GUEST),
+}
+
+# Actions that always need an *independent* approval (dashboard/CLI confirmation or PIN),
+# even for owners, and never on the strength of a voice command alone.
+SENSITIVE_ACTIONS: dict[str, str] = {
+    "email.send": "Send an email",
+    "plugins.install": "Install a plugin",
+    "permissions.change": "Change user permissions",
+    "firmware.update": "Update device firmware",
+    "updates.install": "Install a software update",
+    "admin.command": "Run an administrative command",
+    "files.modify": "Modify or delete important files",
+    "secrets.read": "Reveal private account information",
+    "computer.script": "Run an approved script on a computer",
+    "data.delete": "Delete local data",
+}
+
+
+def permissions_for(role: str | Role) -> frozenset[str]:
+    try:
+        return ROLE_PERMISSIONS[Role(role)]
+    except ValueError:
+        return frozenset()
+
+
+def has_permission(role: str | Role, permission: str) -> bool:
+    return permission in permissions_for(role)
+
+
+def valid_role(role: str) -> bool:
+    try:
+        Role(role)
+    except ValueError:
+        return False
+    return True
