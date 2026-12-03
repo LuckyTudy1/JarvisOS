@@ -54,7 +54,7 @@ When training is off, JARVIS doesn't confirm every request. It asks "Did you say
 
 ### Training in the Control Centre
 
-The **Voice** page shows accuracy, word error rate and how many examples have been confirmed or corrected. There you can:
+The **Voice** page shows how many examples were right first time and how many were misheard, the accuracy and word error rate, and, separately, the accuracy on the **Test phrases** (JARVIS spots when a sentence you confirmed is one of them). Owners and admins also see the words it most often mishears. There you can:
 
 - add **corrections** ("heard" → "should be") and **vocabulary** words;
 - type the right words for an example JARVIS got wrong (owners and admins only, because examples hold what was said);

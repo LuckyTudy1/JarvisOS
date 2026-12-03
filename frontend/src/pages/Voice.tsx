@@ -22,6 +22,9 @@ interface Training {
     examples: number;
     confirmed: number;
     corrected: number;
+    rejected: number;
+    test_phrases: { examples: number; right_first_time_percent: number | null; word_error_rate: number | null };
+    misunderstood: { heard: string; meant: string; count: number }[];
     accuracy_percent: number | null;
     word_error_rate: number | null;
     corrections: number;
@@ -191,9 +194,18 @@ function TrainingPanel() {
           <Note>{s.note}</Note>
           <KeyValue
             items={[
-              ["Examples", `${s.examples} (${s.confirmed} confirmed, ${s.corrected} corrected)`],
+              ["Examples", `${s.examples}: ${s.confirmed} right first time, ${s.corrected + s.rejected} misheard`],
+              ["Misheard", `${s.corrected} corrected, ${s.rejected} given up on after three tries`],
               ["Recognised correctly", s.accuracy_percent == null ? "not measured yet" : `${s.accuracy_percent}%`],
               ["Word error rate", s.word_error_rate == null ? "not measured yet" : `${(s.word_error_rate * 100).toFixed(1)}%`],
+              [
+                "On the test phrases",
+                s.test_phrases.examples === 0
+                  ? "none read yet"
+                  : `${s.test_phrases.right_first_time_percent}% right first time over ${s.test_phrases.examples}, word error rate ${(
+                      (s.test_phrases.word_error_rate ?? 0) * 100
+                    ).toFixed(1)}%`,
+              ],
               ["Training completed", s.training_completed ? "yes" : "not yet"],
             ]}
           />
@@ -206,12 +218,39 @@ function TrainingPanel() {
         </div>
       </Card>
 
-      <Card title="Test phrases" subtitle="Read these during training to measure accuracy.">
+      <Card title="Test phrases" subtitle="Read these during training. JARVIS spots them and measures its accuracy on them separately.">
         <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>
           {t.data.test_phrases.map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ol>
+      </Card>
+
+      <Card title="Commonly misheard" subtitle="Words JARVIS heard wrongly, from examples that were corrected.">
+        {t.data.speech_hidden ? (
+          <p className="muted">Only owners and admins see what was said.</p>
+        ) : s.misunderstood.length === 0 ? (
+          <Empty>Nothing misheard yet.</Empty>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Heard</th>
+                <th>Meant</th>
+                <th>Times</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.misunderstood.map((m) => (
+                <tr key={`${m.heard}>${m.meant}`}>
+                  <td>“{m.heard}”</td>
+                  <td>“{m.meant}”</td>
+                  <td>{m.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
 
       <Card title="Recent examples">

@@ -65,6 +65,20 @@ def word_error_rate(reference: str, hypothesis: str) -> float:
     return prev[-1] / len(ref)
 
 
+def _phrase_key(text: str) -> tuple[str, ...]:
+    """Words of a sentence without a leading "Jarvis" (the wake word may or may not be transcribed)."""
+    w = words(text)
+    return tuple(w[1:] if w[:1] == ["jarvis"] else w)
+
+
+_TEST_KEYS = {_phrase_key(p): p for p in TEST_PHRASES}
+
+
+def test_phrase_for(text: str | None) -> str | None:
+    """The test phrase this sentence is, if it is one ("ten" and "10" count as the same)."""
+    return _TEST_KEYS.get(_phrase_key(text)) if text else None
+
+
 def diff_phrases(heard: str, meant: str) -> list[tuple[str, str]]:
     """Find the differing word spans between what was heard and what was meant."""
     a, b = words(heard, False), words(meant, False)
@@ -143,7 +157,9 @@ class TrainingManager:
     # ------------------------------------------------------------------ examples
     def record(self, recognised: str, confirmed: str | None, outcome: str, source: str = "voice",
                is_test: bool = False, audio_path: str | None = None) -> int:
-        """outcome: confirmed | corrected | manual | rejected."""
+        """outcome: confirmed | corrected | manual | rejected. An example whose confirmed text is one of
+        the test phrases is kept apart as a test example, so accuracy on those can be shown separately."""
+        is_test = bool(is_test or test_phrase_for(confirmed))
         ex_id = self.db.insert("training_examples", {
             "ts": utcnow(), "recognised": recognised[:500], "confirmed": (confirmed or "")[:500] or None,
             "outcome": outcome, "source": source, "is_test": is_test, "audio_path": audio_path})
@@ -161,7 +177,8 @@ class TrainingManager:
         row = self.db.query_one("SELECT * FROM training_examples WHERE id = ?", (ex_id,))
         if not row:
             raise KeyError(ex_id)
-        self.db.update("training_examples", "id", ex_id, {"confirmed": text.strip(), "outcome": "manual"})
+        self.db.update("training_examples", "id", ex_id, {"confirmed": text.strip(), "outcome": "manual",
+                                                          "is_test": bool(row["is_test"] or test_phrase_for(text))})
         for heard, meant in diff_phrases(row["recognised"], text):
             self.add_correction(heard, meant)
 
@@ -176,12 +193,32 @@ class TrainingManager:
         total = len(rows)
         confirmed = sum(1 for r in rows if r["outcome"] == "confirmed")
         corrected = sum(1 for r in rows if r["outcome"] in ("corrected", "manual"))
+        rejected = sum(1 for r in rows if r["outcome"] == "rejected")
         scored = [r for r in rows if r["confirmed"] or r["outcome"] == "confirmed"]
         wers = [word_error_rate(r["confirmed"] or r["recognised"], r["recognised"]) for r in scored]
+        # Accuracy on the fixed test phrases, kept apart from everyday sentences: the reference is the
+        # phrase as written, and the hypothesis is the first thing JARVIS heard.
+        tests = [r for r in scored if r["is_test"]]
+        test_wers = [word_error_rate(" ".join(_phrase_key(r["confirmed"] or r["recognised"])),
+                                     " ".join(_phrase_key(r["recognised"]))) for r in tests]
+        misheard: dict[tuple[str, str], int] = {}
+        for r in rows:
+            if r["outcome"] in ("corrected", "manual") and r["confirmed"]:
+                for pair in diff_phrases(r["recognised"], r["confirmed"]):
+                    misheard[pair] = misheard.get(pair, 0) + 1
+        common = sorted(misheard.items(), key=lambda kv: (-kv[1], kv[0]))[:10]
         return {
             "examples": total,
             "confirmed": confirmed,
             "corrected": corrected,
+            "rejected": rejected,
+            "test_phrases": {
+                "examples": len(tests),
+                "right_first_time_percent": round(100 * sum(1 for r in tests if r["outcome"] == "confirmed") / len(tests), 1)
+                if tests else None,
+                "word_error_rate": round(sum(test_wers) / len(test_wers), 3) if test_wers else None,
+            },
+            "misunderstood": [{"heard": h, "meant": m, "count": n} for (h, m), n in common],
             "accuracy_percent": round(100 * confirmed / (confirmed + corrected), 1) if confirmed + corrected else None,
             "word_error_rate": round(sum(wers) / len(wers), 3) if wers else None,
             "corrections": self.db.scalar("SELECT COUNT(*) FROM corrections WHERE enabled = 1"),

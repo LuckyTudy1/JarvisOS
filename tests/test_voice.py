@@ -122,8 +122,22 @@ def test_training_corrections_and_stats(runtime):
     assert s["examples"] == 3 and s["confirmed"] == 1 and s["corrected"] == 2
     assert s["accuracy_percent"] == pytest.approx(33.3, abs=0.1)
     assert "not retrained" in s["note"]
+    assert s["misunderstood"] == [{"heard": "for", "meant": "four", "count": 2}]
+    # "play radio four" is test phrase "Jarvis, play Radio 4"; heard first as "play radio for"
+    assert s["test_phrases"] == {"examples": 1, "right_first_time_percent": 0.0, "word_error_rate": 0.333}
     with pytest.raises(ValueError):
         tr.add_correction("same", "same")
+
+    # Brief §7: accuracy on separate test phrases. Examples that are one of the test phrases are kept
+    # apart ("Jarvis" may or may not be in the transcript, and "ten" is the same as "10").
+    tr.record("set a timer for 10 minutes", "set a timer for 10 minutes", "confirmed")
+    tr.record("jarvis play radio for", "Jarvis, play Radio 4", "corrected")
+    tr.record("what time is it", None, "rejected")  # nobody said what was right: not scored
+    s = tr.stats()
+    assert s["examples"] == 6 and s["rejected"] == 1
+    assert s["test_phrases"]["examples"] == 3 and s["test_phrases"]["right_first_time_percent"] == 33.3
+    assert s["test_phrases"]["word_error_rate"] == pytest.approx((1 / 3 + 0 + 1 / 3) / 3, abs=0.001)
+    assert {"heard": "for", "meant": "4", "count": 1} in s["misunderstood"]
 
 
 def test_training_api(owner_client):
@@ -151,9 +165,11 @@ def test_training_api(owner_client):
         seen = owner_client.get("/api/v1/voice/training", headers=as_them).json()
         assert seen["speech_hidden"] and seen["examples"][0]["recognised"] == "(hidden)", who
         assert "turn" not in str(seen["examples"])
+        assert seen["stats"]["misunderstood"] == []  # pieces of what was said, too
         r = owner_client.post(f"/api/v1/voice/training/examples/{ex['id']}/correct", json={"text": "x"}, headers=as_them)
         assert r.status_code == 403, who
-    assert owner_client.get("/api/v1/voice/training").json()["speech_hidden"] is False
+    mine = owner_client.get("/api/v1/voice/training").json()
+    assert mine["speech_hidden"] is False and {"heard": "of", "meant": "off", "count": 1} in mine["stats"]["misunderstood"]
 
 
 # ---------------------------------------------------------------------------- Wyoming protocol

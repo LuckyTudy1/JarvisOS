@@ -59,7 +59,10 @@ async def transcribe(request: Request, rt: JarvisRuntime = Depends(get_runtime),
 def training(rt: JarvisRuntime = Depends(get_runtime), principal: Principal = Depends(require("system.read"))):
     examples = rt.training.examples(50)
     hidden = not sees_speech(principal)
-    return {"stats": rt.training.stats(), "test_phrases": TEST_PHRASES,
+    stats = rt.training.stats()
+    if hidden:  # misheard words are pieces of what people said
+        stats["misunderstood"] = []
+    return {"stats": stats, "test_phrases": TEST_PHRASES,
             "examples": [hide_example_speech(e) for e in examples] if hidden else examples,
             "speech_hidden": hidden, "corrections": rt.training.corrections(),
             "vocabulary": rt.training.vocabulary()}
