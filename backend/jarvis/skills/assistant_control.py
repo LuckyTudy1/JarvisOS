@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..conversation import SecretMemory
 from .base import Reply, SkillContext, skill
 
 FAMILY_NAMES = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus"}
@@ -114,7 +115,10 @@ async def memory_save(ctx: SkillContext) -> Reply:
         else:
             ctx.conversation.pending = {"type": "slot", "intent": "memory.save", "slot": "fact"}
             return Reply("What would you like me to remember?", expect_follow_up=True)
-    ctx.rt.conversations.remember(fact, source=ctx.source)
+    try:
+        ctx.rt.conversations.remember(fact, source=ctx.source)
+    except SecretMemory as exc:
+        return Reply(str(exc))
     return Reply("Okay, I'll remember that. You can see or delete saved information in the Control Centre.")
 
 

@@ -144,3 +144,21 @@ def test_ai_api(owner_client, runtime):
     r = owner_client.put("/api/v1/ai/default", json={"model": "latest:opus"})
     assert r.status_code == 200 and r.json()["default"] == "claude-opus-5-5"
     assert owner_client.put("/api/v1/ai/default", json={"model": "gpt-5"}).status_code == 400
+
+
+def test_passwords_pins_and_cards_are_not_remembered(owner_client, runtime):
+    from jarvis.conversation import looks_like_a_secret
+
+    for secret in ("my netflix password is hunter2", "the wifi password: Blue-Fox-77", "my PIN is 4821",
+                   "Mum's bank pin number is 1234", "card 4111 1111 1111 1111 expires 09/29",
+                   "the alarm security code = 9911", "our account number is 12345678 and sort code is 12-34-56"):
+        assert looks_like_a_secret(secret), secret
+    for fine in ("the spare key is under the plant pot", "the drawing pin box is in the kitchen drawer",
+                 "bins go out on Tuesday", "Gran's birthday is 14 March 1951", "call the plumber on 0161 496 0000",
+                 "I forgot my password last week, remind me to reset it"):
+        assert not looks_like_a_secret(fine), fine
+    reply = ask(owner_client, "remember that my bank PIN is 4821")["speech"]
+    assert "won't remember" in reply and "4821" not in reply
+    r = owner_client.post("/api/v1/assistant/memories", json={"text": "the wifi password is Blue-Fox-77"})
+    assert r.status_code == 400
+    assert runtime.conversations.memories() == []

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ..conversation import SecretMemory
 from ..runtime import JarvisRuntime
 from ..security.auth import Principal
 from .deps import get_runtime, require
@@ -57,7 +58,10 @@ class MemoryBody(BaseModel):
 @router.post("/memories")
 def add_memory(body: MemoryBody, rt: JarvisRuntime = Depends(get_runtime),
                principal: Principal = Depends(require("memories.manage"))):
-    mid = rt.conversations.remember(body.text, source="dashboard", user_id=principal.user_id)
+    try:
+        mid = rt.conversations.remember(body.text, source="dashboard", user_id=principal.user_id)
+    except SecretMemory as exc:
+        raise HTTPException(400, str(exc)) from exc
     rt.audit.record(principal.username, "memory.add", str(mid), "ok")
     return {"id": mid}
 

@@ -277,7 +277,7 @@ def test_linked_calendar_and_email_are_only_for_people_the_owner_allows(owner_cl
         return set(c.get("/api/v1/auth/me", headers=as_teen).json()["permissions"])
 
     assert not {"calendar.read", "email.read", "data.export"} & teen_perms()
-    assert "memories.manage" in teen_perms()  # household memories, also listed aloud by voice
+    assert "memories.manage" in teen_perms()  # household memories, which Claude also gets as context
     assert c.get("/api/v1/integrations/calendar/agenda", headers=as_teen).status_code == 403
     # the whole-household export (which includes recognised speech) is not theirs to take
     assert c.post("/api/v1/data/export", json={"password": "Teen-Password-9"}, headers=as_teen).status_code == 403

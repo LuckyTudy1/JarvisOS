@@ -8,12 +8,31 @@ table where the owner can list, export and delete them.
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
 from .db import Database, iso, utcnow
+
+# Memories are shared by the household and sent to Claude as context, so JARVIS refuses to keep
+# passwords, PINs or card details. (It never asks for them either.)
+SECRET_MEMORY_REPLY = ("I won't remember passwords, PINs or card details: memories are shared with the household "
+                       "and sent to Claude. Keep those in a password manager.")
+_SECRET_WORDS = re.compile(
+    r"\b(?:pass ?words?|pass ?codes?|pass ?phrases?|security codes?|cvv|cvc|account numbers?|sort codes?|"
+    r"pin (?:numbers?|codes?)|log ?in details|credentials)\b.{0,40}?(?:\bis\b|\bare\b|:|=)", re.IGNORECASE)
+_PIN = re.compile(r"\bpin\s*(?:is|:|=)\s*\d", re.IGNORECASE)
+_CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+
+
+class SecretMemory(ValueError):
+    """Refused: the text looks like a password, PIN or card number."""
+
+
+def looks_like_a_secret(text: str) -> bool:
+    return bool(_SECRET_WORDS.search(text) or _PIN.search(text) or _CARD.search(text))
 
 
 @dataclass
@@ -114,6 +133,8 @@ class ConversationManager:
         text = text.strip()
         if not text:
             raise ValueError("nothing to remember")
+        if looks_like_a_secret(text):
+            raise SecretMemory(SECRET_MEMORY_REPLY)
         return self.db.insert("memories", {"ts": utcnow(), "text": text[:1000], "source": source, "user_id": user_id})
 
     def memories(self, limit: int = 100) -> list[dict[str, Any]]:
