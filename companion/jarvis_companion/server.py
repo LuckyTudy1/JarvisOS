@@ -67,10 +67,10 @@ def load_config(path: Path) -> dict[str, Any]:
                "secret": secrets.token_urlsafe(32), "allowed_clients": [], "apps": default_apps(),
                "allow_lock": True}
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(cfg, indent=2))
-        with_mode = getattr(os, "chmod", None)
-        if with_mode:
-            os.chmod(path, 0o600)
+        # The file holds the pairing secret: create it readable by this user only, from the start.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps(cfg, indent=2))
     return cfg
 
 

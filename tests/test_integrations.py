@@ -4,6 +4,7 @@ Live checks against the real public services are marked ``network`` and skipped 
 in CI-like runs: ``pytest -m network``.
 """
 
+import sys
 from datetime import date
 
 import pytest
@@ -150,3 +151,13 @@ async def test_spotify_unlinked_is_explicit(runtime):
 async def test_live_open_meteo(runtime):
     res = await weather_mod.WeatherService(runtime).answer("tomorrow")
     assert "London" in res["speech"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
+def test_companion_config_with_pairing_secret_is_private_from_the_start(tmp_path):
+    from jarvis_companion.server import load_config
+
+    path = tmp_path / "companion" / "config.json"
+    cfg = load_config(path)
+    assert cfg["secret"] and (path.stat().st_mode & 0o777) == 0o600
+    assert load_config(path)["secret"] == cfg["secret"]  # reused, not regenerated
