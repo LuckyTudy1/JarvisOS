@@ -281,7 +281,8 @@ class SecurityConfig(_Section):
 
 
 class PluginsConfig(_Section):
-    allow_untrusted: bool = False
+    allow_untrusted: bool = False  # install from any folder (still needs an approval)
+    trusted_sources: list[str] = Field(default_factory=list)  # folders installs may come from
     extra_directories: list[str] = Field(default_factory=list)
 
 
@@ -414,7 +415,7 @@ class ConfigManager:
         for cb in list(self._listeners):
             try:
                 cb(path, self.config)
-            except Exception:  # pragma: no cover - listeners must not break config
+            except Exception:  # noqa: BLE001  # pragma: no cover - listeners must not break config
                 pass
 
     def update(self, path: str, value: Any) -> JarvisConfig:

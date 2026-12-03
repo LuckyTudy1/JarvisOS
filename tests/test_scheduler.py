@@ -1,7 +1,7 @@
 """Timers, alarms and reminders: persistence, DST handling, firing and restart recovery."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -34,18 +34,18 @@ def test_timer_lifecycle(runtime):
 def test_localise_handles_dst_gap_and_overlap():
     # 29 March 2026: clocks go forward at 01:00 GMT -> 01:30 local does not exist
     gap = localise(datetime(2026, 3, 29).date(), datetime(2026, 3, 29, 1, 30).time(), LONDON)
-    assert gap.astimezone(timezone.utc) == datetime(2026, 3, 29, 1, 30, tzinfo=timezone.utc)
+    assert gap.astimezone(UTC) == datetime(2026, 3, 29, 1, 30, tzinfo=UTC)
     assert gap.hour == 2 and gap.minute == 30  # rings at the first valid instant after the gap
     # 25 October 2026: 01:30 happens twice -> first occurrence (BST)
     overlap = localise(datetime(2026, 10, 25).date(), datetime(2026, 10, 25, 1, 30).time(), LONDON)
-    assert overlap.astimezone(timezone.utc) == datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc)
+    assert overlap.astimezone(UTC) == datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
 
 
 def test_recurring_alarm_keeps_wall_clock_time_across_clock_change():
     # Daily 07:00 alarm across the end of BST (25 Oct 2026)
     before = datetime(2026, 10, 24, 7, 30, tzinfo=LONDON)
     first = next_occurrence("07:00", "Europe/London", {"type": "daily"}, before)
-    assert first == datetime(2026, 10, 25, 7, 0, tzinfo=LONDON).astimezone(timezone.utc)
+    assert first == datetime(2026, 10, 25, 7, 0, tzinfo=LONDON).astimezone(UTC)
     assert first.hour == 7  # 07:00 GMT on the 25th
     prev = next_occurrence("07:00", "Europe/London", {"type": "daily"}, datetime(2026, 10, 23, 8, 0, tzinfo=LONDON))
     assert prev.hour == 6  # 07:00 BST on the 24th is 06:00 UTC

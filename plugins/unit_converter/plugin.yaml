@@ -1,0 +1,18 @@
+# Example JARVIS plugin: converts units offline. See docs/guides/plugins.md.
+id: unit_converter
+name: Unit converter
+version: 1.0.0
+description: Converts lengths, weights, volumes, speeds and temperatures by voice, offline.
+author: JARVIS OS
+licence: MIT
+jarvis: ">=0.1,<2.0"
+sdk_api: 1
+entry: plugin.py
+permissions:
+  - voice.commands
+  - ai.tools
+settings:
+  decimals:
+    type: integer
+    default: 2
+    description: Decimal places to speak

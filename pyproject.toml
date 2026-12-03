@@ -54,3 +54,16 @@ markers = [
   "voice_local: needs the optional local voice engines and downloaded models",
   "slow: long-running",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["frontend", "data", "var"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "BLE"]
+# B008: FastAPI's Depends() in defaults is the documented pattern.
+ignore = ["B008", "UP037", "E501"]  # E501: long regex and SQL lines read better unwrapped
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B", "BLE"]

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, UTC
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -88,7 +88,7 @@ def _dt(value: str, params: dict[str, str], tz: ZoneInfo) -> tuple[datetime, boo
         d = datetime.strptime(value[:8], "%Y%m%d")
         return d.replace(tzinfo=tz), True
     if value.endswith("Z"):
-        return datetime.strptime(value[:15], "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc), False
+        return datetime.strptime(value[:15], "%Y%m%dT%H%M%S").replace(tzinfo=UTC), False
     return datetime.strptime(value[:15], "%Y%m%dT%H%M%S").replace(tzinfo=_zone(params.get("TZID"), tz)), False
 
 
@@ -148,7 +148,7 @@ def parse_ics(text: str, tz: ZoneInfo, calendar: str = "") -> list[dict[str, Any
 
 
 def _same_local(a: datetime, b: datetime) -> bool:
-    return a.astimezone(timezone.utc) == b.astimezone(timezone.utc)
+    return a.astimezone(UTC) == b.astimezone(UTC)
 
 
 def _occurrences(ev: dict[str, Any], start: datetime, end: datetime) -> list[datetime]:
@@ -236,13 +236,13 @@ def _nth_weekday(year: int, month: int, weekday: int, nth: int) -> date | None:
 
 
 def expand(raw: list[dict[str, Any]], start: datetime, end: datetime) -> list[Event]:
-    overrides = {(e.get("uid"), e["recurrence_id"].astimezone(timezone.utc)) for e in raw if e.get("recurrence_id")}
+    overrides = {(e.get("uid"), e["recurrence_id"].astimezone(UTC)) for e in raw if e.get("recurrence_id")}
     out = []
     for ev in raw:
         if ev.get("status") == "CANCELLED" and not ev.get("recurrence_id"):
             continue
         for occ in _occurrences(ev, start, end):
-            if not ev.get("recurrence_id") and (ev.get("uid"), occ.astimezone(timezone.utc)) in overrides:
+            if not ev.get("recurrence_id") and (ev.get("uid"), occ.astimezone(UTC)) in overrides:
                 continue
             if ev.get("status") == "CANCELLED":
                 continue

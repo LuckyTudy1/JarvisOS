@@ -83,7 +83,7 @@ class JarvisRuntime:
         try:
             self.db.insert("logs", {"ts": iso(utcnow()), "level": item["level"], "source": item["source"],
                                     "message": item["message"][:2000]})
-        except Exception:  # pragma: no cover - never let logging break the app
+        except Exception:  # noqa: BLE001  # pragma: no cover - never let logging break the app
             pass
 
     def _approval_changed(self, approval: Approval) -> None:

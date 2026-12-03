@@ -16,7 +16,7 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             msg = record.getMessage()
-        except Exception:  # pragma: no cover
+        except Exception:  # noqa: BLE001  # pragma: no cover
             return True
         record.msg = redact_text(msg)
         record.args = ()
@@ -45,7 +45,7 @@ class RingHandler(logging.Handler):
         if self.sink and record.levelno >= logging.WARNING:
             try:
                 self.sink(item)
-            except Exception:  # pragma: no cover
+            except Exception:  # noqa: BLE001  # pragma: no cover
                 pass
 
     def query(self, level: str | None = None, source: str | None = None, search: str | None = None,

@@ -6,7 +6,6 @@ HTTP layer, so these tests show the logic and the safety rules, not live connect
 
 from __future__ import annotations
 
-import asyncio
 import json
 import threading
 import time

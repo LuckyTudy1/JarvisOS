@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from .numbers import parse_duration, parse_recurrence, parse_time, strip_time_phrases, words_to_number
 

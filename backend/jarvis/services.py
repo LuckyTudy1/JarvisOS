@@ -13,7 +13,8 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 log = logging.getLogger("jarvis.services")
 
@@ -171,5 +172,5 @@ class Supervisor:
         if self.on_event:
             try:
                 self.on_event(topic, data)
-            except Exception:  # pragma: no cover
+            except Exception:  # noqa: BLE001  # pragma: no cover
                 pass

@@ -10,7 +10,8 @@ import asyncio
 import json
 import logging
 import secrets
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from .db import Database, iso, utcnow
 

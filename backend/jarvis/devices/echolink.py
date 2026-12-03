@@ -443,7 +443,7 @@ async def control_plane(ws: WebSocket) -> None:
     token = ws.headers.get("x-em-token") or None
     try:
         register = await _receive_json(ws, timeout=15)
-    except (asyncio.TimeoutError, WebSocketDisconnect):
+    except (TimeoutError, WebSocketDisconnect):
         with contextlib.suppress(Exception):
             await ws.close()
         return

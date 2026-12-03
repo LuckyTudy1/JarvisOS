@@ -16,7 +16,7 @@ import time
 import wave
 from collections import deque
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 MIC_RATE = 16000
 MIC_FRAME_SAMPLES = 1280  # 80 ms

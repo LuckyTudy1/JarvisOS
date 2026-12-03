@@ -18,7 +18,8 @@ import shlex
 import socket
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any
+from collections.abc import Awaitable, Callable
 
 import yaml
 
@@ -176,7 +177,7 @@ class Terminal:
                 res = await asyncio.wait_for(res, timeout=120)
         except TerminalError as exc:
             return {"ok": False, "output": str(exc), "command": cmd.name}
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return {"ok": False, "output": "Command timed out.", "command": cmd.name}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "output": f"Error: {type(exc).__name__}: {exc}", "command": cmd.name}
@@ -239,7 +240,7 @@ def _register_core(t: Terminal) -> None:
             f"disk {info['disk']['percent']}% · jarvisd RSS {_mb(info['process_memory_rss'])}",
             f"Services: {len(services)} ({'all healthy' if not bad else 'problems: ' + ', '.join(bad)})",
         ])
-        for name, ext in rt.extensions.items():
+        for ext in rt.extensions.values():
             fn = getattr(ext, "status_line", None)
             if fn:
                 try:

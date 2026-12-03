@@ -16,7 +16,7 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, UTC
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -98,7 +98,7 @@ def localise(d: date, t: time, tz: ZoneInfo) -> datetime:
     """Wall-clock date+time -> aware datetime, resolving DST gaps forward and overlaps to the first."""
     naive = datetime.combine(d, t)
     aware = naive.replace(tzinfo=tz, fold=0)
-    round_trip = aware.astimezone(timezone.utc).astimezone(tz)
+    round_trip = aware.astimezone(UTC).astimezone(tz)
     if round_trip.replace(tzinfo=None) != naive:
         # Non-existent local time (spring forward): use the instant the clocks jumped to.
         return round_trip
@@ -117,7 +117,7 @@ def next_occurrence(local_time: str, tz_name: str, recurrence: dict | None, afte
             continue
         candidate = localise(d, t, tz)
         if candidate > after:
-            return candidate.astimezone(timezone.utc)
+            return candidate.astimezone(UTC)
     raise SchedulerError("could not compute the next occurrence")
 
 
@@ -218,7 +218,7 @@ class Scheduler(Service):
         tz = ZoneInfo(self.tz_name)
         local = when.astimezone(tz)
         local_time = f"{local.hour:02d}:{local.minute:02d}"
-        due = next_occurrence(local_time, self.tz_name, recurrence, utcnow()) if recurrence else when.astimezone(timezone.utc)
+        due = next_occurrence(local_time, self.tz_name, recurrence, utcnow()) if recurrence else when.astimezone(UTC)
         if due <= utcnow():
             raise SchedulerError("That time has already passed.")
         dup = self.db.query_one("SELECT id FROM schedules WHERE kind='alarm' AND state IN ('active','paused') "
@@ -233,10 +233,10 @@ class Scheduler(Service):
         tz = ZoneInfo(self.tz_name)
         local = when.astimezone(tz)
         local_time = f"{local.hour:02d}:{local.minute:02d}"
-        due = when.astimezone(timezone.utc)
+        due = when.astimezone(UTC)
         if recurrence:
             due = next_occurrence(local_time, self.tz_name, recurrence, utcnow() - timedelta(seconds=1))
-            if due < when.astimezone(timezone.utc) - timedelta(minutes=1):
+            if due < when.astimezone(UTC) - timedelta(minutes=1):
                 due = next_occurrence(local_time, self.tz_name, recurrence, when - timedelta(seconds=1))
         if due <= utcnow():
             raise SchedulerError("That time has already passed.")
@@ -410,7 +410,7 @@ class Scheduler(Service):
             self._wake.clear()
             try:
                 await asyncio.wait_for(self._wake.wait(), timeout=delay)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
 
     async def _fire(self, item: Item) -> None:

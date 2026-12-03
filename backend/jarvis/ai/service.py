@@ -14,7 +14,7 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from typing import Any
 
 from ..db import iso, utcnow
@@ -115,7 +115,7 @@ class AIService:
             return self.registry.latest("haiku")
 
     def month_spend(self) -> float:
-        start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         val = self.rt.db.scalar("SELECT COALESCE(SUM(cost_usd), 0) FROM ai_usage WHERE ts >= ?", (iso(start),))
         return float(val or 0)
 

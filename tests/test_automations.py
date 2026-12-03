@@ -1,0 +1,136 @@
+"""Routines: validation, phrase/event/time triggers, conditions, actions and loop prevention."""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timedelta, UTC
+
+import pytest
+
+from jarvis.automations.engine import AutomationError, RunContext, validate
+from jarvis.devices.simulated import SimulatedDevice
+from jarvis.security.auth import Principal
+
+
+def owner():
+    return Principal(user_id=1, username="owner", role="owner", kind="user")
+
+
+def test_validation():
+    with pytest.raises(AutomationError, match="needs a name"):
+        validate({"actions": [{"type": "say", "text": "hi"}]})
+    with pytest.raises(AutomationError, match="at least one action"):
+        validate({"name": "x"})
+    with pytest.raises(AutomationError, match="unknown action type 'shell'"):
+        validate({"name": "x", "actions": [{"type": "shell", "cmd": "rm -rf /"}]})
+    with pytest.raises(AutomationError, match="24-hour"):
+        validate({"name": "x", "triggers": [{"type": "time", "at": "7am"}], "actions": [{"type": "say", "text": "a"}]})
+    with pytest.raises(AutomationError, match="can't listen"):
+        validate({"name": "x", "triggers": [{"type": "event", "topic": "secrets.read"}],
+                  "actions": [{"type": "say", "text": "a"}]})
+    ok = validate({"name": "Tea", "triggers": [{"type": "phrase", "phrases": ["Tea Time!"]}],
+                   "actions": [{"type": "wait", "seconds": 9999}]})
+    assert ok["triggers"][0]["phrases"] == ["tea time"] and ok["actions"][0]["seconds"] == 600
+
+
+async def test_phrase_routine_replaces_builtin_and_runs_actions(runtime):
+    eng = runtime.automations
+    dev = SimulatedDevice()
+    await runtime.devices.attach(dev)
+    eng.save({"name": "Movie time", "triggers": [{"type": "phrase", "phrases": ["movie time", "film night"]}],
+              "actions": [{"type": "volume", "level": 30}, {"type": "timer", "seconds": 7200, "name": "film"},
+                          {"type": "smarthome", "target": "living room lights", "action": "off"},
+                          {"type": "say", "text": "Enjoy the film."}]})
+    r = await runtime.assistant.handle("film night", device_id="simulator", principal=owner())
+    assert r.speech == "Enjoy the film." and r.data["status"] == "ok"
+    assert dev.volume == 30 and runtime.scheduler.find("timer", name="film") is not None
+    log = eng.runs()[0]["log"]
+    assert any("smarthome: turn off the living room lights -> Smart-home control isn't set up" in line for line in log)
+    # a user routine named "Good morning" takes over from the built-in briefing
+    eng.save({"name": "Good morning", "triggers": [{"type": "phrase", "phrases": ["good morning"]}],
+              "actions": [{"type": "say", "text": "Morning, sir."}]})
+    r = await runtime.assistant.handle("good morning", principal=owner())
+    assert r.speech == "Morning, sir."
+    with pytest.raises(AutomationError, match="already runs"):
+        eng.save({"name": "Other", "triggers": [{"type": "phrase", "phrases": ["film night"]}],
+                  "actions": [{"type": "say", "text": "x"}]})
+
+
+async def test_event_trigger_and_conditions(runtime):
+    eng = runtime.automations
+    said = []
+    runtime.events.subscribe("voice.say", lambda e: said.append(e.data["text"]))
+    dev = SimulatedDevice()
+    await runtime.devices.attach(dev)
+    eng.save({"name": "After alarm", "triggers": [{"type": "event", "topic": "alarm.stopped",
+                                                   "match": {"reason": "dismissed"}}],
+              "actions": [{"type": "say", "text": "Rise and shine."}]})
+    await runtime.events.publish("alarm.stopped", {"id": 1, "reason": "snoozed"}, "scheduler")
+    await runtime.events.publish("alarm.stopped", {"id": 1, "reason": "dismissed"}, "scheduler")
+    for _ in range(50):
+        await asyncio.sleep(0.02)
+        if eng.runs():
+            break
+    runs = eng.runs()
+    assert len(runs) == 1 and runs[0]["trigger"] == "event:alarm.stopped" and runs[0]["status"] == "ok"
+    for _ in range(50):
+        await asyncio.sleep(0.02)
+        if "Rise and shine." in said:
+            break
+    assert "Rise and shine." in said  # announced on the device
+    # a condition that can't be true right now -> skipped, nothing said
+    now = datetime.now(runtime.automations.rt.assistant._now().tzinfo)
+    a, b = (now + timedelta(hours=2)).strftime("%H:%M"), (now + timedelta(hours=3)).strftime("%H:%M")
+    r = eng.save({"name": "Later", "triggers": [{"type": "manual"}],
+                  "conditions": [{"type": "time_between", "after": a, "before": b}],
+                  "actions": [{"type": "say", "text": "x"}]})
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert res["status"] == "skipped" and "condition not met" in res["reason"]
+
+
+async def test_loop_prevention_and_rate_limit(runtime):
+    eng = runtime.automations
+    a = eng.save({"name": "A", "actions": [{"type": "say", "text": "a"}, {"type": "run_routine", "name": "B"}]})
+    eng.save({"name": "B", "actions": [{"type": "say", "text": "b"}, {"type": "run_routine", "name": "A"}]})
+    res = await eng.run_routine(a["id"], RunContext("manual"))
+    assert res["spoken"] == ["a", "b"]
+    assert any("loop prevented" in line for line in res["log"])
+    statuses = [(await eng.run_routine(a["id"], RunContext("manual")))["status"] for _ in range(8)]
+    assert "skipped" in statuses  # more than 6 runs a minute is refused
+
+
+async def test_command_action_cannot_reach_claude_unless_allowed(runtime):
+    eng = runtime.automations
+    r = eng.save({"name": "Ask", "actions": [{"type": "command", "text": "write me a poem about the sea"},
+                                             {"type": "command", "text": "what time is it"}]})
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert any("needs Claude" in line for line in res["log"])
+    assert res["spoken"] and res["spoken"][0].startswith("It's")
+
+
+def test_time_triggers(runtime):
+    eng = runtime.automations
+    r = eng.save({"name": "Wake", "triggers": [{"type": "time", "at": "07:00", "days": ["mon"]}],
+                  "actions": [{"type": "say", "text": "x"}]})
+    sunday_night = datetime(2026, 12, 6, 23, 0, tzinfo=UTC)  # Sunday 23:00 London
+    assert eng._due_time_triggers(sunday_night) == []  # schedules the next Monday 07:00
+    assert eng._next_time[(r["id"], 0)] == datetime(2026, 12, 7, 7, 0, tzinfo=UTC)
+    assert eng._due_time_triggers(datetime(2026, 12, 7, 6, 59, tzinfo=UTC)) == []
+    assert eng._due_time_triggers(datetime(2026, 12, 7, 7, 0, 5, tzinfo=UTC)) == [(r["id"], "07:00")]
+    assert eng._next_time[(r["id"], 0)] == datetime(2026, 12, 14, 7, 0, tzinfo=UTC)
+
+
+def test_automations_api(owner_client):
+    body = {"definition": {"name": "Tea", "triggers": [{"type": "phrase", "phrases": ["tea time"]}],
+                           "actions": [{"type": "timer", "seconds": 240, "name": "tea"}]}}
+    r = owner_client.post("/api/v1/automations", json=body)
+    assert r.status_code == 200
+    rid = r.json()["id"]
+    assert owner_client.post("/api/v1/automations", json=body).status_code == 400  # duplicate name
+    bad = {"definition": {"name": "Bad", "actions": [{"type": "exec", "cmd": "ls"}]}}
+    assert owner_client.post("/api/v1/automations", json=bad).status_code == 400
+    run = owner_client.post(f"/api/v1/automations/{rid}/run").json()
+    assert run["status"] == "ok"
+    assert owner_client.get("/api/v1/automations/runs").json()["runs"][0]["routine_id"] == rid
+    assert "say" in owner_client.get("/api/v1/automations/schema").json()["actions"]
+    assert owner_client.delete(f"/api/v1/automations/{rid}").json()["ok"]

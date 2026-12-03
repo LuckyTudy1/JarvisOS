@@ -9,7 +9,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-class Role(str, Enum):
+class Role(str, Enum):  # noqa: UP042 - StrEnum changes str() output
     OWNER = "owner"
     ADMIN = "admin"
     MEMBER = "member"

@@ -13,7 +13,8 @@ import inspect
 import json
 import logging
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from ..security.auth import Principal
 from .providers.base import ToolCall, ToolOutcome

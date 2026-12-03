@@ -13,7 +13,8 @@ import inspect
 import secrets
 import time
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from .rbac import SENSITIVE_ACTIONS
 
@@ -118,5 +119,5 @@ class ApprovalManager:
                 r = self.on_change(a)
                 if inspect.isawaitable(r):
                     asyncio.ensure_future(r)
-            except Exception:  # pragma: no cover
+            except Exception:  # noqa: BLE001  # pragma: no cover
                 pass
