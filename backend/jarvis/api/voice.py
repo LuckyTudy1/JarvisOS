@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from ..runtime import JarvisRuntime
 from ..security.auth import Principal
+from ..security.speech_privacy import hide_voice_info, sees_speech
 from ..voice.audio import MIC_RATE, read_wav
 from ..voice.providers.base import ProviderUnavailable
 from ..voice.training import TEST_PHRASES
@@ -17,8 +18,10 @@ MAX_UPLOAD = 2 * 1024 * 1024  # ~60 s of 16 kHz mono WAV
 
 
 @router.get("/status")
-def status(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("system.read"))):
-    return rt.voice.status_summary() | {"pipelines": {d: p.info() for d, p in rt.devices.pipelines.items()}}
+def status(rt: JarvisRuntime = Depends(get_runtime), principal: Principal = Depends(require("system.read"))):
+    full = sees_speech(principal)
+    return rt.voice.status_summary() | {"pipelines": {d: p.info() if full else hide_voice_info(p.info())
+                                                      for d, p in rt.devices.pipelines.items()}}
 
 
 class SpeakBody(BaseModel):

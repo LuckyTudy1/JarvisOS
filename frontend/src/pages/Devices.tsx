@@ -165,7 +165,9 @@ function DeviceBody({ device }: { device: Device }) {
           ["Capabilities", (device.capabilities ?? []).join(", ") || "–"],
           ["Software", device.software_version || "–"],
           ["Last seen", device.online ? "now" : fmtTime(device.last_seen)],
-          ...(device.voice?.last_transcript ? [["Last heard", `“${device.voice.last_transcript}”`] as [string, string]] : []),
+          ...(device.voice?.last_transcript
+            ? [["Last heard", device.voice.last_transcript === "(hidden)" ? "hidden: only owners and admins see what was said" : `“${device.voice.last_transcript}”`] as [string, string]]
+            : []),
         ]}
       />
     </div>

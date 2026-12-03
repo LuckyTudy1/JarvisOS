@@ -16,6 +16,7 @@ from ..security.approvals import ApprovalError
 from ..security.auth import Principal
 from ..security.network import client_allowed
 from ..security.redact import redact
+from ..security.speech_privacy import hide_event_speech, sees_speech
 from .deps import client_ip, get_principal, get_runtime, principal_for_websocket, require, require_reauth
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
@@ -124,8 +125,9 @@ def activity(limit: int = Query(50, le=500), rt: JarvisRuntime = Depends(get_run
 
 @router.get("/events/history")
 def events_history(pattern: str = "*", limit: int = Query(100, le=500), rt: JarvisRuntime = Depends(get_runtime),
-                   _: Principal = Depends(require("system.read"))):
-    return rt.events.history(pattern, limit)
+                   principal: Principal = Depends(require("system.read"))):
+    items = rt.events.history(pattern, limit)
+    return items if sees_speech(principal) else [hide_event_speech(e) for e in items]
 
 
 # ---------------------------------------------------------------------- tasks
@@ -317,11 +319,14 @@ async def events_ws(ws: WebSocket):
     await ws.accept()
     queue: asyncio.Queue = asyncio.Queue(maxsize=500)
 
+    full_speech = sees_speech(principal)
+
     def on_event(event) -> None:
         if event.topic.startswith(("audio.", "secrets.")):
             return
         try:
-            queue.put_nowait(event.to_dict())
+            item = event.to_dict()
+            queue.put_nowait(item if full_speech else hide_event_speech(item))
         except asyncio.QueueFull:
             pass
 

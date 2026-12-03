@@ -8,14 +8,19 @@ from pydantic import BaseModel, Field
 from ..devices.simulated import SimulatedDevice
 from ..runtime import JarvisRuntime
 from ..security.auth import Principal
+from ..security.speech_privacy import hide_voice_info, sees_speech
 from .deps import get_runtime, require, require_reauth
 
 router = APIRouter(prefix="/api/v1/devices", tags=["devices"])
 
 
 @router.get("")
-def list_devices(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("devices.read"))):
-    return rt.devices.known()
+def list_devices(rt: JarvisRuntime = Depends(get_runtime), principal: Principal = Depends(require("devices.read"))):
+    rows = rt.devices.known()
+    if not sees_speech(principal):
+        for r in rows:
+            r["voice"] = hide_voice_info(r.get("voice"))
+    return rows
 
 
 class DeviceUpdate(BaseModel):
@@ -108,13 +113,13 @@ async def attach_simulator(rt: JarvisRuntime = Depends(get_runtime), _: Principa
 
 
 @router.get("/simulator")
-def simulator_state(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("devices.read"))):
+def simulator_state(rt: JarvisRuntime = Depends(get_runtime), principal: Principal = Depends(require("devices.read"))):
     dev = rt.devices.get("simulator")
     if dev is None:
         return {"attached": False}  # a normal state, polled by the dashboard: not an error
     pipe = rt.devices.pipeline("simulator")
     return dev.info() | {"attached": True, "led_history": dev.led_history[-30:], "audio_log": dev.audio_log[-30:],
-                         "voice": pipe.info() if pipe else None}
+                         "voice": (pipe.info() if sees_speech(principal) else hide_voice_info(pipe.info())) if pipe else None}
 
 
 class ButtonBody(BaseModel):

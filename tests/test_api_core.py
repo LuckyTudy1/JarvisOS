@@ -245,3 +245,18 @@ def test_approving_a_device_needs_reauth(owner_client, runtime):
     assert owner_client.patch("/api/v1/devices/kitchen-pi", json={"approved": False}).status_code == 200
     audit = owner_client.get("/api/v1/audit?action=device.update").json()
     assert all("pin" not in (a.get("details") or {}) for a in audit)
+
+
+def test_speech_text_is_only_for_owners_and_admins(owner_client, runtime):
+    c = owner_client
+    runtime.events.publish_nowait("voice.transcript", {"device_id": "kitchen", "text": "read my email"}, "voice")
+    runtime.events.publish_nowait("voice.say", {"device_id": "kitchen", "text": "You have 2 emails from Dr Patel"}, "voice")
+    owner_view = c.get("/api/v1/events/history?pattern=voice.*").json()
+    assert {e["data"]["text"] for e in owner_view} == {"read my email", "You have 2 emails from Dr Patel"}
+    c.post("/api/v1/users", json={"username": "teen", "password": "Teen-Password-9", "role": "member",
+                                  "confirm_pin": "4321"})
+    login = c.post("/api/v1/auth/login", json={"username": "teen", "password": "Teen-Password-9"})
+    c.headers["Authorization"] = f"Bearer {login.json()['token']}"
+    member_view = c.get("/api/v1/events/history?pattern=voice.*").json()
+    assert member_view and all(e["data"]["text"] == "(hidden)" for e in member_view)
+    assert all(e["data"]["device_id"] == "kitchen" for e in member_view)  # that something happened stays visible

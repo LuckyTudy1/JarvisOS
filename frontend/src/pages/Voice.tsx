@@ -134,7 +134,7 @@ function Engines() {
               <div className="list-item" key={id}>
                 <div className="grow">
                   <div>{id}</div>
-                  <div className="muted small">{p.last_transcript ? `Last heard “${p.last_transcript}”` : "Nothing heard yet"}</div>
+                  <div className="muted small">{p.last_transcript === "(hidden)" ? "Last heard: hidden (only owners and admins see what was said)" : p.last_transcript ? `Last heard “${p.last_transcript}”` : "Nothing heard yet"}</div>
                 </div>
                 <Badge tone={p.state === "idle" ? "dim" : "info"}>{p.state}</Badge>
                 {p.training_mode && <Badge tone="warn">training</Badge>}
