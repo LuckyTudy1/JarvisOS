@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+# Runtime data (never commit personal data, recordings, tokens or databases)
+var/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.enc
+secret.key
+*.pem
+*.key
+.env
+*.wav
+!tests/fixtures/**/*.wav
+# Frontend
+frontend/node_modules/
+frontend/dist/
+backend/jarvis/static/assets/
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

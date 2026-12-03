@@ -1,0 +1,66 @@
+# JARVIS OS - Claude model registry (data, not code).
+#
+# Add a newly released Claude model by appending an entry here (or let JARVIS discover it
+# from the Models API when a credential is configured). Aliases such as "latest:haiku"
+# resolve to the newest entry of that family by `released`.
+#
+# Prices are informational (USD per million tokens, Anthropic first-party API, cached
+# 2026-11-03) and are only used to show estimated cost in the dashboard.
+schema_version: 1
+
+families:
+  haiku:
+    tier: 2
+    label: "Fast everyday assistance (default)"
+  sonnet:
+    tier: 3
+    label: "Complex questions, coding and research (on request)"
+  opus:
+    tier: 4
+    label: "Advanced reasoning (on request)"
+
+models:
+  - id: claude-haiku-5-5
+    family: haiku
+    display_name: Claude Haiku 5.5
+    released: "2026-10-01"
+    context_tokens: 1000000
+    max_output_tokens: 128000
+    price_usd_per_mtok: {input: 0.10, output: 0.50}
+    request: {thinking: adaptive, effort_levels: [low, medium, high, xhigh, max], default_effort: medium}
+  - id: claude-sonnet-5-5
+    family: sonnet
+    display_name: Claude Sonnet 5.5
+    released: "2026-10-01"
+    context_tokens: 1000000
+    max_output_tokens: 128000
+    price_usd_per_mtok: {input: 2.00, output: 10.00}
+    request: {thinking: adaptive, effort_levels: [low, medium, high, xhigh, max], default_effort: high}
+  - id: claude-opus-5-5
+    family: opus
+    display_name: Claude Opus 5.5
+    released: "2026-10-01"
+    context_tokens: 1000000
+    max_output_tokens: 128000
+    price_usd_per_mtok: {input: 4.00, output: 20.00}
+    request: {thinking: adaptive, effort_levels: [low, medium, high, xhigh, max], default_effort: medium}
+  - id: claude-haiku-4-5
+    family: haiku
+    display_name: Claude Haiku 4.5
+    released: "2025-10-01"
+    context_tokens: 200000
+    max_output_tokens: 64000
+    price_usd_per_mtok: {input: 1.00, output: 5.00}
+    request: {thinking: none}
+
+# Routing roles. Values may be a model id or an alias "latest:<family>".
+roles:
+  default: "latest:haiku"     # Level 2 - every ordinary question
+  advanced: "latest:sonnet"   # Level 3 - "use Sonnet for this"
+  deep: "latest:opus"         # Level 4 - "use Opus" / "think deeply about this"
+
+# Request settings per routing level. Spoken answers favour low latency.
+levels:
+  default:  {effort: low,    max_tokens: 4096}
+  advanced: {effort: medium, max_tokens: 8192}
+  deep:     {effort: high,   max_tokens: 16000}
