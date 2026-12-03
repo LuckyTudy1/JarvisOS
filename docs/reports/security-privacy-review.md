@@ -152,9 +152,9 @@ Most requests are answered locally and never leave the computer: timers, alarms,
 | Service | When | What is sent |
 |---|---|---|
 | Anthropic (Claude) | Only for questions JARVIS can't answer locally, and only once the owner adds an API key | A system prompt with the assistant's name, the location name, the date and time, the signed-in user's name if any, and up to 20 memories. Also the conversation so far (text only) and the results of any tools Claude used. Anthropic's own retention policy applies. |
-| Open-Meteo | Weather requests | The configured coordinates |
+| Open-Meteo | Weather requests | The coordinates, or the town's name so that Open-Meteo can find them (except London, which is built in). With latitude and longitude set in Settings → General, only coordinates are sent for your own town; asking about another place sends its name |
 | Wikipedia, DuckDuckGo | Look-up questions | The search terms |
-| News feeds, Radio Browser, podcast feeds | When asked for news or radio | Ordinary web requests for the feed or station |
+| News feeds, Radio Browser, podcast feeds | When asked for news or radio | Ordinary web requests for the feed or station; Radio Browser also gets the station name asked for and the household's country code |
 | Google, Microsoft | If the owner links a calendar or mailbox | API requests with the owner's tokens |
 | Spotify | If linked | Playback commands |
 | Your update source | When checking for updates | A request for the release index |

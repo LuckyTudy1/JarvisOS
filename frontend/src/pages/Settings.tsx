@@ -116,7 +116,7 @@ function General() {
           <TextSetting label="Time zone" value={g.timezone} disabled={!edit} onSave={(v) => save("general.timezone", v)} hint="An IANA name such as Europe/London. Daylight saving is handled automatically." />
         </div>
       </Card>
-      <Card title="Location" subtitle="Used for weather, sunrise and sunset, and local news. It stays on this machine except as coordinates sent to the weather service.">
+      <Card title="Location" subtitle="Used for weather, sunrise and sunset, and finding radio stations. The weather service gets the town (or the coordinates, if you give them), the radio directory gets the country, and Claude is told the town when you ask it something.">
         <div className="stack">
           <TextSetting label="Town or city" value={g.location.name} disabled={!edit} onSave={(v) => save("general.location.name", v)} />
           <TextSetting label="Country code" value={g.location.country_code} disabled={!edit} onSave={(v) => save("general.location.country_code", v.toUpperCase())} />
