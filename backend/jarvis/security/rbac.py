@@ -46,7 +46,8 @@ PERMISSIONS: dict[str, str] = {
     "logs.read": "Read logs and audit trail",
     "terminal.use": "Use the JARVIS terminal (read-only commands)",
     "terminal.admin": "Use administrative terminal commands",
-    "data.export": "Export local data",
+    "data.export": "Export all of the household's local data",
+    "memories.manage": "View, add and forget things JARVIS was asked to remember",
     "data.delete": "Delete local data",
     "computer.control": "Control approved computer companion functions",
     "secrets.manage": "Store or remove credentials",
@@ -55,9 +56,8 @@ PERMISSIONS: dict[str, str] = {
 
 _MEMBER = {
     "system.read", "config.read", "devices.read", "voice.use", "voice.train", "ai.use",
-    "scheduler.use", "integrations.read", "calendar.read", "email.read", "smarthome.control",
-    "music.control", "automations.read", "plugins.read", "updates.read", "terminal.use",
-    "computer.control", "tasks.use",
+    "scheduler.use", "integrations.read", "smarthome.control", "music.control", "automations.read",
+    "plugins.read", "updates.read", "terminal.use", "computer.control", "tasks.use", "memories.manage",
 }
 _CHILD = {"voice.use", "ai.use", "scheduler.use", "music.control", "smarthome.control", "system.read",
           "tasks.use"}
@@ -66,7 +66,7 @@ _GUEST = {"voice.use", "scheduler.use", "music.control"}
 ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
     Role.OWNER: frozenset(PERMISSIONS),
     Role.ADMIN: frozenset(PERMISSIONS),
-    Role.MEMBER: frozenset(_MEMBER | {"automations.manage", "data.export"}),
+    Role.MEMBER: frozenset(_MEMBER | {"automations.manage"}),
     Role.CHILD: frozenset(_CHILD),
     Role.GUEST: frozenset(_GUEST),
 }
@@ -95,7 +95,11 @@ VOICE_PERMISSIONS = frozenset({
     "voice.use", "voice.train", "ai.use", "scheduler.use", "music.control", "smarthome.control", "system.read",
     "tasks.use", "computer.control", "devices.read",
 })
-VOICE_PERSONAL_PERMISSIONS = frozenset({"calendar.read", "email.read"})
+# The linked calendar and mailbox belong to whoever linked them. Owners and admins can read them;
+# a member only if the owner names them in ``security.personal_data_users``; children and
+# guests never. See ``JarvisRuntime.grants_for``.
+PERSONAL_DATA_PERMISSIONS = frozenset({"calendar.read", "email.read"})
+VOICE_PERSONAL_PERMISSIONS = PERSONAL_DATA_PERMISSIONS
 
 
 def permissions_for(role: str | Role) -> frozenset[str]:

@@ -186,9 +186,13 @@ def delete_user(user_id: int, body: Confirm, request: Request, rt: JarvisRuntime
     _guard_owner_account(rt, principal, user_id)
     require_reauth(rt, principal, body.confirm_password, body.confirm_pin)
     try:
+        user = rt.auth.get_user(user_id)
         rt.auth.delete_user(user_id)
     except AuthError as exc:
         raise HTTPException(400, str(exc)) from exc
+    granted = rt.config.security.personal_data_users
+    if user["username"] in granted:  # a later account with the same name must not inherit it
+        rt.config_manager.update("security.personal_data_users", [u for u in granted if u != user["username"]])
     rt.audit.record(principal.username, "users.delete", str(user_id), ip=client_ip(request))
     return {"ok": True}
 

@@ -214,6 +214,45 @@ try {
     checkProblems("settings");
   });
 
+  await step("a member's calendar and email access and the data export need the PIN", async () => {
+    const made = await page.evaluate(async (pin) => {
+      const r = await fetch("/api/v1/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "teen", password: "Teen-Password-9", role: "member", confirm_pin: pin }),
+      });
+      return r.status;
+    }, PIN);
+    if (made !== 200) throw new Error(`could not add a member: HTTP ${made}`);
+    await page.goto(`${base}/#/settings`);
+    await page.getByRole("tab", { name: "Household" }).click();
+    await page.getByLabel("Let teen read the linked calendar and email").click();
+    const grant = page.locator(".modal", { hasText: "Confirm security change" });
+    await grant.getByText("Let teen read the linked calendar and email, in the Control Centre").waitFor({ timeout: 5000 });
+    await grant.locator("input[type=password]").fill(PIN);
+    await grant.getByRole("button", { name: "Save" }).click();
+    await grant.waitFor({ state: "detached", timeout: 5000 });
+    const cfg = await page.evaluate(async () => (await fetch("/api/v1/config")).json());
+    if (!cfg.security.personal_data_users.includes("teen")) throw new Error("the grant was not saved");
+    if (!(await page.getByLabel("Let teen read the linked calendar and email").isChecked())) throw new Error("switch not shown on");
+    await page.screenshot({ path: join(shots, "22-household.png") });
+
+    await page.getByRole("tab", { name: "Privacy & data" }).click();
+    await page.getByRole("button", { name: "Download export…" }).click();
+    const exp = page.locator(".modal", { hasText: "Export household data" });
+    await exp.locator("input[type=password]").fill("0000");
+    await exp.getByRole("button", { name: "Download" }).click();
+    await page.waitForTimeout(500);
+    if (!(await exp.isVisible())) throw new Error("a wrong PIN closed the export dialog");
+    await exp.locator("input[type=password]").fill(PIN);
+    const [download] = await Promise.all([page.waitForEvent("download"), exp.getByRole("button", { name: "Download" }).click()]);
+    const { readFile } = await import("node:fs/promises");
+    const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+    for (const key of ["memories", "schedules", "training_examples", "secret_names"])
+      if (!(key in exported)) throw new Error(`export has no ${key}`);
+    checkProblems("privacy");
+  });
+
   await step("signing out returns to the login page", async () => {
     await page.getByRole("button", { name: /sign out/i }).click();
     await page.getByRole("heading", { name: /sign in/i }).waitFor({ timeout: 5000 });

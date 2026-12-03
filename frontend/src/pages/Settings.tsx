@@ -28,7 +28,7 @@ type Config = Record<string, any>;
 const ROLES: { id: string; label: string; detail: string }[] = [
   { id: "owner", label: "Owner", detail: "Everything, including approvals, updates and other owners." },
   { id: "admin", label: "Admin", detail: "Manages devices, routines, plugins and users, but not owners." },
-  { id: "member", label: "Member", detail: "Uses JARVIS, their own calendar and routines; can't change security." },
+  { id: "member", label: "Member", detail: "Uses JARVIS and makes routines. Hears the linked calendar and email only if you allow it. Can't change security." },
   { id: "child", label: "Child", detail: "Voice, timers, music and allowed devices. No email, terminal or settings." },
   { id: "guest", label: "Guest", detail: "Basic voice requests only." },
 ];
@@ -67,15 +67,15 @@ export default function Settings() {
 /** Saves one setting; sensitive ones first ask for the password or PIN. */
 function useConfigSetter(reload: () => Promise<void>) {
   const { run } = useAction();
-  const [pending, setPending] = useState<{ path: string; value: unknown; label: string } | null>(null);
-  const save = (path: string, value: unknown, label = path) => {
-    if (isSensitiveConfig(path)) setPending({ path, value, label });
+  const [pending, setPending] = useState<{ path: string; value: unknown; label: string; description?: string } | null>(null);
+  const save = (path: string, value: unknown, label = path, description?: string) => {
+    if (isSensitiveConfig(path)) setPending({ path, value, label, description });
     else void run(() => setConfig(path, value), "Saved").then(reload);
   };
   const dialog = pending && (
     <ReauthDialog
       title="Confirm security change"
-      description={`Change ${pending.label} to ${JSON.stringify(pending.value)}.`}
+      description={pending.description ?? `Change ${pending.label} to ${JSON.stringify(pending.value)}.`}
       confirmLabel="Save"
       onClose={() => setPending(null)}
       onConfirm={async (cred: Reauth) => {
@@ -335,6 +335,18 @@ function Users() {
   const [change, setChange] = useState<{ user: User; patch: Record<string, unknown>; text: string } | null>(null);
   const [removing, setRemoving] = useState<User | null>(null);
   const isOwner = me.role === "owner";
+  const cfg = useApi<Config>("/config", { topics: ["config."] });
+  const { save, dialog } = useConfigSetter(cfg.reload);
+  const allowed: string[] = cfg.data?.security?.personal_data_users ?? [];
+  const setPersonal = (u: User, on: boolean) =>
+    save(
+      "security.personal_data_users",
+      on ? [...allowed.filter((x) => x !== u.username), u.username] : allowed.filter((x) => x !== u.username),
+      `calendar and email access for ${u.username}`,
+      on
+        ? `Let ${u.username} read the linked calendar and email, in the Control Centre and by asking JARVIS when signed in.`
+        : `Stop ${u.username} reading the linked calendar and email.`,
+    );
 
   return (
     <>
@@ -356,6 +368,7 @@ function Users() {
               <tr>
                 <th>Name</th>
                 <th>Role</th>
+                <th title="The calendar and mailbox linked on the Integrations page">Calendar &amp; email</th>
                 <th>PIN</th>
                 <th>Since</th>
                 <th />
@@ -383,6 +396,21 @@ function Users() {
                           </option>
                         ))}
                       </select>
+                    </td>
+                    <td>
+                      {u.role === "owner" || u.role === "admin" ? (
+                        <span className="muted">yes</span>
+                      ) : u.role === "member" ? (
+                        <input
+                          type="checkbox"
+                          checked={allowed.includes(u.username)}
+                          disabled={!cfg.data}
+                          aria-label={`Let ${u.username} read the linked calendar and email`}
+                          onChange={(e) => setPersonal(u, e.target.checked)}
+                        />
+                      ) : (
+                        <span className="muted">no</span>
+                      )}
                     </td>
                     <td>{u.has_pin ? "set" : <span className="muted">none</span>}</td>
                     <td>{fmtTime(u.created_at)}</td>
@@ -418,6 +446,7 @@ function Users() {
       <Card title="Roles" className="mt">
         <KeyValue items={ROLES.map((r) => [r.label, r.detail])} />
       </Card>
+      {dialog}
       {adding && <AddUser isOwner={isOwner} onClose={() => setAdding(false)} onDone={users.reload} />}
       {change && (
         <ReauthDialog
@@ -536,16 +565,17 @@ function Privacy() {
   const { can } = useSession();
   const { run, busy } = useAction();
   const cfg = useApi<Config>(can("config.read") ? "/config" : null, { topics: ["config."] });
-  const memories = useApi<Memory[]>(can("data.export") ? "/assistant/memories" : null);
+  const memories = useApi<Memory[]>(can("memories.manage") ? "/assistant/memories" : null);
   const [memo, setMemo] = useState("");
   const [cats, setCats] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [password, setPassword] = useState("");
+  const [exporting, setExporting] = useState(false);
   const { save, dialog } = useConfigSetter(cfg.reload);
 
-  const exportData = async () => {
-    const data = await run(() => api.get("/data/export"));
-    if (!data) return;
+  const exportData = async (cred: Reauth) => {
+    const data = await run(() => api.post("/data/export", cred));
+    if (!data) return false;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -585,7 +615,7 @@ function Privacy() {
           Forget conversations
         </Button>
       </Card>
-      {can("data.export") && (
+      {can("memories.manage") && (
         <Card title="Memories" subtitle="Things you've asked JARVIS to remember, such as “remember the bins go out on Tuesday”." className="span-all">
           <div className="stack">
             {memories.data?.length ? (
@@ -628,10 +658,19 @@ function Privacy() {
       {can("data.export") && (
         <Card title="Export">
           <p className="muted">Download everything JARVIS stores about the household as JSON. Credentials are listed by name only.</p>
-          <Button onClick={() => void exportData()} disabled={busy}>
-            Download export
+          <Button onClick={() => setExporting(true)} disabled={busy}>
+            Download export…
           </Button>
         </Card>
+      )}
+      {exporting && (
+        <ReauthDialog
+          title="Export household data"
+          description="The export includes everyone's memories, voice training examples and schedules. Keep the file private."
+          confirmLabel="Download"
+          onClose={() => setExporting(false)}
+          onConfirm={exportData}
+        />
       )}
       {can("data.delete") && (
         <Card title="Delete data">

@@ -26,6 +26,7 @@ from .paths import Paths, default_data_dir
 from .security.approvals import Approval, ApprovalManager
 from .security.audit import AuditLog
 from .security.auth import AuthManager
+from .security.rbac import PERSONAL_DATA_PERMISSIONS
 from .security.ratelimit import RateLimiter
 from .security.secrets_store import SecretStore
 from .services import FunctionService, Supervisor
@@ -63,6 +64,7 @@ class JarvisRuntime:
         self.audit = AuditLog(self.db)
         cfg = self.config
         self.auth = AuthManager(self.db, cfg.security.session_ttl_minutes)
+        self.auth.grants_for = self.grants_for
         self.api_limiter = RateLimiter(cfg.security.api_requests_per_second)
         self.approvals = ApprovalManager(cfg.security.approval_ttl_seconds, on_change=self._approval_changed)
         self.supervisor = Supervisor(on_event=lambda t, d: self.events.publish_nowait(t, d, "supervisor"))
@@ -145,6 +147,12 @@ class JarvisRuntime:
             await asyncio.sleep(3600)
 
     # ------------------------------------------------------------------ helpers
+    def grants_for(self, username: str, role: str) -> frozenset[str]:
+        """Permissions a person has on top of their role. Read live, so a change applies at once."""
+        if role == "member" and username in self.config.security.personal_data_users:
+            return PERSONAL_DATA_PERMISSIONS
+        return frozenset()
+
     def record_activity(self, kind: str, summary: str, device_id: str | None = None) -> None:
         if not self.config.privacy.record_activity:
             return

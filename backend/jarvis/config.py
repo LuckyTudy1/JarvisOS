@@ -282,6 +282,9 @@ class SecurityConfig(_Section):
     # Let anyone speaking to a device hear calendar and email summaries. Off by default:
     # voice is not authentication, and private information would be read aloud.
     voice_personal_data: bool = False
+    # Members (by username) who may read the linked calendar and email in the Control Centre and
+    # through the assistant. Owners and admins always can; children and guests never.
+    personal_data_users: list[str] = Field(default_factory=list)
 
 
 class PluginsConfig(_Section):

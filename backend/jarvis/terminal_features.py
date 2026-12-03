@@ -105,7 +105,7 @@ def register_feature_commands(t: "Terminal") -> None:
         return CommandResult(mems, _table(mems) if mems else "Nothing saved.")
 
     t.register(Command("memory list", "List information Jarvis was explicitly asked to remember", memory_list,
-                       "data.export", category="assistant"))
+                       "memories.manage", category="assistant"))
 
     # ------------------------------------------------------------------ voice
     async def voice_status(rt, p, a, o):

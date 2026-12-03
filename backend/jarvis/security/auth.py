@@ -5,6 +5,7 @@ from __future__ import annotations
 import secrets
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -25,10 +26,11 @@ class Principal:
     username: str
     role: str
     kind: str = "user"  # user | api_token | device | system | voice
+    grants: frozenset[str] = frozenset()  # permissions given to this person on top of their role
 
     @property
     def permissions(self) -> frozenset[str]:
-        return permissions_for(self.role)
+        return permissions_for(self.role) | self.grants
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions
@@ -48,6 +50,8 @@ class AuthManager:
         self._failures: dict[str, list[float]] = {}
         self._lock = threading.Lock()
         self.setup_code: str | None = None
+        # (username, role) -> extra permissions; the runtime sets this from the configuration
+        self.grants_for: Callable[[str, str], frozenset[str]] = lambda username, role: frozenset()
         if not self.has_users():
             self.setup_code = "-".join(secrets.token_hex(2).upper() for _ in range(3))
 
@@ -207,7 +211,8 @@ class AuthManager:
                 self.db.execute("DELETE FROM sessions WHERE token_hash = ?", (h,))
                 return None
             self.db.execute("UPDATE sessions SET last_seen = ? WHERE token_hash = ?", (iso(now), h))
-            return Principal(row["id"], row["username"], row["role"], "user")
+            return Principal(row["id"], row["username"], row["role"], "user",
+                             self.grants_for(row["username"], row["role"]))
         row = self.db.query_one(
             "SELECT t.id AS token_id, t.expires_at, u.id, u.username, u.role, u.disabled FROM api_tokens t "
             "JOIN users u ON u.id = t.user_id WHERE t.token_hash = ?", (h,))
@@ -215,7 +220,8 @@ class AuthManager:
             if row["disabled"] or (row["expires_at"] and parse_iso(row["expires_at"]) < now):
                 return None
             self.db.execute("UPDATE api_tokens SET last_used = ? WHERE id = ?", (iso(now), row["token_id"]))
-            return Principal(row["id"], row["username"], row["role"], "api_token")
+            return Principal(row["id"], row["username"], row["role"], "api_token",
+                             self.grants_for(row["username"], row["role"]))
         return None
 
     def purge_expired_sessions(self) -> int:

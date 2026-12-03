@@ -254,9 +254,17 @@ DELETE_CATEGORIES = {
 }
 
 
-@router.get("/data/export")
-def export_data(request: Request, rt: JarvisRuntime = Depends(get_runtime),
+class ExportBody(BaseModel):
+    password: str | None = None
+    pin: str | None = None
+
+
+@router.post("/data/export")
+def export_data(body: ExportBody, request: Request, rt: JarvisRuntime = Depends(get_runtime),
                 principal: Principal = Depends(require("data.export"))):
+    # The export holds the whole household's data (memories, recognised speech from training,
+    # schedules), so it is private information: re-enter the password or PIN.
+    require_reauth(rt, principal, body.password, body.pin)
     data = {name: rt.db.query(sql) for name, sql in EXPORT_TABLES.items()}
     data["config"] = rt.config.model_dump(mode="json")
     data["secret_names"] = rt.secrets.names()

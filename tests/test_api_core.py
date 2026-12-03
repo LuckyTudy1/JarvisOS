@@ -158,7 +158,8 @@ def test_secrets_api_never_returns_values(owner_client):
     owner_client.put("/api/v1/secrets", json={"name": "test.token", "value": "super-secret-value"})
     names = owner_client.get("/api/v1/secrets").json()
     assert names == {"names": ["test.token"]}
-    export = owner_client.get("/api/v1/data/export")
+    assert owner_client.post("/api/v1/data/export", json={}).status_code == 401  # private: re-enter PIN
+    export = owner_client.post("/api/v1/data/export", json={"pin": "4321"})
     assert export.status_code == 200
     assert "super-secret-value" not in export.text
 
@@ -260,3 +261,38 @@ def test_speech_text_is_only_for_owners_and_admins(owner_client, runtime):
     member_view = c.get("/api/v1/events/history?pattern=voice.*").json()
     assert member_view and all(e["data"]["text"] == "(hidden)" for e in member_view)
     assert all(e["data"]["device_id"] == "kitchen" for e in member_view)  # that something happened stays visible
+
+
+def test_linked_calendar_and_email_are_only_for_people_the_owner_allows(owner_client, runtime):
+    c = owner_client
+    owner_token = c.headers["Authorization"]
+    runtime.db.insert("training_examples", {"ts": "2026-01-01T00:00:00+00:00", "recognised": "read my email",
+                                            "confirmed": 1, "outcome": "yes", "source": "voice", "is_test": 0})
+    c.post("/api/v1/users", json={"username": "teen", "password": "Teen-Password-9", "role": "member",
+                                  "confirm_pin": "4321"})
+    teen = c.post("/api/v1/auth/login", json={"username": "teen", "password": "Teen-Password-9"}).json()["token"]
+    as_teen = {"Authorization": f"Bearer {teen}"}
+
+    def teen_perms():
+        return set(c.get("/api/v1/auth/me", headers=as_teen).json()["permissions"])
+
+    assert not {"calendar.read", "email.read", "data.export"} & teen_perms()
+    assert "memories.manage" in teen_perms()  # household memories, also listed aloud by voice
+    assert c.get("/api/v1/integrations/calendar/agenda", headers=as_teen).status_code == 403
+    # the whole-household export (which includes recognised speech) is not theirs to take
+    assert c.post("/api/v1/data/export", json={"password": "Teen-Password-9"}, headers=as_teen).status_code == 403
+    assert c.get("/api/v1/assistant/memories", headers=as_teen).status_code == 200
+
+    # The owner allows them. It's a security setting, so it needs the owner's PIN.
+    grant = {"path": "security.personal_data_users", "value": ["teen"]}
+    assert c.patch("/api/v1/config", json=grant, headers={"Authorization": owner_token}).status_code == 401
+    assert c.patch("/api/v1/config", json=grant, headers=as_teen).status_code in (401, 403)  # not by themselves
+    assert c.patch("/api/v1/config", json={**grant, "pin": "4321"},
+                   headers={"Authorization": owner_token}).status_code == 200
+    assert {"calendar.read", "email.read"} <= teen_perms()  # applies at once, no new sign-in
+    assert "data.export" not in teen_perms()
+
+    # Removing the person withdraws it, so a later account with the same name doesn't inherit it.
+    teen_id = next(u["id"] for u in c.get("/api/v1/users").json() if u["username"] == "teen")
+    assert c.request("DELETE", f"/api/v1/users/{teen_id}", json={"confirm_pin": "4321"}).status_code == 200
+    assert runtime.config.security.personal_data_users == []
