@@ -32,6 +32,8 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .. import __version__
+
 log = logging.getLogger("jarvis.updates.backup")
 
 FILES = ("jarvis.db", "config.yaml", "secrets.enc", "secret.key")
@@ -137,7 +139,7 @@ def restore_backup(data: Path, archive: Path, safety_backup: bool = True) -> dic
     """Replace the database, config, secrets and installed plugins with the backup's. jarvisd must be stopped."""
     meta = read_meta(archive)
     if safety_backup and (data / "jarvis.db").exists():
-        create_backup(data, "before-restore", keep=KEEP + 1)
+        create_backup(data, "before-restore", __version__, keep=KEEP + 1)
     with tarfile.open(archive, "r:gz") as tar, tempfile.TemporaryDirectory(dir=data) as tmp:
         stage = Path(tmp)
         for m in tar.getmembers():

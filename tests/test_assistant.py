@@ -96,6 +96,35 @@ def test_forget_conversation_and_memories(owner_client, runtime):
     assert "deleted 1" in ask(owner_client, "yes")["speech"]
 
 
+
+def test_conversations_are_temporary(owner_client, runtime, monkeypatch):
+    """Acceptance criterion: temporary conversations create no unnecessary permanent history.
+    A Claude conversation is kept in memory only, carried into a follow-up, never written to the
+    database, and gone after the inactivity timeout."""
+    import time as real_time
+
+    import jarvis.conversation as conv_mod
+
+    runtime.ai.provider = ScriptedProvider([Script("Zanzibar is an archipelago."), Script("About two million."),
+                                           Script("Hello again.")])
+    ask(owner_client, "tell me about Zanzibar")
+    ask(owner_client, "and how many people live there")
+    follow_up = runtime.ai.provider.requests[-1].messages
+    assert len(follow_up) == 3 and "Zanzibar" in follow_up[0]["content"]  # carried in memory
+
+    db = runtime.db
+    for table in [r["name"] for r in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")]:
+        for row in db.query(f'SELECT * FROM "{table}"'):
+            assert "zanzibar" not in str(row).lower(), f"conversation text written to {table}"
+            assert "two million" not in str(row).lower(), f"reply text written to {table}"
+
+    timeout = runtime.config.conversation.timeout_seconds
+    later = real_time.time() + timeout + 1
+    monkeypatch.setattr(conv_mod.time, "time", lambda: later)
+    assert runtime.conversations.active() == []  # expired, and purged from memory
+    ask(owner_client, "what was I asking about")
+    assert len(runtime.ai.provider.requests[-1].messages) == 1  # nothing earlier was kept
+
 def test_unlinked_integrations_say_so(owner_client):
     assert "isn't set up yet" in ask(owner_client, "turn off the kitchen lights")["speech"]
     assert "No computer is paired" in ask(owner_client, "open spotify on my computer")["speech"]

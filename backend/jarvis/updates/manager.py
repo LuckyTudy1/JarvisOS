@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-from jarvis_launcher import BASE, current_release, read_state, switch_current, write_state
+from jarvis_launcher import BASE, MAX_BOOT_ATTEMPTS, current_release, read_state, switch_current, write_state
 
 from .. import __version__
 from ..db import utcnow
@@ -58,6 +58,32 @@ class UpdateManager:
         if explicit:
             return explicit
         return "launcher" if self.rt.environ.get("JARVIS_RELEASE") else "direct"
+
+    def failed_releases(self) -> list[str]:
+        """Releases that failed to start here and were rolled back by the launcher."""
+        return [str(v) for v in read_state(self.releases).get("failed_releases", [])]
+
+    def report_rollback(self) -> str | None:
+        """Record an automatic rollback in the history (the restored backup predates it) and say so once."""
+        state = read_state(self.releases)
+        failed = state.get("rolled_back_from")
+        if not failed or state.get("rollback_reported", True):
+            return None
+        now = current_release(self.releases)
+        restored = getattr(self.rt, "restored_backup", None) or {}
+        note = f"{failed} failed to start {MAX_BOOT_ATTEMPTS} times, so the launcher went back to {now}"
+        if restored.get("error"):
+            note += f"; restoring the backup made before the update failed: {restored['error']}"
+        elif restored:
+            note += " and restored the backup made just before the update"
+        self._history("auto-rollback", failed, now, "ok", note)
+        self.rt.audit.record("system", "update.auto_rollback", f"{failed}->{now}", "ok")
+        self.rt.events.publish_nowait("update.rolled_back", {"failed": failed, "release": now, "note": note},
+                                      "updates")
+        log.warning("%s. It won't be offered again.", note)
+        state["rollback_reported"] = True
+        write_state(self.releases, state)
+        return note
 
     def running_release(self) -> str:
         return self.rt.environ.get("JARVIS_RELEASE") or BASE
@@ -145,9 +171,12 @@ class UpdateManager:
         entries = [e for e in index.get("releases", []) if isinstance(e, dict) and self._eligible(e)]
         newer = [e for e in entries if version_tuple(str(e.get("version"))) > version_tuple(__version__)]
         newer.sort(key=lambda e: version_tuple(e["version"]), reverse=True)
+        failed = set(self.failed_releases())
+        failed_here = [e["version"] for e in newer if e["version"] in failed]
+        newer = [e for e in newer if e["version"] not in failed]
         result = {"checked_at": utcnow().isoformat(), "current": __version__,
                   "available": bool(newer), "latest": newer[0] if newer else None,
-                  "newer": [e["version"] for e in newer][:10]}
+                  "newer": [e["version"] for e in newer][:10], "failed_here": failed_here}
         self._set_kv("last_check", result)
         if newer:
             self.rt.events.publish_nowait("update.available", {"version": newer[0]["version"],
@@ -250,6 +279,9 @@ class UpdateManager:
         entry = next((e for e in index.get("releases", []) if e.get("version") == version), None)
         if entry is None or not self._eligible(entry):
             raise UpdateError(f"Version {version} isn't offered on the {self.rt.config.updates.channel} channel.")
+        if version in self.failed_releases():
+            raise UpdateError(f"{version} failed to start on this computer and was rolled back, so JARVIS won't "
+                              "install it again. Install a newer version when one is published.")
         package = await self._download(entry)
         verified: Verified = await asyncio.to_thread(verify_package, package, self.trusted_keys())
         if verified.manifest["version"] != version:
@@ -373,6 +405,7 @@ class UpdateHealthService(Service):
         self.wait = wait
 
     async def run(self) -> None:
+        self.manager.report_rollback()
         rel = self.manager.releases
         state = read_state(rel)
         running = self.manager.running_release()

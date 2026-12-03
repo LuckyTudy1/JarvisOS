@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import tarfile
@@ -175,6 +176,8 @@ def test_launcher_rolls_back_a_release_that_keeps_failing(tmp_path):
     assert (tmp_path / "restore-pending").read_text().endswith("b.tar.gz")
     state = launcher.read_state(rel)
     assert state["pending"] is False and state["rolled_back_from"] == "0.3.0"
+    # the broken release is not kept as "previous", so a manual rollback can't switch back to it
+    assert state["previous"] is None and state["backup"] is None and state["failed_releases"] == ["0.3.0"]
     # a confirmed release is simply started
     assert launcher.decide(rel) == ("0.2.0", [])
     cmd, env = launcher.command_for(rel, "0.2.0", ["--port", "9"])
@@ -199,6 +202,80 @@ def update_source(tmp_path, signing, runtime):
     runtime.config_manager.update("updates.source", str(tmp_path / "dist"))
     return tmp_path / "dist"
 
+
+
+async def test_an_update_keeps_settings_and_data(runtime, update_source, data_dir):
+    """Acceptance criterion: updates preserve existing settings and data. Installing a release
+    writes only under releases/ and backups/; the configuration, database contents, credentials
+    and their key are untouched, and JARVIS started again on the same data directory (as the
+    service is after an update) finds them all. The release here is a stub package, so this
+    checks JARVIS's update path, not a real 0.2.0."""
+    from jarvis.runtime import JarvisRuntime
+
+    runtime.config_manager.update("general.assistant_name", "Friday")
+    runtime.config_manager.update("general.location.name", "Leeds")
+    runtime.auth.create_user("sam", "Sam-Password-42", "member", "Sam")
+    timer = runtime.scheduler.create_timer(900, "bread")
+    runtime.conversations.remember("the bins go out on Thursday")
+    runtime.secrets.set("homeassistant.token", "ha-secret-value")
+    paths = runtime.paths
+    before = {f: f.read_bytes() for f in (paths.config_file, paths.secrets, paths.secret_key)}
+
+    approval = runtime.updates.request_install("0.2.0", "owner")
+    done = await runtime.approvals.approve(approval.id, "owner")
+    assert done.status == "approved", done.result
+    assert launcher.current_release(paths.releases) == "0.2.0"
+    for f, data in before.items():
+        assert f.read_bytes() == data, f"{f.name} changed during the update"
+    backup = Path(launcher.read_state(paths.releases)["backup"])
+    assert backup.parent == paths.backups and backup.is_file()
+    runtime.db.close()
+
+    rt2 = JarvisRuntime(data_dir, environ={**runtime.environ, "JARVIS_RELEASE": "0.2.0"},
+                        configure_logs=False, enable_network_services=False)
+    try:
+        assert rt2.config.general.assistant_name == "Friday" and rt2.config.general.location.name == "Leeds"
+        assert rt2.db.scalar("SELECT role FROM users WHERE username = 'sam'") == "member"
+        assert rt2.scheduler.get(timer.id).state == "active"
+        assert any(m["text"] == "the bins go out on Thursday" for m in rt2.conversations.memories())
+        assert rt2.secrets.get("homeassistant.token") == "ha-secret-value"
+        assert rt2.db.query("SELECT action, status FROM update_history")[0] == {"action": "install", "status": "ok"}
+    finally:
+        rt2.db.close()
+
+
+async def test_a_release_that_was_rolled_back_is_reported_and_not_offered_again(runtime, update_source):
+    """Found by the end-to-end update check: after an automatic rollback the failed release was
+    offered again, could be reinstalled, and stayed the "previous" release, so the Roll back
+    button would have switched to it."""
+    mgr = runtime.updates
+    approval = mgr.request_install("0.2.0", "owner")
+    assert (await runtime.approvals.approve(approval.id, "owner")).status == "approved"
+    rel = runtime.paths.releases
+    for _ in range(launcher.MAX_BOOT_ATTEMPTS):  # 0.2.0 never comes up healthy
+        assert launcher.decide(rel)[0] == "0.2.0"
+    assert launcher.decide(rel)[0] == launcher.BASE
+
+    said = []
+    runtime.events.subscribe("update.rolled_back", lambda e: said.append(e.data))
+    runtime.restored_backup = {"reason": "before-0.2.0"}
+    await UpdateHealthService(mgr, wait=0).run()
+    await asyncio.sleep(0.05)  # events are delivered asynchronously
+    assert said and said[0]["failed"] == "0.2.0" and "restored the backup" in said[0]["note"]
+    rows = runtime.db.query("SELECT action, from_version, to_version FROM update_history WHERE action = 'auto-rollback'")
+    assert rows == [{"action": "auto-rollback", "from_version": "0.2.0", "to_version": "base"}]
+    await UpdateHealthService(mgr, wait=0).run()  # reported once only
+    assert len(runtime.db.query("SELECT id FROM update_history WHERE action = 'auto-rollback'")) == 1
+
+    res = await mgr.check()
+    assert not res["available"] and res["failed_here"] == ["0.2.0"]
+    with pytest.raises(UpdateError, match="failed to start on this computer"):
+        await mgr.install("0.2.0", "owner")
+    with pytest.raises(UpdateError, match="no previous release"):
+        mgr.request_rollback("owner")
+    st = mgr.status()
+    assert st["state"]["rolled_back_from"] == "0.2.0" and st["state"]["failed_releases"] == ["0.2.0"]
+    assert st["installed"][0]["version"] == "0.2.0"  # a list of releases, not names (the page showed objects)
 
 async def test_check_install_confirm_and_rollback(runtime, update_source):
     mgr = runtime.updates

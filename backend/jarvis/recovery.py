@@ -81,6 +81,8 @@ def cmd_status(paths: Paths, args) -> int:
             _say(f"Waiting to confirm {state.get('current')} (boot attempts: {state.get('boot_attempts', 0)})")
         if state.get("rolled_back_from"):
             _say(f"Last automatic rollback from {state['rolled_back_from']}")
+        if state.get("failed_releases"):
+            _say(f"Failed here, not offered again: {', '.join(state['failed_releases'])}")
     _say(f"Safe mode:       {'ON' if (paths.data / 'safe-mode').exists() else 'off'}")
     pending = paths.data / "restore-pending"
     if pending.exists():

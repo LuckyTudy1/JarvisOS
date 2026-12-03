@@ -26,10 +26,13 @@ When the owner installs an update from the **Updates** page:
    restarts. Database migrations run when the new release starts.
 7. **Health check.** The new release is on trial until it has run healthily for 90 seconds. If
    it fails to start three times, `jarvis-launch` switches back to the previous release, and
-   the previous release restores the backup from step 4.
+   the previous release restores the backup from step 4. The Updates page then says so, the
+   **History** has an *auto-rollback* line, and that version isn't offered or installed again
+   (a fixed release comes with a new version number).
 
 The previous release is kept, so **Roll back** on the Updates page (also an approval) returns to
-it and restores the backup taken before the update. `updates.keep_releases` sets how many
+it and restores the backup taken before the update. After an automatic rollback there is no
+**Roll back** button, because the only other release is the one that failed. `updates.keep_releases` sets how many
 releases are kept (default 2).
 
 Which install types can do this:
@@ -120,4 +123,26 @@ Automated tests (`tests/test_updates.py`) cover signing, verification, tampered 
 packages, the version rules, installing, the trial period, automatic rollback after failed
 starts, manual rollback, backups, restores and every recovery command. They use real packages
 built with the same code as `scripts/release.py`, and they call the launcher's decision logic
-directly. A full update of a systemd install on real hardware has not been run yet.
+directly.
+
+On 3 December 2026 the whole path was also run with real processes in the development container
+(x86_64, no systemd). A shell loop restarted `jarvis-launch` whenever it exited, standing in for
+systemd's `Restart=always`. Two packages were built and signed with `scripts/release.py` from
+this checkout, with only the version number changed:
+
+- **0.1.0 → 0.1.1.** The check found 0.1.1, the install was approved with the password, a backup
+  was made, and JARVIS restarted itself on 0.1.1. The settings, a second user, a running timer
+  (same due time) and a memory were all still there. `config.yaml` and `secret.key` were
+  byte-for-byte unchanged. 0.1.1 confirmed itself after 90 seconds.
+- **0.1.1 → a deliberately broken 0.1.2** (it raises an error at start). It failed three times,
+  `jarvis-launch` went back to 0.1.1 and restored the backup, and JARVIS was answering again
+  about 4 seconds after the restart, with the same settings, users and timer.
+
+That run found four problems, now fixed and tested
+(`test_a_release_that_was_rolled_back_is_reported_and_not_offered_again`): the failed version
+was offered again and could be reinstalled; it stayed the "previous" release, so **Roll back**
+would have switched to it with the trial period off; the History didn't mention the rollback,
+because the restored backup predates it; and the Updates page showed the installed releases
+and the trial notice wrongly.
+
+A full update of a systemd install on real hardware has not been run yet.

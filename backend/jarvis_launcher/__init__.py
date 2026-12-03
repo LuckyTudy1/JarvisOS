@@ -92,8 +92,13 @@ def decide(releases: Path) -> tuple[str, list[str]]:
             if state.get("backup"):
                 (releases.parent / "restore-pending").write_text(str(state["backup"]), encoding="utf-8")
             notes.append(f"release {current} failed to start {attempts} times; rolled back to {previous}")
-            state.update({"current": previous, "previous": current, "pending": False, "boot_attempts": 0,
-                          "rolled_back_from": current, "rolled_back_at": time.time()})
+            # The failed release must not become the "previous" one: a manual rollback would then switch
+            # to it with the trial period off, and it would fail to start for ever. JARVIS also won't
+            # offer or install it again (a fixed release needs a new version number).
+            failed = [v for v in state.get("failed_releases", []) if v != current] + [current]
+            state.update({"current": previous, "previous": None, "pending": False, "boot_attempts": 0,
+                          "backup": None, "rolled_back_from": current, "rolled_back_at": time.time(),
+                          "rollback_reported": False, "failed_releases": failed[-10:]})
             history = state.setdefault("history", [])
             history.append({"ts": time.time(), "action": "auto-rollback", "from": current, "to": previous})
             state["history"] = history[-20:]

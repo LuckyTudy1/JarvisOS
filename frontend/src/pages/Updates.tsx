@@ -34,8 +34,16 @@ interface UpdateStatus {
   auto_check: boolean;
   trusted_keys: string[];
   last_check: { checked_at?: string; available?: boolean; latest?: { version: string; notes?: string } | null; error?: string } | null;
-  state: { current?: string | null; previous?: string | null; pending?: string | null; boot_attempts?: number };
-  installed: string[];
+  state: {
+    current?: string | null;
+    previous?: string | null;
+    pending?: boolean;
+    boot_attempts?: number;
+    rolled_back_from?: string | null;
+    rolled_back_at?: number | null;
+    failed_releases?: string[];
+  };
+  installed: { version: string; created?: string | null; channel?: string | null }[];
   busy: boolean;
   history: HistoryRow[];
   backups: Backup[];
@@ -49,6 +57,7 @@ interface CheckResult {
   current: string;
   compatible?: boolean;
   problems?: string[];
+  failed_here?: string[];
 }
 
 const DEPLOYMENT_TEXT: Record<string, string> = {
@@ -100,14 +109,21 @@ export default function Updates() {
                 ["Previous release", s.state.previous ?? "–"],
                 ["Deployment", <Badge tone="info">{s.deployment}</Badge>],
                 ["Channel", s.channel],
-                ["Installed releases", s.installed.length ? s.installed.join(", ") : "none"],
+                ["Installed releases", s.installed.length ? s.installed.map((r) => r.version).join(", ") : "none"],
               ]}
             />
             <p className="muted small mt">{DEPLOYMENT_TEXT[s.deployment] ?? ""}</p>
             {s.restart_pending && <Note tone="warn">A restart is pending to finish an update or restore.</Note>}
+            {s.state.rolled_back_from && (
+              <Note tone="warn">
+                Version {s.state.rolled_back_from} failed to start three times
+                {s.state.rolled_back_at ? ` (${fmtTime(new Date(s.state.rolled_back_at * 1000).toISOString())})` : ""}, so JARVIS went back to{" "}
+                {s.active_release} and restored the backup made just before that update. It won't be offered or installed again.
+              </Note>
+            )}
             {s.state.pending && (
               <Note tone="info">
-                Version {s.state.pending} is starting for the first time. It's confirmed after it has run healthily for 90 seconds; if it fails to start
+                Version {s.state.current} is starting for the first time. It's confirmed after it has run healthily for 90 seconds; if it fails to start
                 three times, the launcher goes back to {s.state.previous ?? "the previous version"}.
               </Note>
             )}
@@ -166,7 +182,10 @@ export default function Updates() {
           {(check || s.last_check?.available) && (
             <Card title="Available update" className="span-all">
               {check && !check.available ? (
-                <Note tone="ok">You're on the latest version ({check.current}).</Note>
+                <Note tone="ok">
+                  You're on the latest version ({check.current}).
+                  {check.failed_here?.length ? ` ${check.failed_here.join(", ")} failed to start on this computer and won't be offered again.` : ""}
+                </Note>
               ) : (
                 <AvailableUpdate
                   latest={check?.latest ?? s.last_check?.latest ?? null}

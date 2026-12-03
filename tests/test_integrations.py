@@ -150,7 +150,8 @@ async def test_spotify_unlinked_is_explicit(runtime):
 @pytest.mark.network
 async def test_live_open_meteo(runtime):
     res = await weather_mod.WeatherService(runtime).answer("tomorrow")
-    assert "London" in res["speech"]
+    print(res["speech"])
+    assert res["speech"].startswith("Tomorrow in London") and "degrees" in res["speech"], res["speech"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
