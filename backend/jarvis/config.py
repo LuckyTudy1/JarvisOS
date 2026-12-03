@@ -252,9 +252,10 @@ class IntegrationsConfig(_Section):
 # --------------------------------------------------------------------------- platform
 class DevicesConfig(_Section):
     echolink_enabled: bool = True
-    native_enabled: bool = True
     arbitration_window_ms: int = Field(250, ge=0, le=2000)
     require_approval: bool = True
+    require_token: bool = False  # True: devices must present the per-device token JARVIS issued
+    speaker_rate: int = Field(48000, ge=8000, le=48000)  # Echo Link speaker plane sample rate
     offline_after_seconds: int = Field(60, ge=10, le=3600)
 
 

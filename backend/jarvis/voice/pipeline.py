@@ -53,6 +53,8 @@ class VoicePipeline:
         self._ringing: dict[int, asyncio.Task] = {}
         self.last_transcript: str | None = None
         self.metrics: dict[str, float] = {}
+        self._wake = None
+        self._wake_gen = -1
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -114,9 +116,19 @@ class VoicePipeline:
         await self.led("listening")
         await self.device.start_listening()
 
+    def _wake_detector(self):
+        gen = getattr(self.rt.voice, "generation", 0)
+        if self._wake_gen != gen:
+            make = getattr(self.rt.voice, "make_wake", None)
+            self._wake = make() if callable(make) else self.rt.voice.wake
+            self._wake_gen = gen
+        return self._wake
+
     async def on_audio(self, pcm16k: bytes) -> None:
-        if self.state == "idle":
-            wake = self.rt.voice.wake
+        # Host-side wake word: when idle, and while speaking if the device cancels its own echo
+        # (otherwise JARVIS saying "Jarvis" could wake itself).
+        if self.state == "idle" or (self.state == "speaking" and self.device.has("aec")):
+            wake = self._wake_detector()
             if wake is not None and not self.device.muted and not self.device.has("wake_on_device"):
                 dets = await asyncio.to_thread(wake.process, pcm16k)
                 if dets:
@@ -134,6 +146,11 @@ class VoicePipeline:
             elif ev == "no_speech":
                 await self.end_listening(no_speech=True)
                 return
+
+    async def on_device_endpoint(self, no_speech: bool = False) -> None:
+        """The device's own VAD ended the turn (EchoMuse bounded turns: 0x04 / 0x05)."""
+        if self.state == "listening":
+            await self.end_listening(no_speech=no_speech)
 
     async def end_listening(self, no_speech: bool = False) -> None:
         if self.state != "listening":

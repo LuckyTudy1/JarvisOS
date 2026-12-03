@@ -41,6 +41,8 @@ class DeviceConnection(ABC):
         self.on_wake: WakeHandler | None = None
         self.on_button: ButtonHandler | None = None
         self.on_state: Callable[[], Any] | None = None
+        self.on_listen_end: Callable[[bool], Any] | None = None
+        self.presented_token: str | None = None
 
     # capabilities (strings): mic, speaker, leds, wake_on_device, buttons, music_channel, volume
     def has(self, cap: str) -> bool:
@@ -57,6 +59,10 @@ class DeviceConnection(ABC):
     @abstractmethod
     async def set_led(self, anim: LedAnimation) -> None:
         ...
+
+    async def end_stream(self, channel: str = "music") -> None:
+        """Marks the end of a continuous stream (music) on links that need it."""
+        return None
 
     async def start_listening(self) -> None:
         self.listening = True

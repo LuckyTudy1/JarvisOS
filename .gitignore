@@ -10,8 +10,8 @@ venv/
 build/
 dist/
 # Runtime data (never commit personal data, recordings, tokens or databases)
-var/
-data/
+/var/
+/data/
 *.db
 *.db-wal
 *.db-shm

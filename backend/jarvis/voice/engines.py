@@ -25,6 +25,7 @@ class VoiceEngines:
         self._tts_cache: OrderedDict[str, AudioClip] = OrderedDict()
         self._lock = asyncio.Lock()
         self.loaded = False
+        self.generation = 0  # bumped on every rebuild so per-device wake detectors are recreated
 
     # ------------------------------------------------------------------ construction
     def _cfg(self):
@@ -34,6 +35,7 @@ class VoiceEngines:
         cfg = self._cfg()
         models = self.rt.paths.models
         self._tts_cache.clear()
+        self.generation += 1
         # wake word (host-side; devices that detect on-board report wakes themselves)
         self.wake = None
         w = cfg.wake
@@ -91,6 +93,13 @@ class VoiceEngines:
             return None
         self.status[kind] = {"engine": engine.name, "ok": True, "detail": "ready"}
         return engine
+
+    def make_wake(self) -> WakeWordProvider | None:
+        """Wake detectors keep audio state, so every device stream gets its own instance."""
+        if self.wake is None:
+            return None
+        clone = getattr(self.wake, "clone", None)
+        return clone() if callable(clone) else self.wake
 
     def make_vad(self) -> VoiceActivityDetector:
         v = self._cfg().vad

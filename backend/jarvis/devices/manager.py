@@ -61,6 +61,7 @@ class DeviceManager:
 
     def approve(self, device_id: str, approved: bool = True) -> None:
         self.rt.db.update("devices", "id", device_id, {"approved": approved})
+        self.rt.events.publish_nowait("device.approved", {"id": device_id, "approved": approved}, "devices")
 
     def rename(self, device_id: str, name: str | None = None, room: str | None = None) -> None:
         values: dict[str, Any] = {}
@@ -94,6 +95,7 @@ class DeviceManager:
         conn.on_audio = pipe.on_audio
         conn.on_wake = lambda score, c=conn: self.report_wake(c, score, "device")
         conn.on_button = pipe.on_button
+        conn.on_listen_end = pipe.on_device_endpoint
         conn.online = True
         await pipe.led("muted" if conn.muted else "standby")
         await self.rt.events.publish("device.connected", conn.info(), source="devices")

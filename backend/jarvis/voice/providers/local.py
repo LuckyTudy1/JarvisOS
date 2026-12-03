@@ -41,6 +41,7 @@ class OpenWakeWord(WakeWordProvider):
         path = str(custom_model_path) if custom_model_path else (openwakeword.models.get(model) or {}).get("model_path")
         if not path or not Path(path).exists():
             raise ProviderUnavailable(f"wake-word model '{model}' not found")
+        self._args = (model, threshold, min_frames, custom_model_path)
         self._model = Model(wakeword_model_paths=[path])
         self._key = next(iter(self._model.models))
         self.threshold = threshold
@@ -52,6 +53,11 @@ class OpenWakeWord(WakeWordProvider):
 
     def set_threshold(self, threshold: float) -> None:
         self.threshold = threshold
+
+    def clone(self) -> "OpenWakeWord":
+        """A detector with its own audio state, for another device's microphone stream."""
+        model, _, _, custom = self._args
+        return OpenWakeWord(model, self.threshold, self.min_frames, custom)
 
     def reset(self) -> None:
         self._model.reset()

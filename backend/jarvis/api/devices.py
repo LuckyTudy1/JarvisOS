@@ -44,6 +44,27 @@ async def forget_device(device_id: str, rt: JarvisRuntime = Depends(get_runtime)
     return {"ok": True}
 
 
+@router.post("/{device_id}/token")
+def issue_token(device_id: str, rt: JarvisRuntime = Depends(get_runtime),
+                p: Principal = Depends(require("devices.manage"))):
+    """Issue a per-device Echo Link token. It is shown once; only its hash is kept.
+
+    Install it in the EchoMuse daemon's credential file on the device (or pass it to
+    ``jarvis-device --token``). After the device has presented it once, it can no longer
+    connect without it.
+    """
+    hub = getattr(rt, "echolink", None)
+    if hub is None:
+        raise HTTPException(503, "Echo Link is not available")
+    try:
+        token = hub.issue_token(device_id)
+    except KeyError:
+        raise HTTPException(404, "no such device") from None
+    rt.audit.record(p.username, "device.token_issued", device_id, "ok")
+    return {"device_id": device_id, "token": token,
+            "note": "Shown once. Store it on the device; JARVIS keeps only a hash."}
+
+
 @router.post("/{device_id}/identify")
 async def identify(device_id: str, rt: JarvisRuntime = Depends(get_runtime),
                    _: Principal = Depends(require("devices.manage"))):

@@ -118,6 +118,7 @@ class MusicPlayer:
                 if not data:
                     break
                 await dev.play_audio(AudioClip(data, SPEAKER_RATE), channel="music")
+            await dev.end_stream("music")
             rc = await self._proc.wait()
             if rc not in (0, None) and self.state == "playing":
                 err = (await self._proc.stderr.read()).decode(errors="replace")[-300:] if self._proc.stderr else ""
