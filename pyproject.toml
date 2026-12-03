@@ -46,6 +46,9 @@ jarvis = ["static/**/*", "data/**/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-m 'not network'"
+filterwarnings = ["ignore:Specified provider 'CUDAExecutionProvider':UserWarning"]
 markers = [
   "network: needs internet access to real public services",
   "voice_local: needs the optional local voice engines and downloaded models",

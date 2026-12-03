@@ -155,6 +155,9 @@ class AIConfig(_Section):
     monthly_spend_limit_usd: float = Field(1.0, ge=0)
     request_timeout_seconds: float = Field(30.0, ge=5, le=600)
     allow_tools: bool = True
+    # Routing Level 2 model: a model id or an alias such as "latest:haiku" (newest Haiku).
+    default_model: str = "latest:haiku"
+    max_tool_iterations: int = Field(4, ge=0, le=10)
     data_retention_notice_url: str = "https://www.anthropic.com/legal/privacy"
 
 
@@ -174,6 +177,7 @@ class WeatherConfig(_Section):
     provider: Literal["open-meteo"] = "open-meteo"
     cache_minutes: int = Field(15, ge=1, le=180)
     warnings_feed_url: str | None = None  # e.g. a Met Office regional RSS warnings feed
+    wind_unit: Literal["mph", "kmh"] = "mph"  # UK convention: temperatures in °C, wind in mph
 
 
 class NewsConfig(_Section):
@@ -267,6 +271,9 @@ class SecurityConfig(_Section):
     api_requests_per_second: float = Field(20.0, ge=1, le=1000)
     require_approval_for_sensitive: bool = True
     approval_ttl_seconds: int = Field(300, ge=30, le=3600)
+    # Let anyone speaking to a device hear calendar and email summaries. Off by default:
+    # voice is not authentication, and private information would be read aloud.
+    voice_personal_data: bool = False
 
 
 class PluginsConfig(_Section):

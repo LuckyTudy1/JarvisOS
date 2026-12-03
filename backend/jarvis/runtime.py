@@ -11,6 +11,7 @@ import logging
 import os
 import platform
 import time
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -101,6 +102,11 @@ class JarvisRuntime:
         await self.events.publish("system.stopping", {})
         await self.tasks.cancel_all()
         await self.supervisor.stop_all()
+        for hook in getattr(self, "shutdown_hooks", []):
+            try:
+                await hook()
+            except Exception:  # noqa: BLE001
+                log.exception("shutdown hook failed")
 
     def close(self) -> None:
         self.db.close()
@@ -110,9 +116,10 @@ class JarvisRuntime:
             try:
                 self.auth.purge_expired_sessions()
                 p = self.config.privacy
-                self.db.execute("DELETE FROM logs WHERE ts < datetime('now', ?)", (f"-{p.log_retention_days} days",))
-                self.db.execute("DELETE FROM activity WHERE ts < datetime('now', ?)",
-                                (f"-{p.activity_retention_days} days",))
+                now = utcnow()
+                self.db.execute("DELETE FROM logs WHERE ts < ?", (iso(now - timedelta(days=p.log_retention_days)),))
+                self.db.execute("DELETE FROM activity WHERE ts < ?",
+                                (iso(now - timedelta(days=p.activity_retention_days)),))
             except Exception:  # noqa: BLE001
                 log.exception("housekeeping failed")
             await asyncio.sleep(3600)

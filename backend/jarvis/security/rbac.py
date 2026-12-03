@@ -87,7 +87,22 @@ SENSITIVE_ACTIONS: dict[str, str] = {
 }
 
 
+# Anyone who speaks to a JARVIS device. Voice is not authentication, so this pseudo-role is
+# deliberately limited: no private data (calendar/email) unless the owner opts in with
+# ``security.voice_personal_data``, and nothing administrative.
+VOICE_ROLE = "voice"
+VOICE_PERMISSIONS = frozenset({
+    "voice.use", "voice.train", "ai.use", "scheduler.use", "music.control", "smarthome.control", "system.read",
+    "tasks.use", "computer.control", "devices.read",
+})
+VOICE_PERSONAL_PERMISSIONS = frozenset({"calendar.read", "email.read"})
+
+
 def permissions_for(role: str | Role) -> frozenset[str]:
+    if role == VOICE_ROLE:
+        return VOICE_PERMISSIONS
+    if role == VOICE_ROLE + "+personal":
+        return VOICE_PERMISSIONS | VOICE_PERSONAL_PERMISSIONS
     try:
         return ROLE_PERMISSIONS[Role(role)]
     except ValueError:

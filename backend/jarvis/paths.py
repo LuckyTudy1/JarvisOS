@@ -27,6 +27,9 @@ def default_data_dir() -> Path:
 class Paths:
     data: Path
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "data", Path(self.data).expanduser())
+
     @property
     def config_file(self) -> Path:
         return self.data / "config.yaml"
