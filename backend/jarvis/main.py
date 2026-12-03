@@ -31,8 +31,14 @@ def main(argv: list[str] | None = None) -> int:
     host = args.host or rt.config.server.host
     port = args.port or rt.config.server.port
     rt.listen_port = port
+    srv = rt.config.server
+    tls = {}
+    if srv.tls_certfile and srv.tls_keyfile:
+        tls = {"ssl_certfile": srv.tls_certfile, "ssl_keyfile": srv.tls_keyfile}
+    elif srv.tls_certfile or srv.tls_keyfile:
+        raise SystemExit("server.tls_certfile and server.tls_keyfile must be set together")
     config = uvicorn.Config(app, host=host, port=port, log_level=args.log_level.lower(), proxy_headers=False,
-                            access_log=False, ws_ping_interval=20, ws_ping_timeout=30)
+                            access_log=False, ws_ping_interval=20, ws_ping_timeout=30, **tls)
     server = uvicorn.Server(config)
     if os.environ.get("JARVIS_SUPERVISED") == "1":
         # systemd/Docker/jarvis-launch restart us; a graceful exit with EX_TEMPFAIL asks for that.

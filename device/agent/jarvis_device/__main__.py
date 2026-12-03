@@ -41,7 +41,8 @@ def discover(timeout: float = 5.0) -> str | None:
         def add_service(self, zc_, type_, name):
             info = zc_.get_service_info(type_, name, 2000)
             if info and info.parsed_addresses():
-                found.append(f"ws://{info.parsed_addresses()[0]}:{info.port}")
+                scheme = "wss" if (info.properties or {}).get(b"tls") == b"1" else "ws"
+                found.append(f"{scheme}://{info.parsed_addresses()[0]}:{info.port}")
 
         def update_service(self, *a):
             pass
@@ -73,7 +74,8 @@ async def keyboard(agent: DeviceAgent) -> None:  # pragma: no cover - interactiv
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - interactive
     p = argparse.ArgumentParser(prog="jarvis-device", description="Use this computer as a JARVIS microphone/speaker")
-    p.add_argument("--controller", help="ws://host:port of JARVIS (default: discover with mDNS)")
+    p.add_argument("--controller", help="ws://host:port of JARVIS, or wss:// with HTTPS (default: discover with mDNS)")
+    p.add_argument("--cafile", help="with wss://: the certificate JARVIS uses, if it isn't trusted system-wide")
     p.add_argument("--name", default=socket.gethostname().split(".")[0], help="name shown in the Control Centre")
     p.add_argument("--device-id", help="stable device id (default: generated once and stored)")
     p.add_argument("--token-file", type=Path, help="file holding the token issued in the Control Centre")
@@ -94,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - interactiv
     # A missing token file is normal before the device has been approved and issued one.
     token = args.token_file.read_text().strip() if args.token_file and args.token_file.exists() else None
     cfg = AgentConfig(controller=controller, device_id=args.device_id or stable_device_id(), name=args.name,
-                      token=token, mic=not args.no_mic, speaker=not args.no_speaker)
+                      token=token, mic=not args.no_mic, speaker=not args.no_speaker, cafile=args.cafile)
     if args.null_audio:
         from .audio import NullAudio
 

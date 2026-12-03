@@ -25,10 +25,11 @@ LED_STATE_GLYPH = {"off": "○", "solid": "●", "spin": "◐", "rotate": "◑",
 
 @dataclass
 class AgentConfig:
-    controller: str                      # ws://host:port
+    controller: str                      # ws://host:port, or wss://host:port when JARVIS uses HTTPS
     device_id: str
     name: str = "JARVIS device"
     token: str | None = None
+    cafile: str | None = None            # certificate (or CA) to trust for wss://, e.g. a self-signed one
     mic: bool = True
     speaker: bool = True
     show_leds: bool = True
@@ -102,10 +103,18 @@ class DeviceAgent:
         finally:
             self.audio.stop()
 
+    def _tls(self) -> dict:
+        """With wss:// and --cafile, trust that certificate (system trust store otherwise)."""
+        if self.cfg.controller.startswith("wss://") and self.cfg.cafile:
+            import ssl
+
+            return {"ssl": ssl.create_default_context(cafile=self.cfg.cafile)}
+        return {}
+
     async def run_once(self) -> None:
         base = self.cfg.controller.rstrip("/")
         async with connect(f"{base}/control", additional_headers=self._headers(), ping_interval=20,
-                           ping_timeout=30, max_size=2 ** 20) as control:
+                           ping_timeout=30, max_size=2 ** 20, **self._tls()) as control:
             self._control = control
             await control.send(json.dumps(self.register_message()))
             data_task = asyncio.create_task(self._data_loop(base))
@@ -122,7 +131,7 @@ class DeviceAgent:
     async def _data_loop(self, base: str) -> None:
         await self.linked.wait()
         async with connect(f"{base}/data", additional_headers=self._headers(), ping_interval=20,
-                           ping_timeout=30, max_size=2 ** 22) as data:
+                           ping_timeout=30, max_size=2 ** 22, **self._tls()) as data:
             self._data = data
             try:
                 async for frame in data:

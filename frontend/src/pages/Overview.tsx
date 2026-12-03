@@ -213,6 +213,7 @@ function AskBox() {
                 <div className="meta">
                   {x.reply.level === 1 || !x.reply.model ? "answered locally" : `Claude · ${x.reply.model}`}
                   {x.reply.intent && ` · ${x.reply.intent}`}
+                  {typeof x.reply.data?.attribution === "string" && ` · ${x.reply.data.attribution}`}
                 </div>
               </div>
             )}

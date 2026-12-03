@@ -71,7 +71,7 @@ def setup(body: SetupBody, request: Request, response: Response, rt: JarvisRunti
         rt.audit.record("anonymous", "setup", body.username, "denied", {"reason": str(exc)}, client_ip(request))
         raise HTTPException(400, str(exc)) from exc
     rt.audit.record(body.username, "setup", body.username, "ok", ip=client_ip(request))
-    _set_cookie(response, token, rt)
+    _set_cookie(response, token, rt, request)
     return {"user": user, "token": token}
 
 
@@ -85,12 +85,14 @@ def login(body: LoginBody, request: Request, response: Response, rt: JarvisRunti
         rt.audit.record(body.username or "?", "login", None, "denied", {"reason": str(exc)}, client_ip(request))
         raise HTTPException(401, str(exc)) from exc
     rt.audit.record(user["username"], "login", None, "ok", ip=client_ip(request))
-    _set_cookie(response, token, rt)
+    _set_cookie(response, token, rt, request)
     return {"user": user, "token": token}
 
 
-def _set_cookie(response: Response, token: str, rt: JarvisRuntime) -> None:
+def _set_cookie(response: Response, token: str, rt: JarvisRuntime, request: Request) -> None:
+    # Secure (HTTPS-only) whenever the Control Centre is served over HTTPS (server.tls_certfile).
     response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="strict",
+                        secure=request.url.scheme == "https",
                         max_age=rt.config.security.session_ttl_minutes * 60)
 
 

@@ -1,0 +1,134 @@
+{
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "arch": "x86_64",
+    "cores": 4,
+    "memory_mb": 16087,
+    "os": "Linux-6.18.44-fc-v1157-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "virtualisation": "docker",
+    "packages": {
+      "jarvis-os": "0.1.0",
+      "faster-whisper": "1.2.1",
+      "ctranslate2": "4.9.1",
+      "piper-tts": "1.8.0",
+      "openwakeword": "0.4.0",
+      "onnxruntime": "1.32.0",
+      "numpy": "2.5.5"
+    },
+    "date": "2026-12-03 18:33 UTC",
+    "board": null
+  },
+  "parser": {
+    "phrases": 17,
+    "per_utterance": {
+      "n": 3400,
+      "median_ms": 0.065,
+      "p95_ms": 0.141,
+      "min_ms": 0.026,
+      "max_ms": 0.411
+    },
+    "unmatched": []
+  },
+  "voice": {
+    "piper_load_and_first_ms": 460,
+    "whisper_load_ms": 843,
+    "piper": {
+      "voice": "en_GB-alan-medium",
+      "synthesis": {
+        "n": 12,
+        "median_ms": 103.131,
+        "p95_ms": 120.627,
+        "min_ms": 70.919,
+        "max_ms": 183.753
+      },
+      "audio_seconds_total": 34.8,
+      "real_time_factor": 0.036
+    },
+    "whisper": {
+      "model": "base.en",
+      "compute_type": "int8",
+      "recognition": {
+        "n": 12,
+        "median_ms": 561.5,
+        "p95_ms": 591,
+        "min_ms": 518,
+        "max_ms": 613
+      },
+      "real_time_factor": 0.194,
+      "mean_wer": 0.044,
+      "phrases": 12
+    },
+    "wake": {
+      "load_ms": 1040,
+      "openwakeword": [
+        0,
+        4
+      ],
+      "per_80ms_frame": {
+        "n": 310,
+        "median_ms": 2.471,
+        "p95_ms": 3.283,
+        "min_ms": 1.766,
+        "max_ms": 4.073
+      },
+      "share_of_one_core_pct": 3.2,
+      "detected": "5/5 passes of a synthetic 'Hey Jarvis' phrase"
+    },
+    "silero_vad": {
+      "per_30ms_frame": {
+        "n": 620,
+        "median_ms": 0.311,
+        "p95_ms": 0.433,
+        "min_ms": 0.145,
+        "max_ms": 0.922
+      },
+      "share_of_one_core_pct": 1.0
+    }
+  },
+  "process_no_voice": {
+    "speech_engines": false,
+    "start_to_healthy_ms": 1554,
+    "rss_idle_mb": 139.9,
+    "http_health": {
+      "n": 100,
+      "median_ms": 1.687,
+      "p95_ms": 2.029,
+      "min_ms": 1.244,
+      "max_ms": 3.372
+    },
+    "http_ask_local": {
+      "n": 100,
+      "median_ms": 3.316,
+      "p95_ms": 4.867,
+      "min_ms": 2.34,
+      "max_ms": 14.091,
+      "handled_by_local_intent": "100/100"
+    },
+    "rss_after_requests_mb": 140.6,
+    "sigterm_to_exit_ms": 164
+  },
+  "process_voice": {
+    "speech_engines": true,
+    "start_to_healthy_ms": 2661,
+    "engines_ready_ms": 2834,
+    "rss_idle_mb": 676.8,
+    "http_health": {
+      "n": 100,
+      "median_ms": 1.253,
+      "p95_ms": 1.636,
+      "min_ms": 1.05,
+      "max_ms": 2.698
+    },
+    "http_ask_local": {
+      "n": 100,
+      "median_ms": 2.98,
+      "p95_ms": 4.139,
+      "min_ms": 2.135,
+      "max_ms": 5.276,
+      "handled_by_local_intent": "100/100"
+    },
+    "rss_after_requests_mb": 677.4,
+    "sigterm_to_exit_ms": 215
+  }
+}

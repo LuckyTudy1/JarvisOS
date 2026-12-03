@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket
 from pydantic import BaseModel
@@ -287,11 +288,26 @@ def delete_data(body: DeleteBody, request: Request, rt: JarvisRuntime = Depends(
 
 
 # ---------------------------------------------------------------------- live events
+def same_origin(origin: str, host: str | None, extra: list[str]) -> bool:
+    """True if a browser Origin is this server (or a configured extra origin)."""
+    o = origin.rstrip("/")
+    if o in {e.rstrip("/") for e in extra}:
+        return True
+    parsed = urlparse(o)
+    return bool(host) and parsed.scheme in ("http", "https") and parsed.netloc.lower() == host.lower()
+
+
 @router.websocket("/events")
 async def events_ws(ws: WebSocket):
     rt: JarvisRuntime = ws.app.state.runtime
     host = ws.client.host if ws.client else None
     if not client_allowed(host, rt.config.server.allow_networks):
+        await ws.close(code=1008)
+        return
+    # A browser always sends Origin on a WebSocket handshake. Refuse other sites' pages, even
+    # though the SameSite=Strict session cookie already keeps them out (defence in depth).
+    origin = ws.headers.get("origin")
+    if origin and not same_origin(origin, ws.headers.get("host"), rt.config.server.cors_origins):
         await ws.close(code=1008)
         return
     principal = principal_for_websocket(ws)

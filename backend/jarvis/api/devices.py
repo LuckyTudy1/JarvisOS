@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from ..devices.simulated import SimulatedDevice
 from ..runtime import JarvisRuntime
 from ..security.auth import Principal
-from .deps import get_runtime, require
+from .deps import get_runtime, require, require_reauth
 
 router = APIRouter(prefix="/api/v1/devices", tags=["devices"])
 
@@ -22,6 +22,8 @@ class DeviceUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=60)
     room: str | None = Field(None, max_length=60)
     approved: bool | None = None
+    password: str | None = None  # approving a device needs a fresh password or PIN
+    pin: str | None = None
 
 
 @router.patch("/{device_id}")
@@ -29,10 +31,15 @@ def update_device(device_id: str, body: DeviceUpdate, rt: JarvisRuntime = Depend
                   p: Principal = Depends(require("devices.manage"))):
     if not rt.db.query_one("SELECT id FROM devices WHERE id = ?", (device_id,)):
         raise HTTPException(404, "no such device")
+    if body.approved:
+        # An approved device's microphone feeds JARVIS and its speaker plays answers, so letting one
+        # in is confirmed like any other permission change. Revoking needs no confirmation.
+        require_reauth(rt, p, body.password, body.pin)
     rt.devices.rename(device_id, body.name, body.room)
     if body.approved is not None:
         rt.devices.approve(device_id, body.approved)
-    rt.audit.record(p.username, "device.update", device_id, "ok", body.model_dump(exclude_none=True))
+    rt.audit.record(p.username, "device.update", device_id, "ok",
+                    body.model_dump(exclude_none=True, exclude={"password", "pin"}))
     return {"ok": True}
 
 

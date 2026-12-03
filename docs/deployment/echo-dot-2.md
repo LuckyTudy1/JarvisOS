@@ -92,8 +92,8 @@ Don't start until every box is ticked. Write the answers in the record sheet at 
 5. **Approve it.** In the Control Centre go to **Devices**. The Dot appears as *pending*.
    Check the name and address, then choose **Approve**; you'll be asked for your PIN or
    password. Until you approve it, JARVIS ignores everything the Dot sends.
-6. **Lock the link (recommended).** On the device, choose **Issue token**. Give the token to
-   the Dot as the upstream documentation describes. Then turn on **Require device tokens**
+6. **Lock the link (recommended).** On the device, choose **Issue link token**. Give the token to
+   the Dot as the upstream documentation describes. Then turn on **Devices must present the link token issued to them**
    in Settings → Security. After a Dot has used its token once, JARVIS refuses it without
    the token.
 7. **Run the hardware acceptance checklist**

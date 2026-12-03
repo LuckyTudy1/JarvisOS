@@ -80,6 +80,8 @@ class MdnsService(Service):
         packed = [socket.inet_aton(a) for a in self.addresses]
         server = f"{cfg.hostname}.local."
         props = {"version": __version__}
+        if cfg.tls_certfile:
+            props["tls"] = "1"  # JARVIS's own clients then use https:// and wss:// (unknown keys are ignored)
         self._infos = [ServiceInfo(JARVIS_TYPE, f"JARVIS.{JARVIS_TYPE}", addresses=packed, port=port,
                                    properties={**props, "path": "/"}, server=server)]
         if self.rt.config.devices.echolink_enabled:

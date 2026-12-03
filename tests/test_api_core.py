@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from conftest import OWNER_PASSWORD
 
 
@@ -98,6 +100,17 @@ def test_terminal_refuses_security_settings(owner_client):
     assert owner_client.get("/api/v1/config").json()["devices"]["require_approval"] is True
     ok = owner_client.post("/api/v1/terminal/exec", json={"command": "config set voice.wake.threshold 0.6"}).json()
     assert ok["ok"] is True
+
+
+def test_events_websocket_refuses_other_sites(owner_client):
+    from starlette.websockets import WebSocketDisconnect
+
+    with owner_client.websocket_connect("/api/v1/events", headers={"origin": "http://testserver"}):
+        pass  # the Control Centre's own page
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with owner_client.websocket_connect("/api/v1/events", headers={"origin": "https://evil.example"}):
+            pass
+    assert exc.value.code == 1008
 
 
 def test_sensitive_setting_paths():
@@ -215,3 +228,20 @@ def test_user_changes_need_reauth(owner_client):
     c.headers["Authorization"] = "Bearer " + tok
     assert c.patch(f"/api/v1/users/{sam['id']}", json={"display_name": "Sam"}).status_code == 200
     assert c.request("DELETE", f"/api/v1/users/{sam['id']}", json={}).status_code == 400  # not yourself
+
+
+def test_approving_a_device_needs_reauth(owner_client, runtime):
+    from jarvis.devices.simulated import SimulatedDevice
+
+    runtime.devices.record(SimulatedDevice("kitchen-pi"), approved=False)
+    assert owner_client.patch("/api/v1/devices/kitchen-pi", json={"approved": True}).status_code == 401
+    assert owner_client.patch("/api/v1/devices/kitchen-pi", json={"approved": True, "pin": "0000"}).status_code == 401
+    assert not runtime.db.query_one("SELECT approved FROM devices WHERE id = 'kitchen-pi'")["approved"]
+    r = owner_client.patch("/api/v1/devices/kitchen-pi", json={"approved": True, "pin": "4321"})
+    assert r.status_code == 200
+    assert runtime.db.query_one("SELECT approved FROM devices WHERE id = 'kitchen-pi'")["approved"]
+    # renaming and revoking don't need it
+    assert owner_client.patch("/api/v1/devices/kitchen-pi", json={"name": "Kitchen"}).status_code == 200
+    assert owner_client.patch("/api/v1/devices/kitchen-pi", json={"approved": False}).status_code == 200
+    audit = owner_client.get("/api/v1/audit?action=device.update").json()
+    assert all("pin" not in (a.get("details") or {}) for a in audit)

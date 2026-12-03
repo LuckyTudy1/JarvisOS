@@ -64,6 +64,10 @@ class ServerConfig(_Section):
     mdns: bool = True
     hostname: str = "jarvis"  # advertised as jarvis.local
     cors_origins: list[str] = Field(default_factory=list)
+    # Optional HTTPS with a certificate you provide (PEM files readable by the JARVIS user).
+    # Devices then connect with wss:// and must trust that certificate.
+    tls_certfile: str | None = None
+    tls_keyfile: str | None = None
 
 
 # --------------------------------------------------------------------------- voice

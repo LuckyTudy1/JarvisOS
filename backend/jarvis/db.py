@@ -7,6 +7,7 @@ than a pool. WAL mode lets the dashboard read while the scheduler writes.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -14,6 +15,8 @@ from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 from collections.abc import Iterator
+
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def utcnow() -> datetime:
@@ -76,7 +79,15 @@ class Database:
             row = self._conn.execute(sql, params).fetchone()
             return row[0] if row else None
 
+    @staticmethod
+    def _names(*names: str) -> None:
+        """Table and column names are interpolated, so they must be plain identifiers from code."""
+        for n in names:
+            if not _IDENT.fullmatch(n):
+                raise ValueError(f"not a valid SQL identifier: {n!r}")
+
     def insert(self, table: str, values: dict[str, Any]) -> int:
+        self._names(table, *values)
         cols = ", ".join(values)
         marks = ", ".join("?" for _ in values)
         cur = self.execute(f"INSERT INTO {table} ({cols}) VALUES ({marks})",
@@ -84,6 +95,7 @@ class Database:
         return int(cur.lastrowid)
 
     def update(self, table: str, key: str, key_value: Any, values: dict[str, Any]) -> int:
+        self._names(table, key, *values)
         sets = ", ".join(f"{c} = ?" for c in values)
         cur = self.execute(f"UPDATE {table} SET {sets} WHERE {key} = ?",
                            tuple(_to_sql(v) for v in values.values()) + (key_value,))

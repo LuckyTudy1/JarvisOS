@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { api, Device, LiveDevice, Reply } from "../api";
 import { fmtTime, useAction, useApi, useSession } from "../hooks";
-import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Modal, Note, PageHeader, StateBadge } from "../components/ui";
+import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Modal, Note, PageHeader, ReauthDialog, StateBadge } from "../components/ui";
 
 const LINK_LABELS: Record<string, string> = {
   echomuse: "Echo Dot (EchoMuse)",
@@ -16,6 +16,7 @@ export default function Devices() {
   const [editing, setEditing] = useState<Device | null>(null);
   const [token, setToken] = useState<{ device_id: string; token: string; note: string } | null>(null);
   const [removing, setRemoving] = useState<Device | null>(null);
+  const [approving, setApproving] = useState<Device | null>(null);
   const { run } = useAction();
   const manage = can("devices.manage");
   const list = devices.data ?? [];
@@ -58,7 +59,7 @@ export default function Devices() {
                 manage && (
                   <>
                     {!d.approved && (
-                      <Button small variant="primary" onClick={() => void run(() => api.patch(`/devices/${d.id}`, { approved: true }), "Approved").then(devices.reload)}>
+                      <Button small variant="primary" onClick={() => setApproving(d)}>
                         Approve
                       </Button>
                     )}
@@ -118,6 +119,19 @@ export default function Devices() {
             <Note tone="warn">{token.note} Once the device has used it, it can't connect without it.</Note>
           </div>
         </Modal>
+      )}
+      {approving && (
+        <ReauthDialog
+          title={`Approve ${approving.name}`}
+          description={`JARVIS will listen to this device's microphone and play answers on it. Approve only a device you recognise (${LINK_LABELS[approving.link] ?? approving.link}, ID ${approving.id}).`}
+          confirmLabel="Approve"
+          onClose={() => setApproving(null)}
+          onConfirm={async (cred) => {
+            const r = await run(() => api.patch(`/devices/${approving.id}`, { approved: true, ...cred }), "Approved");
+            await devices.reload();
+            if (!r) return false;
+          }}
+        />
       )}
       {removing && (
         <Confirm

@@ -144,7 +144,7 @@ def cmd_restore(paths: Paths, args) -> int:
                     "The current data is backed up first.", args.yes):
         return 1
     backups.restore_backup(paths.data, archive)
-    _say("Restored. Start JARVIS again (sudo systemctl start jarvis).")
+    _say("Restored. Start JARVIS again (sudo systemctl start jarvisd).")
     return 0
 
 

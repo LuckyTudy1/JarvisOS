@@ -224,3 +224,16 @@ async def test_task_cancel_and_interrupted_on_restart(tmp_path):
     TaskManager(db)
     assert tm.get(tid2)["status"] == "interrupted"
     await tm.cancel_all()
+
+
+def test_db_helpers_refuse_unsafe_identifiers(tmp_path):
+    import pytest
+
+    from jarvis.db import Database
+
+    db = Database(tmp_path / "t.db")
+    with pytest.raises(ValueError):
+        db.insert("users; DROP TABLE users", {"username": "x"})
+    with pytest.raises(ValueError):
+        db.update("users", "id", 1, {"role = 'owner' --": "x"})
+    db.close()

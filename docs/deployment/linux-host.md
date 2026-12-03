@@ -113,9 +113,9 @@ sudo nano /etc/jarvis/jarvis-device.env
 sudo systemctl restart jarvis-device
 ```
 
-To lock the link, choose **Issue token** on the device in the Control Centre and save the token
+To lock the link, choose **Issue link token** on the device in the Control Centre and save the token
 to `/var/lib/jarvis-device/token`. Make the file owned by the device service and mode 0600.
-Then turn on **Require device tokens** in Settings → Security.
+Then turn on **Devices must present the link token issued to them** in Settings → Security.
 
 ## Everyday commands
 
@@ -183,9 +183,37 @@ home directories, only the sound devices, and only the network address families 
 it creates are private (`UMask=0077`). `jarvis-launch` starts the active release and rolls back
 a release that keeps failing.
 
-The Control Centre is for your home network. The service accepts connections only from private
-address ranges by default (Settings → Security). For access from outside, use a VPN such as
-WireGuard or Tailscale. Don't forward a router port to it.
+The Control Centre is for your home network. By default the service accepts connections only
+from private address ranges; Settings → Security shows the list. To change it, set
+`JARVIS__SERVER__ALLOW_NETWORKS` in `/etc/jarvis/jarvisd.env`. For access from outside, use a
+VPN such as WireGuard or Tailscale. Don't forward a router port to it.
+
+### HTTPS (optional)
+
+By default the Control Centre uses plain HTTP. On a network you don't fully trust, such as
+shared Wi-Fi, someone could read a password or session cookie in transit. To use HTTPS, give
+JARVIS a certificate and key. They can come from your own home CA, from `mkcert`, or be
+self-signed. Store them as PEM files that the `jarvis` user can read, for example in
+`/etc/jarvis/`. Then add to `/etc/jarvis/jarvisd.env`:
+
+```
+JARVIS__SERVER__TLS_CERTFILE=/etc/jarvis/jarvis.crt
+JARVIS__SERVER__TLS_KEYFILE=/etc/jarvis/jarvis.key
+```
+
+and restart jarvisd. Then:
+
+- the Control Centre is at `https://<computer>:8780`, and the session cookie is marked Secure;
+- `jarvis-device` agents find it by mDNS and use `wss://`. For a certificate that isn't trusted
+  system-wide, add `--cafile /path/to/jarvis.crt` to `JARVIS_DEVICE_ARGS`;
+- for the `jarvis` command-line client, set `SSL_CERT_FILE` to the certificate if it isn't
+  trusted system-wide;
+- **Echo Dots:** the same port no longer accepts plain `ws://`. An EchoMuse device must be
+  configured for TLS with your certificate, the upstream way. That combination hasn't been
+  tested, so leave HTTPS off if you use an Echo Dot, until it has been.
+
+The HTTPS path is covered by an automated test (`tests/test_tls.py`). It covers a self-signed
+certificate, the Secure cookie and a `jarvis-device` link over `wss://`.
 
 ## Removing it
 
@@ -203,5 +231,5 @@ That removes the program and the services and keeps your data. To delete the dat
 | The installer stops at the Python check | `python3 -V` must be 3.11 or newer. |
 | *jarvisd didn't come up* | `sudo journalctl -u jarvisd -n 50`. A port clash shows as *address already in use*: set `JARVIS__SERVER__PORT` in `/etc/jarvis/jarvisd.env`. |
 | Voice page says a model is missing | Run the `fetch_models.py` command above. It prints what is missing and why. |
-| Can't open the Control Centre from a phone | The phone must be on the same network. If your network isn't a private range, add it under Settings → Security → allowed networks. |
+| Can't open the Control Centre from a phone | The phone must be on the same network. If your network isn't a private range, add it with `JARVIS__SERVER__ALLOW_NETWORKS` in `/etc/jarvis/jarvisd.env`. |
 | Speech recognition is slow | Use `tiny.en`, or run faster-whisper on a bigger computer and point JARVIS at it as a Wyoming server. |
