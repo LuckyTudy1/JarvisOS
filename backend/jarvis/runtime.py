@@ -14,6 +14,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from collections.abc import Callable
 
 from . import __version__
 from .config import ConfigManager, JarvisConfig
@@ -42,6 +43,16 @@ class JarvisRuntime:
         if configure_logs:
             configure_logging(self.paths.logs, self.environ.get("JARVIS_LOG_LEVEL", "INFO"))
         self.logs = RING
+        # A restore staged from the Control Centre (or by an automatic rollback) is applied before
+        # anything opens the database or reads the config.
+        from .updates.backup import apply_pending_restore
+
+        self.restored_backup = apply_pending_restore(self.paths.data)
+        self.safe_mode = (self.paths.data / "safe-mode").exists() or self.environ.get("JARVIS_SAFE_MODE") == "1"
+        if self.safe_mode:
+            log.warning("SAFE MODE: plugins and automatic routines are off (jarvis-recovery safe-mode off)")
+        self.restart_reason: str | None = None
+        self.restart_handler: Callable[[], None] | None = None
         self.config_manager = ConfigManager(self.paths.config_file, self.environ)
         self.db = Database(self.paths.database)
         applied = self.db.migrate(MIGRATIONS)
@@ -88,6 +99,15 @@ class JarvisRuntime:
 
     def _approval_changed(self, approval: Approval) -> None:
         self.events.publish_nowait("approval.updated", approval.public(), "security")
+
+    def request_restart(self, reason: str) -> bool:
+        """Ask the process supervisor to restart jarvisd. False when nothing would restart it."""
+        self.restart_reason = reason
+        if self.restart_handler is None:
+            return False
+        log.warning("restarting: %s", reason)
+        self.restart_handler()
+        return True
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:

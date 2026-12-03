@@ -260,6 +260,8 @@ class AutomationEngine(Service):
     async def _on_event(self, event) -> None:
         if event.topic.startswith("automation.") or event.source.startswith("automation:"):
             return  # never trigger routines from routine bookkeeping or from their own actions
+        if getattr(self.rt, "safe_mode", False):
+            return  # safe mode: only routines started by hand or by phrase
         for r in self.list():
             if not r["enabled"]:
                 continue
@@ -294,7 +296,8 @@ class AutomationEngine(Service):
         while True:
             now = datetime.now(UTC)
             for routine_id, at in self._due_time_triggers(now):
-                asyncio.create_task(self.execute(routine_id, RunContext(trigger=f"time:{at}")))
+                if not getattr(self.rt, "safe_mode", False):
+                    asyncio.create_task(self.run_routine(routine_id, RunContext(trigger=f"time:{at}")))
             await asyncio.sleep(10)
 
     # ------------------------------------------------------------------ execution

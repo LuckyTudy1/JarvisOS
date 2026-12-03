@@ -36,6 +36,7 @@ jarvis = "jarvis_cli.__main__:main"
 jarvis-companion = "jarvis_companion.__main__:main"
 jarvis-device = "jarvis_device.__main__:main"
 jarvis-recovery = "jarvis.recovery:main"
+jarvis-launch = "jarvis_launcher:main"
 
 [tool.setuptools.packages.find]
 where = ["backend", "cli", "companion", "plugin-sdk", "device/agent"]

@@ -6,6 +6,8 @@ import argparse
 import os
 from pathlib import Path
 
+RESTART_EXIT_CODE = 75  # EX_TEMPFAIL: "start me again"
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jarvisd", description="JARVIS OS host service")
@@ -29,9 +31,17 @@ def main(argv: list[str] | None = None) -> int:
     host = args.host or rt.config.server.host
     port = args.port or rt.config.server.port
     rt.listen_port = port
-    uvicorn.run(app, host=host, port=port, log_level=args.log_level.lower(), proxy_headers=False,
-                access_log=False, ws_ping_interval=20, ws_ping_timeout=30)
-    return 0
+    config = uvicorn.Config(app, host=host, port=port, log_level=args.log_level.lower(), proxy_headers=False,
+                            access_log=False, ws_ping_interval=20, ws_ping_timeout=30)
+    server = uvicorn.Server(config)
+    if os.environ.get("JARVIS_SUPERVISED") == "1":
+        # systemd/Docker/jarvis-launch restart us; a graceful exit with EX_TEMPFAIL asks for that.
+        def restart() -> None:
+            server.should_exit = True
+
+        rt.restart_handler = restart
+    server.run()
+    return RESTART_EXIT_CODE if rt.restart_reason and rt.restart_handler else 0
 
 
 if __name__ == "__main__":  # pragma: no cover

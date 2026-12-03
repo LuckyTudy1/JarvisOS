@@ -289,8 +289,7 @@ class PluginsConfig(_Section):
 class UpdatesConfig(_Section):
     channel: Literal["stable", "beta"] = "stable"
     source: str | None = None  # directory or https URL with releases index
-    auto_check: bool = True
-    auto_install: bool = False
+    auto_check: bool = True  # look once a day and tell the owner; installing always needs an approval
     keep_releases: int = Field(2, ge=1, le=10)
 
 

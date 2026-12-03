@@ -264,6 +264,9 @@ class PluginManager:
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:
+        if getattr(self.rt, "safe_mode", False):
+            log.warning("safe mode: plugins are not loaded")
+            return
         for pid, (m, _bundled, _err) in self.discover().items():
             row = self._row(pid)
             if m and row and row["enabled"]:
