@@ -376,6 +376,18 @@ class ConfigError(ValueError):
     pass
 
 
+# Changing these weakens or widens what JARVIS trusts, so they need a fresh password or PIN
+# (and only owners and admins may change them). Shared by the API and the terminal.
+SENSITIVE_SETTINGS = ("security", "server", "plugins", "devices", "updates.source", "updates.channel")
+
+
+def is_sensitive_setting(path: str) -> bool:
+    """True for a sensitive setting, anything inside one, or a section that contains one."""
+    path = path.strip(".")
+    return not path or any(path == s or path.startswith(s + ".") or s.startswith(path + ".")
+                           for s in SENSITIVE_SETTINGS)
+
+
 # Settings that existed in earlier versions. A config file that still has them keeps loading.
 RETIRED_KEYS = ("updates.auto_install", "security.require_approval_for_sensitive")
 

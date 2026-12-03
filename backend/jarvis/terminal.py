@@ -301,7 +301,11 @@ def _register_core(t: Terminal) -> None:
 
     def config_set(rt, p, args, o):
         _need(args, 2, "config set <section.key> <value>")
-        from .config import ConfigError
+        from .config import ConfigError, is_sensitive_setting
+
+        if is_sensitive_setting(args[0]):
+            raise TerminalError(f"'{args[0]}' is a security setting. Change it in the Control Centre (Settings), "
+                                "which asks for your password or PIN.")
 
         value = yaml.safe_load(" ".join(args[1:]))
         try:

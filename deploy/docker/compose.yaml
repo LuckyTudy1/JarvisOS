@@ -1,0 +1,27 @@
+# docker compose -f deploy/docker/compose.yaml up -d --build
+#
+# Host networking lets Echo Dots and jarvis-device agents find JARVIS by mDNS
+# (_emcontroller._tcp) and lets JARVIS see the real client addresses it uses for its
+# local-network-only check. On Docker Desktop (macOS/Windows), host networking isn't
+# available: remove network_mode, uncomment ports, and give devices the address by hand.
+services:
+  jarvis:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: jarvis-os:latest
+    container_name: jarvis
+    restart: unless-stopped
+    network_mode: host
+    # ports: ["8780:8780"]
+    volumes:
+      - jarvis-data:/data
+    environment:
+      TZ: Europe/London
+      # JARVIS__SERVER__PORT: "8780"
+    # For a microphone/speaker on this machine, run the jarvis-device agent on the host
+    # instead of passing /dev/snd into the container.
+    stop_grace_period: 20s
+
+volumes:
+  jarvis-data:

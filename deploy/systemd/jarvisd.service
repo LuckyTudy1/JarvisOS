@@ -1,0 +1,58 @@
+# JARVIS OS host service. Installed by deploy/install.sh as /etc/systemd/system/jarvisd.service.
+#
+# It runs jarvis-launch, which starts the active release and, after an update that fails to
+# start three times, switches back to the previous one. jarvisd exits with code 75 when it
+# wants a restart (after an update or a restore); Restart=always brings it back.
+[Unit]
+Description=JARVIS OS home assistant
+Documentation=file:///opt/jarvis/README.md
+Wants=network-online.target
+After=network-online.target sound.target
+# Keep restarting after a crash loop instead of giving up for good (jarvis-launch rolls back
+# a bad update after three failed starts).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=jarvis
+Group=jarvis
+SupplementaryGroups=audio
+Environment=JARVIS_DATA_DIR=/var/lib/jarvis
+Environment=JARVIS_SUPERVISED=1
+Environment=PYTHONUNBUFFERED=1
+# Optional overrides, e.g. JARVIS__SERVER__PORT=8780 (never put API keys here: use the Control Centre)
+EnvironmentFile=-/etc/jarvis/jarvisd.env
+ExecStart=/opt/jarvis/venv/bin/jarvis-launch
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+# Hardening: JARVIS needs its data directory, the network and audio, and nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jarvis
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=no
+DeviceAllow=char-alsa rw
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "jarvis-os"
 version = "0.1.0"
 description = "JARVIS OS - a local-first, Claude-powered home assistant for the Amazon Echo Dot (2nd Gen) and other devices"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.110",
@@ -43,6 +44,13 @@ where = ["backend", "cli", "companion", "plugin-sdk", "device/agent"]
 
 [tool.setuptools.package-data]
 jarvis = ["static/**/*", "data/**/*"]
+
+# Shipped defaults and bundled plugins, installed to <prefix>/share/jarvis (jarvis.paths.share_dirs).
+# Add a line here for each new bundled plugin.
+[tool.setuptools.data-files]
+"share/jarvis/config" = ["config/models.yaml"]
+"share/jarvis/config/update-keys" = ["config/update-keys/README.md"]
+"share/jarvis/plugins/unit_converter" = ["plugins/unit_converter/plugin.yaml", "plugins/unit_converter/plugin.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

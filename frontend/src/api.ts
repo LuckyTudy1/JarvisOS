@@ -57,9 +57,11 @@ export const api = {
 
 export type Reauth = { password?: string; pin?: string };
 
-/** Security, server, plugin-source and update-source settings also need the password or PIN. */
-export const SENSITIVE_CONFIG = ["security.", "server.", "plugins.", "updates.source", "updates.channel"];
-export const isSensitiveConfig = (path: string) => SENSITIVE_CONFIG.some((p) => path.startsWith(p));
+/** Security, server, plugin, device-link and update-source settings also need the password or PIN
+ * (mirrors jarvis.config.SENSITIVE_SETTINGS). */
+export const SENSITIVE_SETTINGS = ["security", "server", "plugins", "devices", "updates.source", "updates.channel"];
+export const isSensitiveConfig = (path: string) =>
+  !path || SENSITIVE_SETTINGS.some((s) => path === s || path.startsWith(s + ".") || s.startsWith(path + "."));
 export const setConfig = (path: string, value: unknown, cred?: Reauth) => api.patch("/config", { path, value, ...cred });
 
 // ---------------------------------------------------------------- types (the parts the UI reads)

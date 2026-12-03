@@ -41,7 +41,8 @@ class VoiceEngines:
         w = cfg.wake
         if w.engine == "openwakeword":
             self.wake = self._try("wake", lambda: _local().OpenWakeWord(w.model, w.threshold, w.min_frames,
-                                                                        _custom(models / "oww", w.model)))
+                                                                        _custom(models / "oww", w.model),
+                                                                        models / "oww"))
         elif w.engine in ("device", "disabled"):
             self.status["wake"] = {"engine": w.engine, "ok": True,
                                    "detail": "wake word detected on the device" if w.engine == "device"
@@ -104,7 +105,7 @@ class VoiceEngines:
     def make_vad(self) -> VoiceActivityDetector:
         v = self._cfg().vad
         return make_vad(v.engine, VadSettings(v.silence_ms, v.min_speech_ms, v.start_timeout_seconds,
-                                              v.max_listen_seconds, v.energy_ratio))
+                                              v.max_listen_seconds, v.energy_ratio), self.rt.paths.models / "oww")
 
     # ------------------------------------------------------------------ use
     async def transcribe(self, pcm16k: bytes) -> Transcript:

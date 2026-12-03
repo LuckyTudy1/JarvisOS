@@ -7,6 +7,7 @@ Everything JARVIS writes lives under one data directory so that backups, updates
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -89,16 +90,29 @@ class Paths:
         return self
 
 
+def share_dirs() -> list[Path]:
+    """Where the shipped ``config/`` and ``plugins/`` live, in order of preference.
+
+    A source checkout or an unpacked release has them next to ``backend/``; a pip install puts
+    them in ``<prefix>/share/jarvis`` (see ``[tool.setuptools.data-files]``). ``JARVIS_SHARE_DIR``
+    overrides both.
+    """
+    out = [Path(env).expanduser()] if (env := os.environ.get("JARVIS_SHARE_DIR")) else []
+    return out + [REPO_ROOT, Path(sys.prefix) / "share" / "jarvis"]
+
+
 def bundled_config_dir() -> Path:
-    """Directory holding shipped defaults (config/models.yaml etc.)."""
-    candidates = [REPO_ROOT / "config", PACKAGE_ROOT / "data" / "config"]
-    for c in candidates:
-        if (c / "models.yaml").exists():
-            return c
-    return candidates[0]
+    """Directory holding shipped defaults (config/models.yaml, config/update-keys)."""
+    for base in share_dirs():
+        if (base / "config" / "models.yaml").exists():
+            return base / "config"
+    return REPO_ROOT / "config"
 
 
 def bundled_plugins_dir() -> Path:
+    for base in share_dirs():
+        if (base / "plugins").is_dir():
+            return base / "plugins"
     return REPO_ROOT / "plugins"
 
 

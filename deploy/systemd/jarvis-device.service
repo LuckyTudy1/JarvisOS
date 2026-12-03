@@ -1,0 +1,36 @@
+# Optional: turns the machine JARVIS runs on (or any Linux box with a microphone and speaker,
+# such as a Raspberry Pi with a USB speakerphone) into a JARVIS device. Approve it in the
+# Control Centre (Devices) the first time it connects.
+#
+# Installed by: deploy/install.sh --device
+[Unit]
+Description=JARVIS device agent (microphone and speaker)
+Wants=network-online.target
+After=network-online.target sound.target jarvisd.service
+
+[Service]
+Type=simple
+User=jarvis
+Group=jarvis
+SupplementaryGroups=audio
+Environment=JARVIS_DEVICE_DIR=/var/lib/jarvis-device
+EnvironmentFile=-/etc/jarvis/jarvis-device.env
+# JARVIS_DEVICE_ARGS can set --controller ws://host:8780, --input-device, --output-device ...
+ExecStart=/bin/sh -c 'exec /opt/jarvis/venv/bin/jarvis-device --token-file /var/lib/jarvis-device/token $JARVIS_DEVICE_ARGS'
+Restart=always
+RestartSec=5
+StateDirectory=jarvis-device
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DeviceAllow=char-alsa rw
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

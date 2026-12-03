@@ -17,8 +17,9 @@ project. Re-check each project before deployment: several of them release weekly
 | Stock kernel | 3.18.19 (Fire OS 6 is 32-bit ARM; Fire OS 5 is AArch64) | TECHO5 |
 
 How to verify *your* unit before deployment is described in
-[`docs/deployment/echo-dot-2.md`](../deployment/echo-dot-2.md) (label under the base,
-`adb shell getprop ro.product.device` → `biscuit`, fastboot product name).
+[`docs/deployment/echo-dot-2.md`](../deployment/echo-dot-2.md): the label under the base, the
+Alexa app's device page, and the fastboot product name `BISCUIT` that the upstream tools check
+before they change anything. (A stock Echo doesn't offer `adb`.)
 
 ## Candidate foundations
 

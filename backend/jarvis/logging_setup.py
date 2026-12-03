@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import logging.handlers
 import time
+import warnings
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -87,5 +88,10 @@ def configure_logging(log_dir: Path | None = None, level: str = "INFO") -> RingH
         root.addHandler(fh)
     for noisy in ("httpx", "httpx2", "httpcore", "anthropic", "uvicorn.access", "websockets"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    # Harmless start-up chatter from the speech libraries: onnxruntime probes for a GPU, and the
+    # model hub suggests a token that public models don't need.
+    logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+    warnings.filterwarnings("ignore", message=".*CUDAExecutionProvider.*")
+    warnings.filterwarnings("ignore", message=".*unauthenticated requests to the HF Hub.*")
     _configured = True
     return RING

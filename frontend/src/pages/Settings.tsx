@@ -691,6 +691,7 @@ function Security() {
   if (!cfg.data) return <>{cfg.error ? <ErrorNote error={cfg.error} /> : <Loading />}</>;
   const s = cfg.data.security;
   const srv = cfg.data.server;
+  const d = cfg.data.devices;
   const num = (path: string, label: string, value: number, min: number, max: number, hint?: string) => (
     <Field label={label} hint={hint}>
       <input
@@ -727,6 +728,26 @@ function Security() {
           <p className="muted small">
             Off by default. JARVIS can't tell who is speaking, so with this on, guests and children can hear private information. Sending email by voice
             always needs an approval in the Control Centre either way.
+          </p>
+        </div>
+      </Card>
+      <Card title="Device links" subtitle="Echo Dots and jarvis-device microphones. Changes need your password or PIN.">
+        <div className="stack">
+          <Toggle
+            checked={d.require_approval}
+            disabled={!admin}
+            onChange={(v) => save("devices.require_approval", v, "approving new devices")}
+            label="New devices wait for approval before JARVIS listens to them"
+          />
+          <Toggle
+            checked={d.require_token}
+            disabled={!admin}
+            onChange={(v) => save("devices.require_token", v, "requiring device tokens")}
+            label="Devices must present the link token issued to them"
+          />
+          <p className="muted small">
+            Issue a token on the Devices page and give it to the device before you turn this on, or the device will be refused. A device that has used its
+            token once is always refused without it.
           </p>
         </div>
       </Card>

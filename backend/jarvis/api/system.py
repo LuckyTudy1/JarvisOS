@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket
 from pydantic import BaseModel
 
-from ..config import ConfigError
+from ..config import ConfigError, is_sensitive_setting
 from ..runtime import JarvisRuntime
 from ..security.approvals import ApprovalError
 from ..security.auth import Principal
@@ -63,12 +63,8 @@ async def restart_service(name: str, request: Request, rt: JarvisRuntime = Depen
 class ConfigPatch(BaseModel):
     path: str
     value: Any
-    password: str | None = None  # needed for SENSITIVE_CONFIG paths
+    password: str | None = None  # needed for sensitive settings (jarvis.config.SENSITIVE_SETTINGS)
     pin: str | None = None
-
-
-# Changing these weakens or widens what JARVIS trusts, so they need a fresh password or PIN.
-SENSITIVE_CONFIG = ("security.", "server.", "plugins.", "updates.source", "updates.channel")
 
 
 @router.get("/config")
@@ -84,9 +80,10 @@ def config_schema(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depen
 @router.patch("/config")
 def patch_config(body: ConfigPatch, request: Request, rt: JarvisRuntime = Depends(get_runtime),
                  principal: Principal = Depends(require("config.write"))):
-    if body.path.startswith(("security.", "server.", "plugins.", "updates.")) and principal.role not in ("owner", "admin"):
-        raise HTTPException(403, "only owners and admins can change security, server, plugin or update settings")
-    if body.path.startswith(SENSITIVE_CONFIG):
+    sensitive = is_sensitive_setting(body.path)
+    if (sensitive or body.path.split(".")[0] == "updates") and principal.role not in ("owner", "admin"):
+        raise HTTPException(403, "only owners and admins can change security, server, plugin, device or update settings")
+    if sensitive:
         require_reauth(rt, principal, body.password, body.pin)
     try:
         rt.config_manager.update(body.path, body.value)

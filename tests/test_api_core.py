@@ -76,10 +76,37 @@ def test_sensitive_config_needs_reauth(owner_client, tmp_path):
     assert owner_client.patch("/api/v1/config", json={**body, "pin": "0000"}).status_code == 401
     assert owner_client.patch("/api/v1/config", json={**body, "pin": "4321"}).status_code == 200
     assert owner_client.get("/api/v1/config").json()["security"]["voice_personal_data"] is True
+    # turning off device approval would let any device on the network talk to JARVIS
+    assert owner_client.patch("/api/v1/config", json={"path": "devices.require_approval", "value": False}).status_code == 401
+    assert owner_client.get("/api/v1/config").json()["devices"]["require_approval"] is True
+    # nor can a whole section be replaced to get round it
+    whole = owner_client.get("/api/v1/config").json()["security"] | {"voice_personal_data": False}
+    assert owner_client.patch("/api/v1/config", json={"path": "security", "value": whole}).status_code == 401
+    assert owner_client.patch("/api/v1/config", json={"path": "updates", "value": {"source": "x"}}).status_code == 401
+    assert owner_client.get("/api/v1/config").json()["security"]["voice_personal_data"] is True
     # ordinary settings don't need it
     assert owner_client.patch("/api/v1/config", json={"path": "updates.auto_check", "value": False}).status_code == 200
     audit = owner_client.get("/api/v1/audit?action=reauth").json()
     assert audit and audit[0]["result"] == "denied"
+
+
+def test_terminal_refuses_security_settings(owner_client):
+    r = owner_client.post("/api/v1/terminal/exec", json={"command": "config set security.voice_personal_data true"})
+    assert r.status_code == 200 and r.json()["ok"] is False and "password or PIN" in r.json()["output"]
+    r = owner_client.post("/api/v1/terminal/exec", json={"command": "config set devices.require_approval false"})
+    assert r.json()["ok"] is False
+    assert owner_client.get("/api/v1/config").json()["devices"]["require_approval"] is True
+    ok = owner_client.post("/api/v1/terminal/exec", json={"command": "config set voice.wake.threshold 0.6"}).json()
+    assert ok["ok"] is True
+
+
+def test_sensitive_setting_paths():
+    from jarvis.config import is_sensitive_setting
+
+    for path in ("security", "security.voice_personal_data", "server.port", "devices", "updates", "updates.source", ""):
+        assert is_sensitive_setting(path), path
+    for path in ("updates.auto_check", "voice.wake.threshold", "general", "ai.default_model", "devicesx"):
+        assert not is_sensitive_setting(path), path
 
 
 def test_retired_settings_are_ignored(tmp_path):

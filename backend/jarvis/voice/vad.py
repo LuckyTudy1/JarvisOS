@@ -1,18 +1,22 @@
 """Voice activity detection used to decide when the user has finished speaking.
 
 ``EnergyVAD`` adapts to the room's noise floor and needs no model. ``SileroVAD`` uses the
-Silero VAD ONNX model bundled with openWakeWord when that package is installed and is more
-robust to background noise (music, television). Both process 16 kHz s16le audio and drive the
-same end-pointing state machine.
+Silero VAD ONNX model that comes with openWakeWord (bundled in 0.4, fetched by
+scripts/fetch_models.py for 0.5+) and copes better with background noise such as music or
+television. Both process 16 kHz s16le audio and drive the same end-pointing state machine.
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
 from .audio import to_array
+
+log = logging.getLogger("jarvis.voice")
 
 FRAME = 480  # 30 ms at 16 kHz
 
@@ -121,11 +125,14 @@ class EnergyVAD(VoiceActivityDetector):
 class SileroVAD(VoiceActivityDetector):
     name = "silero"
 
-    def __init__(self, settings: VadSettings):
+    def __init__(self, settings: VadSettings, model_dir: Path | None = None):
         super().__init__(settings)
-        from openwakeword.vad import VAD  # bundled silero_vad.onnx (MIT)
+        from openwakeword.vad import VAD  # silero_vad.onnx (MIT): bundled with 0.4, downloaded for 0.5+
 
-        self._vad = VAD()
+        from .providers.oww_compat import vad_model_path
+
+        downloaded = vad_model_path(model_dir)
+        self._vad = VAD(model_path=str(downloaded)) if downloaded else VAD()
 
     def reset(self) -> None:
         super().reset()
@@ -135,11 +142,17 @@ class SileroVAD(VoiceActivityDetector):
         return float(self._vad.predict(frame, frame_size=FRAME)) >= self.settings.speech_threshold
 
 
-def make_vad(engine: str, settings: VadSettings) -> VoiceActivityDetector:
+_silero_warned = False
+
+
+def make_vad(engine: str, settings: VadSettings, model_dir: Path | None = None) -> VoiceActivityDetector:
+    global _silero_warned
     if engine == "silero":
         try:
-            return SileroVAD(settings)
-        except Exception:  # noqa: BLE001 - fall back if onnxruntime/openwakeword is missing
-            pass
+            return SileroVAD(settings, model_dir)
+        except Exception as exc:  # noqa: BLE001 - fall back if onnxruntime/openwakeword/the model is missing
+            if not _silero_warned:
+                log.warning("Silero VAD unavailable (%s); using the energy detector", exc)
+                _silero_warned = True
     return EnergyVAD(settings)
 

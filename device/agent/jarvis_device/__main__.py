@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import socket
 import sys
 import uuid
@@ -12,7 +13,9 @@ from pathlib import Path
 
 from .agent import AgentConfig, DeviceAgent
 
-ID_FILE = Path.home() / ".config" / "jarvis-device" / "device_id"
+# A service sets JARVIS_DEVICE_DIR (systemd StateDirectory); interactive use keeps it in ~/.config.
+STATE_DIR = Path(os.environ.get("JARVIS_DEVICE_DIR") or Path.home() / ".config" / "jarvis-device")
+ID_FILE = STATE_DIR / "device_id"
 KEYS = {"": "action", "a": "action", "+": "volume_up", "=": "volume_up", "-": "volume_down", "m": "mute"}
 
 
@@ -88,7 +91,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - interactiv
     if not controller:
         print("Could not find JARVIS on the network. Pass --controller ws://<jarvis-host>:8780")
         return 2
-    token = args.token_file.read_text().strip() if args.token_file else None
+    # A missing token file is normal before the device has been approved and issued one.
+    token = args.token_file.read_text().strip() if args.token_file and args.token_file.exists() else None
     cfg = AgentConfig(controller=controller, device_id=args.device_id or stable_device_id(), name=args.name,
                       token=token, mic=not args.no_mic, speaker=not args.no_speaker)
     if args.null_audio:

@@ -32,17 +32,21 @@ class OpenWakeWord(WakeWordProvider):
     CHUNK = 1280  # 80 ms at 16 kHz, the model's native step
 
     def __init__(self, model: str = "hey_jarvis", threshold: float = 0.5, min_frames: int = 2,
-                 custom_model_path: Path | None = None):
+                 custom_model_path: Path | None = None, model_dir: Path | None = None):
         try:
-            import openwakeword
-            from openwakeword.model import Model
+            import openwakeword  # noqa: F401
         except ImportError as exc:
             raise ProviderUnavailable("openwakeword is not installed (pip install jarvis-os[voice-local])") from exc
-        path = str(custom_model_path) if custom_model_path else (openwakeword.models.get(model) or {}).get("model_path")
-        if not path or not Path(path).exists():
-            raise ProviderUnavailable(f"wake-word model '{model}' not found")
-        self._args = (model, threshold, min_frames, custom_model_path)
-        self._model = Model(wakeword_model_paths=[path])
+        from . import oww_compat
+
+        path = oww_compat.wake_model_path(model, model_dir, custom_model_path)
+        if path is None:
+            raise ProviderUnavailable(f"wake-word model '{model}' not found (run scripts/fetch_models.py)")
+        self._args = (model, threshold, min_frames, custom_model_path, model_dir)
+        try:
+            self._model = oww_compat.load_model(path, model_dir)
+        except (OSError, ValueError) as exc:  # e.g. 0.5+ without its downloaded feature models
+            raise ProviderUnavailable(f"openWakeWord couldn't load '{model}': {exc} (run scripts/fetch_models.py)") from exc
         self._key = next(iter(self._model.models))
         self.threshold = threshold
         self.min_frames = max(1, min_frames)
@@ -56,8 +60,8 @@ class OpenWakeWord(WakeWordProvider):
 
     def clone(self) -> "OpenWakeWord":
         """A detector with its own audio state, for another device's microphone stream."""
-        model, _, _, custom = self._args
-        return OpenWakeWord(model, self.threshold, self.min_frames, custom)
+        model, _, _, custom, model_dir = self._args
+        return OpenWakeWord(model, self.threshold, self.min_frames, custom, model_dir)
 
     def reset(self) -> None:
         self._model.reset()

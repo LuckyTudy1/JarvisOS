@@ -97,9 +97,10 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 | `companion/jarvis_companion/` | Computer companion app |
 | `plugin-sdk/jarvis_sdk/` | Plugin SDK |
 | `plugins/` | Bundled plugins (example: `unit_converter`) |
-| `device/` | JARVIS device agent for Linux satellites, Echo Dot deployment material |
-| `config/` | Default configuration and model registry |
-| `deployment/` | systemd units, Docker, install scripts |
-| `recovery/` | Recovery tool and procedures |
+| `backend/jarvis_launcher/` | `jarvis-launch`: starts the active release and rolls back one that keeps failing |
+| `device/agent/` | `jarvis-device`: the device agent for a PC or Raspberry Pi microphone and speaker |
+| `config/` | Model registry and update-signing key folder (installed to `share/jarvis`) |
+| `deploy/` | `install.sh`/`uninstall.sh`, systemd units, Docker image and Compose file |
+| `scripts/` | Speech-model download, frontend build, release packaging, benchmarks |
 | `tests/` | Automated tests |
 | `docs/` | Documentation, research, ADRs, reports |
