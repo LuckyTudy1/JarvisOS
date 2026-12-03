@@ -1,0 +1,88 @@
+# Talking to JARVIS, and training it to understand you
+
+## How a voice request works
+
+1. **Wake word.** openWakeWord listens for "Jarvis" on each device's microphone stream. The stock `hey_jarvis` model is used. In testing with synthetic speech it fired on "Jarvis" alone as well as on "Hey Jarvis" ([speech engine research](../research/speech-engines.md)), but how well it works in a real room hasn't been measured. A chime plays and the light ring shows *listening*.
+2. **Listening.** Voice activity detection decides when you've stopped speaking (at most 12 seconds).
+3. **Recognition.** faster-whisper turns the speech into text on the JARVIS computer. Audio is never written to disk, unless you turn on *Save voice training recordings*.
+4. **Understanding.** A built-in parser handles everyday commands with no internet and no Claude. Anything else is a question for Claude, if you've connected it ([integrations](integrations.md#claude)).
+5. **Reply.** Piper speaks in a British voice (`en_GB-alan-medium`). Long Claude answers are spoken sentence by sentence as they arrive.
+
+Say "Jarvis" again, or press the action button, while it's speaking to interrupt it.
+
+## Things to say
+
+These work without Claude or the internet unless marked.
+
+| Kind | Examples |
+|---|---|
+| Timers | "Jarvis, set a timer for ten minutes", "how long is left on the timer", "cancel the pasta timer" |
+| Alarms | "wake me up at half past six", "set an alarm for 7am on weekdays", "snooze", "stop" |
+| Reminders | "remind me to put the bins out at eight" |
+| Time and date | "what time is it", "what's the date" |
+| Weather (internet) | "what's the weather like tomorrow", "will it rain today" |
+| News (internet) | "what's the news", "technology headlines" |
+| Music | "play Radio 4" (internet), "play some jazz" (internet radio by default, or your own music files), "stop the music", "volume 5" |
+| Smart home (Home Assistant) | "turn off the kitchen lights" |
+| Your routines | whatever phrase you gave a routine, such as "good night" |
+| Conversations | "forget this conversation", "remember that the spare key is under the plant pot", "what have you saved" |
+| Claude (needs a key) | any other question; "use Sonnet for this: plan a week of dinners"; "think hard about…"; "what model are you using" |
+| Training | "start voice training", "stop voice training" |
+
+JARVIS never asks for a password, and won't remember passwords, PINs or card numbers.
+
+## Voice training
+
+Training does **not** retrain the speech model. Nothing that small can, and JARVIS doesn't pretend otherwise. It improves recognition in three honest ways:
+
+- **Corrections** rewrite things the recogniser keeps getting wrong ("jervis" becomes "Jarvis") before JARVIS works out what you meant.
+- **Vocabulary** gives the recogniser names and words to expect: people, rooms, radio stations.
+- **Measurement** records whether each recognition was right, so you can see accuracy (word error rate) change over time.
+
+### Training by voice
+
+1. Say "Jarvis, start voice training". The light ring shows the training colour.
+2. Say a sentence. The Voice page's **Test phrases** card has ones that cover numbers, times and common commands.
+3. JARVIS reads back what it heard: *"Did you say: …?"*
+4. Say **yes** (it replies "Okay, speech recognition updated") or **no** ("Sorry, what did you say?"). Then say it again. After three tries it suggests correcting it on the Voice page.
+5. Repeat for as long as you like. Say "Jarvis, stop voice training" to finish. You can come back to it at any time, and earlier examples are kept.
+
+When training is off, JARVIS doesn't confirm every request. It asks "Did you say…?" only when recognition confidence is low: below 0.35 by default, which you can change with `config set voice.clarify_below_confidence 0.5` in the [terminal](terminal.md).
+
+### Training in the Control Centre
+
+The **Voice** page shows accuracy, word error rate and how many examples have been confirmed or corrected. There you can:
+
+- add **corrections** ("heard" → "should be") and **vocabulary** words;
+- type the right words for an example JARVIS got wrong (owners and admins only, because examples hold what was said);
+- upload a short WAV file to see what it recognises. The file is discarded afterwards.
+
+To start again, delete *Voice training examples, corrections and vocabulary* in Settings → Privacy & data.
+
+## Voice settings
+
+On the **Voice** page:
+
+| Setting | What it does |
+|---|---|
+| Wake engine, sensitivity threshold, frames needed in a row | Higher thresholds and more frames mean fewer false wakes but a less eager response |
+| Noise reduction before recognition | Cleans the audio before Whisper hears it |
+| End of speech after … ms | How long a pause ends your request |
+| Answer length, personality | Concise / normal / detailed; professional, professional with dry wit, or friendly |
+| Speaking speed, pitch, speech volume | Piper's speed; pitch up to ±6 semitones (Piper only, by stretching and resampling, so the voice character changes a little at the extremes); loudness of speech relative to music and chimes |
+| Keep listening for a follow-up | Keep the microphone open for a few seconds after a reply |
+| Chimes | Sounds for wake, confirmation and errors |
+| Keep training recordings | Off by default; see Privacy below |
+
+Some settings are only in the configuration. Change them with the [terminal](terminal.md)'s `config set`, or in `/etc/jarvis/jarvisd.env` as `JARVIS__SECTION__KEY=value`:
+
+| Setting | Example |
+|---|---|
+| Speech recognition model | `config set voice.asr.model tiny.en`. `base.en` (default) is more accurate; `tiny.en` is faster and uses about 90 MB less memory ([benchmarks](../reports/benchmark-report.md)). Fetch a new model first; see [linux-host.md](../deployment/linux-host.md#settings). |
+| A custom wake-word model | `config set voice.wake.model /var/lib/jarvis/models/my_wake.onnx` (openWakeWord documents how to train one) |
+
+## Privacy
+
+- Audio is processed in memory and thrown away.
+- What was recognised, and JARVIS's spoken replies, are visible in the Control Centre only to owners and admins.
+- Voice is never treated as proof of who is speaking. Anyone near a microphone gets the limited voice permissions: no private data, settings or approvals. See the [security and privacy review](../reports/security-privacy-review.md).

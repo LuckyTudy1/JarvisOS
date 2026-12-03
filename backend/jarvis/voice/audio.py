@@ -54,6 +54,22 @@ def resample(pcm: bytes, src: int, dst: int) -> bytes:
     return to_bytes(np.interp(x, np.arange(len(a)), a))
 
 
+def pitch_shift(pcm: bytes, semitones: float) -> bytes:
+    """Raise or lower the pitch by playing the samples faster or slower.
+
+    That also changes the length by the same ratio, so a caller that wants the original speed
+    synthesises the speech ``2 ** (semitones / 12)`` times longer first (Piper does this with its
+    ``length_scale``). There is no anti-aliasing filter: speech has little energy near the top
+    of Piper's 22 kHz band, and the setting is limited to ±6 semitones.
+    """
+    if not semitones or not pcm:
+        return pcm
+    ratio = 2 ** (semitones / 12)
+    a = to_array(pcm).astype(np.float32)
+    n = max(1, int(round(len(a) / ratio)))
+    return to_bytes(np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a))
+
+
 def rms_dbfs(pcm: bytes) -> float:
     a = to_array(pcm).astype(np.float32)
     if a.size == 0:

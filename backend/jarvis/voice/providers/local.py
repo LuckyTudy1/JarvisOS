@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..audio import AudioClip, to_array
+from ..audio import AudioClip, pitch_shift, to_array
 from .base import ProviderUnavailable, SpeechToText, TextToSpeech, Transcript, WakeDetection, WakeWordProvider
 
 log = logging.getLogger("jarvis.voice.engines")
@@ -168,7 +168,8 @@ class Vosk(SpeechToText):
 class Piper(TextToSpeech):
     name = "piper"
 
-    def __init__(self, voice: str, models_dir: Path, speed: float = 1.0, volume: float = 1.0):
+    def __init__(self, voice: str, models_dir: Path, speed: float = 1.0, volume: float = 1.0,
+                 pitch_semitones: float = 0.0):
         try:
             from piper import PiperVoice, SynthesisConfig
         except ImportError as exc:
@@ -178,7 +179,10 @@ class Piper(TextToSpeech):
             raise ProviderUnavailable(f"Piper voice {voice} not found in {models_dir} (run scripts/fetch_models.py)")
         self.voice = voice
         self._voice = PiperVoice.load(str(path))
-        self._cfg = SynthesisConfig(length_scale=1.0 / max(0.5, min(2.0, speed)), volume=max(0.1, min(2.0, volume)))
+        # Pitch: synthesise longer by the pitch ratio, then play it back faster (see pitch_shift).
+        self.pitch = max(-6.0, min(6.0, pitch_semitones))
+        stretch = 2 ** (self.pitch / 12)
+        self._cfg = SynthesisConfig(length_scale=stretch / max(0.5, min(2.0, speed)), volume=max(0.1, min(2.0, volume)))
         self._lock = asyncio.Lock()
 
     def _run(self, text: str) -> AudioClip:
@@ -187,7 +191,7 @@ class Piper(TextToSpeech):
             self._voice.synthesize_wav(text, wf, syn_config=self._cfg)
         buf.seek(0)
         with wave.open(buf) as wf:
-            return AudioClip(wf.readframes(wf.getnframes()), wf.getframerate())
+            return AudioClip(pitch_shift(wf.readframes(wf.getnframes()), self.pitch), wf.getframerate())
 
     async def synthesize(self, text: str) -> AudioClip:
         async with self._lock:

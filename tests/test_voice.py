@@ -36,6 +36,27 @@ def silence(seconds: float, rate: int = 16000) -> bytes:
 
 
 # ---------------------------------------------------------------------------- audio, VAD, cues, LEDs
+def test_pitch_shift_changes_pitch_by_the_semitone_ratio():
+    import numpy as np
+
+    from jarvis.voice.audio import pitch_shift, to_array
+
+    rate = 22050
+
+    def peak_hz(pcm: bytes) -> float:
+        a = to_array(pcm).astype(np.float32)
+        spectrum = np.abs(np.fft.rfft(a * np.hanning(len(a))))
+        return float(np.fft.rfftfreq(len(a), 1 / rate)[int(np.argmax(spectrum))])
+
+    t = np.arange(rate) / rate
+    a440 = (np.sin(2 * np.pi * 440 * t) * 12000).astype(np.int16).tobytes()  # one second of A4
+    up = pitch_shift(a440, 12)
+    assert abs(len(up) / 2 - rate / 2) <= 1 and abs(peak_hz(up) - 880) < 5  # an octave up, half as long
+    down = pitch_shift(a440, -5)
+    assert abs(peak_hz(down) - 440 * 2 ** (-5 / 12)) < 5
+    assert pitch_shift(a440, 0) == a440
+
+
 def test_audio_helpers():
     pcm = tone(0.5, rate=22050)
     up = resample(pcm, 22050, 48000)

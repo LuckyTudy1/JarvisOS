@@ -109,7 +109,7 @@ class TtsConfig(_Section):
     voice: str = "en_GB-alan-medium"
     speed: float = Field(1.0, ge=0.5, le=2.0)
     volume: float = Field(1.0, ge=0.0, le=2.0)
-    pitch_semitones: float = Field(0.0, ge=-6, le=6)
+    pitch_semitones: float = Field(0.0, ge=-6, le=6)  # Piper only; Wyoming voices and tones ignore it
     wyoming_uri: str = "tcp://127.0.0.1:10200"
 
 

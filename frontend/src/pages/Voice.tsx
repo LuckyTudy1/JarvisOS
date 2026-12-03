@@ -41,7 +41,7 @@ interface VoiceConfig {
     wake: { engine: string; threshold: number; min_frames: number; phrase: string; model: string };
     vad: { silence_ms: number; max_listen_seconds: number; mic_gain_db: number };
     asr: { engine: string; model: string; noise_reduction: boolean };
-    tts: { engine: string; voice: string; speed: number; volume: number };
+    tts: { engine: string; voice: string; speed: number; volume: number; pitch_semitones: number };
     sounds: { enabled: boolean; volume: number };
     response_length: string;
     personality: string;
@@ -411,6 +411,12 @@ function VoiceSettings() {
         <div className="stack">
           <Field label={`Speaking speed ×${v.tts.speed}`}>
             <input type="range" min={0.7} max={1.4} step={0.05} defaultValue={v.tts.speed} disabled={!write} onMouseUp={(e) => set("voice.tts.speed", Number((e.target as HTMLInputElement).value))} />
+          </Field>
+          <Field label={`Pitch ${v.tts.pitch_semitones > 0 ? "+" : ""}${v.tts.pitch_semitones} semitones`} hint="Piper voice only.">
+            <input type="range" min={-6} max={6} step={1} defaultValue={v.tts.pitch_semitones} disabled={!write} onMouseUp={(e) => set("voice.tts.pitch_semitones", Number((e.target as HTMLInputElement).value))} />
+          </Field>
+          <Field label={`Speech volume ${Math.round(v.tts.volume * 100)}%`} hint="Relative to music and chimes. The device's own volume is set on the Devices page.">
+            <input type="range" min={0.2} max={1.5} step={0.05} defaultValue={v.tts.volume} disabled={!write} onMouseUp={(e) => set("voice.tts.volume", Number((e.target as HTMLInputElement).value))} />
           </Field>
           <Field label="Answer length">
             <select value={v.response_length} disabled={!write} onChange={(e) => set("voice.response_length", e.target.value)}>

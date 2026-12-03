@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - interactiv
     cfg = load_config(args.config)
     if args.show_pairing or sys.stdout.isatty():
         print(f"JARVIS companion '{cfg['name']}' — config: {args.config}")
-        print(f"Pair it in the Control Centre (Integrations → Computers) with:\n"
+        print(f"Pair it in the Control Centre (Integrations → Paired computers) with:\n"
               f"  name:   {cfg['name']}\n  url:    http://<this-computer's-ip>:{cfg['port']}\n"
               f"  secret: {cfg['secret']}")
         print("Allowed apps:", ", ".join(sorted(cfg.get("apps", {}))) or "none (edit the config file)")

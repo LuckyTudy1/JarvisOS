@@ -68,7 +68,8 @@ class VoiceEngines:
         t = cfg.tts
         tts: TextToSpeech | None = None
         if t.engine == "piper":
-            tts = self._try("tts", lambda: _local().Piper(t.voice, models / "piper", t.speed, t.volume))
+            tts = self._try("tts", lambda: _local().Piper(t.voice, models / "piper", t.speed, t.volume,
+                                                          t.pitch_semitones))
         elif t.engine == "wyoming":
             from .providers.remote import WyomingTTS
 
