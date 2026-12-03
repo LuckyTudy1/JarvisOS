@@ -305,17 +305,36 @@ def companion_server():
     srv.shutdown()
 
 
-async def test_companion_end_to_end(runtime, companion_server):
+async def test_companion_end_to_end(runtime, companion_server, monkeypatch):
     url, cfg, launched = companion_server
     runtime.config_manager.update("integrations.companions", [{"name": "desktop", "url": url}])
     runtime.secrets.set("companion.desktop", cfg["secret"])
     owner = _owner(runtime)
     r = await runtime.assistant.handle("open firefox on desktop", principal=owner)
     assert r.speech == "Opening firefox on desktop." and launched == [["firefox"]]
+    # a second computer: names must match ("the desktop pc" is "desktop"), and JARVIS never guesses
+    runtime.config_manager.update("integrations.companions", [{"name": "desktop", "url": url},
+                                                              {"name": "Study Laptop", "url": "http://127.0.0.1:9"}])
+    runtime.secrets.set("companion.Study Laptop", "another-secret-another")
+    r = await runtime.assistant.handle("open firefox on the desktop pc", principal=owner)
+    assert r.speech == "Opening firefox on desktop." and len(launched) == 2
+    r = await runtime.assistant.handle("open firefox on the kitchen pc", principal=owner)
+    assert r.speech == "I don't know a computer called kitchen pc. I know desktop and Study Laptop." and len(launched) == 2
+    runtime.config_manager.update("integrations.companions", [{"name": "desktop", "url": url}])
+    launched.pop()
     r = await runtime.assistant.handle("open the terminal on desktop", principal=owner)
     assert "isn't on the list of apps" in r.speech and len(launched) == 1  # never arbitrary commands
     r = await runtime.assistant.handle("how much ram is my computer using", principal=owner)
     assert "gigabytes of memory" in r.speech
+    # psutil is optional on the PC; without it JARVIS says so instead of "is the companion running?"
+    from jarvis_companion import server as srv_mod
+
+    def no_psutil():
+        raise ImportError("No module named 'psutil'")
+
+    monkeypatch.setattr(srv_mod, "stats", no_psutil)
+    r = await runtime.assistant.handle("how much ram is my computer using", principal=owner)
+    assert "needs the psutil package" in r.speech and "running" not in r.speech
     runtime.secrets.set("companion.desktop", "wrong-secret-wrong-secret")
     r = await runtime.assistant.handle("open firefox on desktop", principal=owner)
     assert "rejected my credentials" in r.speech and len(launched) == 1
@@ -399,3 +418,24 @@ def test_integrations_api_and_reauth_for_allow_list(owner_client, runtime, monke
     assert runtime.db.scalar("SELECT COUNT(*) FROM audit_log WHERE action='permissions.change'") == 1
     r = owner_client.get("/api/v1/oauth/callback?state=bogus&code=x")
     assert r.status_code == 200 and "expired" in r.text
+
+
+def test_email_contacts_can_be_managed_in_the_control_centre(owner_client, runtime):
+    """The voice reply for an unknown recipient sends people to the Control Centre, so it has to
+    be possible there; contact addresses are personal data, so members can't read them."""
+    c = owner_client
+    r = c.put("/api/v1/integrations/email/contacts", json={"contacts": {"  My  Mum ": "mum@example.com"}})
+    assert r.status_code == 200 and r.json()["contacts"] == {"my mum": "mum@example.com"}
+    assert runtime.integrations.get("email").resolve_recipient("My Mum") == "mum@example.com"
+    assert c.put("/api/v1/integrations/email/contacts", json={"contacts": {"bank": "not-an-address"}}).status_code == 400
+    assert c.put("/api/v1/integrations/email/contacts",
+                 json={"contacts": {f"p{i}": f"p{i}@example.com" for i in range(101)}}).status_code == 422
+    assert c.get("/api/v1/integrations/email/contacts").json()["contacts"] == {"my mum": "mum@example.com"}
+    assert c.get("/api/v1/audit?action=integration.email.contacts").json()[0]["details"] == {"count": 1}
+    c.post("/api/v1/users", json={"username": "sam", "password": "Sam-Password-77", "role": "member",
+                                  "confirm_pin": "4321"})
+    c.headers.pop("Authorization")
+    tok = c.post("/api/v1/auth/login", json={"username": "sam", "password": "Sam-Password-77"}).json()["token"]
+    c.headers["Authorization"] = "Bearer " + tok
+    assert c.get("/api/v1/integrations/email/contacts").status_code == 403
+    assert c.put("/api/v1/integrations/email/contacts", json={"contacts": {}}).status_code == 403

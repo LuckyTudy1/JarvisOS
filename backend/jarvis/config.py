@@ -385,7 +385,9 @@ class ConfigError(ValueError):
 
 # Changing these weakens or widens what JARVIS trusts, so they need a fresh password or PIN
 # (and only owners and admins may change them). Shared by the API and the terminal.
-SENSITIVE_SETTINGS = ("security", "server", "plugins", "devices", "updates.source", "updates.channel")
+SENSITIVE_SETTINGS = ("security", "server", "plugins", "devices", "updates.source", "updates.channel",
+                      # which smart-home devices voice and Claude may control (a permission change)
+                      "integrations.homeassistant.allowed_entities", "integrations.homeassistant.blocked_domains")
 
 
 def is_sensitive_setting(path: str) -> bool:

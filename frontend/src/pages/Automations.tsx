@@ -452,7 +452,7 @@ function TriggerFields({ value: t, onChange }: { value: Obj; onChange: (v: Obj) 
   if (t.type === "event")
     return (
       <div className="form-grid">
-        <Field label="Event" hint="e.g. alarm.stopped, timer.finished, device.connected, music.started">
+        <Field label="Event" hint="e.g. alarm.stopped, timer.finished, device.connected, music.playing">
           <input value={String(t.topic)} onChange={(e) => onChange({ ...t, topic: e.target.value })} />
         </Field>
         <Field label="Only when (JSON, optional)" hint='e.g. {"reason": "dismissed"}'>

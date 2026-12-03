@@ -65,8 +65,8 @@ def issue_token(device_id: str, rt: JarvisRuntime = Depends(get_runtime),
                 p: Principal = Depends(require("devices.manage"))):
     """Issue a per-device Echo Link token. It is shown once; only its hash is kept.
 
-    Install it in the EchoMuse daemon's credential file on the device (or pass it to
-    ``jarvis-device --token``). After the device has presented it once, it can no longer
+    Install it in the EchoMuse daemon's credential file on the device, or in the file
+    ``jarvis-device --token-file`` reads (``/var/lib/jarvis-device/token`` when installed). After the device has presented it once, it can no longer
     connect without it.
     """
     hub = getattr(rt, "echolink", None)

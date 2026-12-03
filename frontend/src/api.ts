@@ -59,7 +59,16 @@ export type Reauth = { password?: string; pin?: string };
 
 /** Security, server, plugin, device-link and update-source settings also need the password or PIN
  * (mirrors jarvis.config.SENSITIVE_SETTINGS). */
-export const SENSITIVE_SETTINGS = ["security", "server", "plugins", "devices", "updates.source", "updates.channel"];
+export const SENSITIVE_SETTINGS = [
+  "security",
+  "server",
+  "plugins",
+  "devices",
+  "updates.source",
+  "updates.channel",
+  "integrations.homeassistant.allowed_entities",
+  "integrations.homeassistant.blocked_domains",
+];
 export const isSensitiveConfig = (path: string) =>
   !path || SENSITIVE_SETTINGS.some((s) => path === s || path.startsWith(s + ".") || s.startsWith(path + "."));
 export const setConfig = (path: string, value: unknown, cred?: Reauth) => api.patch("/config", { path, value, ...cred });

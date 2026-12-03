@@ -7,7 +7,7 @@
 | Method | Requirement-by-requirement code review against the project brief (section 28 and the safety rules), automated tests, static analysis, dependency audits, a browser test of the Control Centre, and an HTTPS test with a real server process |
 | Not covered | Real Echo Dot hardware and its firmware, a real Claude API key, fuzzing, a penetration test, other people's review |
 
-Short version: the controls the brief asks for are implemented, and each one has an automated test. Thirteen problems turned up during the final hardening phase; all are fixed and tested (see [Problems found and fixed](#problems-found-and-fixed)). Some risks remain by design or need future work. They are listed plainly in [Residual risks](#residual-risks), and the most important are these:
+Short version: the controls the brief asks for are implemented, and each one has an automated test. Fifteen problems turned up during the final hardening phase; all are fixed and tested (see [Problems found and fixed](#problems-found-and-fixed)). Some risks remain by design or need future work. They are listed plainly in [Residual risks](#residual-risks), and the most important are these:
 
 - the Control Centre uses plain HTTP unless you add a certificate;
 - plugins run inside JARVIS, not in a sandbox;
@@ -62,7 +62,7 @@ Tests are in `tests/`; the browser test is `frontend/e2e/smoke.mjs`.
 
 | The brief's list | In JARVIS | Evidence |
 |---|---|---|
-| Sending emails or messages | Claude or voice can only draft. Sending waits on the Approvals page. | `test_email_reading_and_approval_gated_sending`, `test_tool_permissions_approval_and_untrusted_wrapping` |
+| Sending emails or messages | Claude or voice can only draft. Sending waits for approval under **Approvals** at the top of the Control Centre. | `test_email_reading_and_approval_gated_sending`, `test_tool_permissions_approval_and_untrusted_wrapping` |
 | Accessing sensitive private information | Calendar and email are limited to owners, admins and members the owner names. The whole-household export needs the password or PIN. Voice users don't hear calendar or email unless the owner turns that on. | `test_linked_calendar_and_email_are_only_for_people_the_owner_allows`, `test_calendar_voice_and_privacy`, smoke test |
 | Installing plugins | Needs an approval. With `plugins.trusted_sources` set, only those folders are accepted. | `test_untrusted_folder_needs_install_approval`, `test_trusted_sources_restrict_installs` |
 | Changing permissions | Adding, removing or changing a user, and every security setting, needs the password or PIN. The terminal refuses security settings. | `test_user_changes_need_reauth`, `test_sensitive_config_needs_reauth`, `test_sensitive_setting_paths`, `test_terminal_refuses_security_settings` |
@@ -102,6 +102,8 @@ Found during the Phase 9–10 hardening, in this order. Each fix has a test.
 | 11 | Text inside the untrusted-content wrapper could contain its own closing tag | Neutralised | `test_untrusted_content_cannot_close_its_wrapper` |
 | 12 | The companion's config file (holding the pairing secret) was briefly readable by other users after creation | Created as 0600 from the start | `test_companion_config_with_pairing_secret_is_private_from_the_start` |
 | 13 | The Voice page's training examples showed the recognised text to every signed-in role, children included | Owners and admins only. Others see how many examples there are, and can't correct them. | `test_training_api` |
+| 14 | The smart-home allow-list needed the PIN on the Integrations page, but `config set` in the terminal (or a direct settings change) could widen it, or empty the blocked domains, without one | Both are security settings now: changed only through *Choose devices*, with the password or PIN | `test_terminal_refuses_security_settings`, `test_sensitive_setting_paths` |
+| 15 | A routine's *agenda* action read the calendar aloud without the voice permission check, so a member (who can write routines but may not read the calendar) could have it read to anyone near a speaker | The action follows the same rule as asking by voice: only when the owner allows calendar summaries by voice | `test_agenda_action_follows_the_voice_calendar_rule` |
 
 JARVIS also now refuses to store passwords, PINs or card numbers as memories, because memories are shared with the household and sent to Claude (`test_passwords_pins_and_cards_are_not_remembered`).
 
@@ -177,6 +179,7 @@ These are known and accepted for 0.1.0, or need future work. They are listed in 
 11. **Companion traffic is signed, not encrypted.** HMAC signatures with replay protection stop forged commands, but someone on the network can see which app was opened.
 12. **Rate limits are in memory.** They reset when jarvisd restarts.
 13. **This review is not independent.** It wasn't backed by a penetration test, fuzzing or someone else's review, and it doesn't cover real hardware or a real Claude key.
+14. **Mail sign-in grants more than JARVIS uses.** Reading mail over IMAP with Google needs Google's full-mailbox permission (`https://mail.google.com/`), and Microsoft's IMAP and SMTP permissions are also mailbox-wide. JARVIS's code only reads senders and subjects and sends drafts after approval, but the stored token would allow more to anyone who got it. Google and Microsoft calendars are read-only. If that matters to you, use an app password for a separate mailbox, or don't link email.
 
 ## Re-running this review
 

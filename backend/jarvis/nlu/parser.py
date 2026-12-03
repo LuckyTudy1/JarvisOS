@@ -297,8 +297,12 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
                           ("my music", "local"), ("local music", "local")):
             if word in q:
                 source = src
-                q = q.replace("on spotify", "").replace("from spotify", "").replace("from my library", "").strip()
                 break
+        # The source is a slot of its own; leave only what to search for ("some jazz on the radio" -> "jazz").
+        for phrase in ("on spotify", "from spotify", "on the radio", "from my library", "from my music",
+                       "from my local music", "my music", "local music"):
+            q = q.replace(phrase, " ")
+        q = " ".join(q.split())
         kind = None
         km = re.match(r"^(?:my |the )?(playlist|album|artist|song|track|station|podcast)s? (?:called |named )?(?P<rest>.+)$", q)
         if km:
@@ -306,8 +310,9 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
         km2 = re.match(r"^(?:my )?(?P<rest>.+?) (playlist|album|station|podcast)$", q)
         if not km and km2:
             kind, q = km2.group(2), km2.group("rest")
-        if q in ("some music", "music", "something", "some tunes", "anything", ""):
+        if q in ("some music", "music", "something", "some tunes", "tunes", "anything", ""):
             q = ""
+        q = re.sub(r"^some ", "", q)
         return _i("music.play", query=q or None, source=source, kind=kind)
 
     r(r"^play (?P<q>.+)$", music_play)
@@ -385,7 +390,7 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
       lambda m, t, n: _i("routine.run", name=m.group("name"), trigger=t))
 
     # ---- computer companion
-    r(r"^(?:open|launch|start|load) (?:up )?(?P<app>.+?)(?: on (?:my |the )?(?P<pc>computer|pc|laptop|desktop|[a-z]+))?$",
+    r(r"^(?:open|launch|start|load) (?:up )?(?P<app>.+?)(?: on (?:my |the )?(?P<pc>computer|pc|laptop|desktop|[a-z0-9]+(?: [a-z0-9]+){0,2}))?$",
       lambda m, t, n: None if re.search(r"\b(timer|alarm|routine|conversation|training)\b", t) else
       _i("computer.open", app=m.group("app"), computer=m.group("pc")))
     r(r"\bhow much (?P<what>ram|memory|cpu|storage|disk space|disk|gpu)\b.*\b(?:using|used|left|free|available)\b|"

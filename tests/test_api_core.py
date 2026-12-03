@@ -98,8 +98,19 @@ def test_terminal_refuses_security_settings(owner_client):
     r = owner_client.post("/api/v1/terminal/exec", json={"command": "config set devices.require_approval false"})
     assert r.json()["ok"] is False
     assert owner_client.get("/api/v1/config").json()["devices"]["require_approval"] is True
+    # the smart-home allow-list is a permission: only "Choose devices" (with the PIN) changes it
+    for cmd in ('config set integrations.homeassistant.allowed_entities "[switch.*]"',
+                'config set integrations.homeassistant.blocked_domains "[]"'):
+        assert owner_client.post("/api/v1/terminal/exec", json={"command": cmd}).json()["ok"] is False, cmd
+    assert owner_client.patch("/api/v1/config", json={"path": "integrations.homeassistant.allowed_entities",
+                                                      "value": ["switch.*"]}).status_code == 401
+    ha = owner_client.get("/api/v1/config").json()["integrations"]["homeassistant"]
+    assert ha["allowed_entities"] == [] and "lock" in ha["blocked_domains"]
     ok = owner_client.post("/api/v1/terminal/exec", json={"command": "config set voice.wake.threshold 0.6"}).json()
     assert ok["ok"] is True
+    colour = owner_client.post("/api/v1/terminal/exec", json={"command": 'config set leds.colours.listening "#00ff88"'})
+    assert colour.json()["ok"] is True
+    assert owner_client.get("/api/v1/config").json()["leds"]["colours"]["listening"] == "#00ff88"
 
 
 def test_events_websocket_refuses_other_sites(owner_client):
@@ -116,9 +127,12 @@ def test_events_websocket_refuses_other_sites(owner_client):
 def test_sensitive_setting_paths():
     from jarvis.config import is_sensitive_setting
 
-    for path in ("security", "security.voice_personal_data", "server.port", "devices", "updates", "updates.source", ""):
+    for path in ("security", "security.voice_personal_data", "server.port", "devices", "updates", "updates.source", "",
+                 "integrations", "integrations.homeassistant", "integrations.homeassistant.allowed_entities",
+                 "integrations.homeassistant.blocked_domains"):
         assert is_sensitive_setting(path), path
-    for path in ("updates.auto_check", "voice.wake.threshold", "general", "ai.default_model", "devicesx"):
+    for path in ("updates.auto_check", "voice.wake.threshold", "general", "ai.default_model", "devicesx",
+                 "integrations.search_enabled", "integrations.homeassistant.aliases", "integrations.email.contacts"):
         assert not is_sensitive_setting(path), path
 
 

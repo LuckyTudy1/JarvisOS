@@ -270,6 +270,19 @@ try {
     checkProblems("devices");
   });
 
+  await step("email contacts can be added and removed", async () => {
+    await page.goto(`${base}/#/integrations`);
+    await page.getByLabel("Contact name").fill("Mum");
+    await page.getByLabel("Contact email address").fill("mum@example.com");
+    await page.getByRole("button", { name: "Add contact" }).click();
+    await page.getByText("mum@example.com").waitFor({ timeout: 5000 });
+    let saved = await page.evaluate(async () => (await fetch("/api/v1/integrations/email/contacts")).json());
+    if (saved.contacts.mum !== "mum@example.com") throw new Error(`contact not saved: ${JSON.stringify(saved)}`);
+    await page.locator(".list .row", { hasText: "mum@example.com" }).getByRole("button", { name: "Remove" }).click();
+    await page.getByText("No contacts yet.").waitFor({ timeout: 5000 });
+    checkProblems("email contacts");
+  });
+
   await step("signing out returns to the login page", async () => {
     await page.getByRole("button", { name: /sign out/i }).click();
     await page.getByRole("heading", { name: /sign in/i }).waitFor({ timeout: 5000 });

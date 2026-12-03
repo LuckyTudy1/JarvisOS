@@ -298,7 +298,67 @@ function Email({ info, manage, reload }: { info?: Integration; manage: boolean; 
       ) : (
         <p className="muted">{info?.configured ? `Connected as ${String(info.account)}` : "Not set up."}</p>
       )}
+      {manage && <EmailContacts />}
     </Card>
+  );
+}
+
+function EmailContacts() {
+  const contacts = useApi<{ contacts: Record<string, string> }>("/integrations/email/contacts");
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const { run, busy } = useAction();
+  const list = Object.entries(contacts.data?.contacts ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const save = async (next: Record<string, string>, done: string) => {
+    if (await run(() => api.put("/integrations/email/contacts", { contacts: next }), done)) await contacts.reload();
+  };
+  const add = async (e: FormEvent) => {
+    e.preventDefault();
+    await save({ ...(contacts.data?.contacts ?? {}), [name.trim().toLowerCase()]: address.trim() }, "Contact saved");
+    setName("");
+    setAddress("");
+  };
+  return (
+    <div className="stack mt">
+      <h3 className="small">Contacts</h3>
+      <p className="muted small">
+        Names you can use by voice: “Jarvis, send an email to mum saying I'll be late”. The email is only drafted; it waits for approval before
+        it is sent.
+      </p>
+      {contacts.error ? (
+        <ErrorNote error={contacts.error} />
+      ) : list.length === 0 ? (
+        <p className="muted small">No contacts yet.</p>
+      ) : (
+        <div className="list">
+          {list.map(([n, a]) => (
+            <div key={n} className="row gap">
+              <b>{n}</b>
+              <span className="mono small grow">{a}</span>
+              <Button
+                small
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  const next = { ...(contacts.data?.contacts ?? {}) };
+                  delete next[n];
+                  void save(next, "Contact removed");
+                }}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      <form className="row gap wrap" onSubmit={add}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (mum)" aria-label="Contact name" maxLength={40} />
+        <input type="email" className="grow" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="mum@example.com" aria-label="Contact email address" />
+        <Button type="submit" disabled={busy || !name.trim() || !address.trim()}>
+          Add contact
+        </Button>
+      </form>
+    </div>
   );
 }
 

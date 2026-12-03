@@ -162,3 +162,29 @@ async def test_home_state_condition(runtime, monkeypatch):
     runtime.integrations.get("homeassistant")._states = None  # drop the 10-second state cache
     res = await eng.run_routine(r["id"], RunContext("manual"))
     assert res["status"] == "ok" and res["spoken"] == ["The front door is open."]
+
+
+async def test_agenda_action_follows_the_voice_calendar_rule(runtime, monkeypatch):
+    """Anyone near a speaker hears a routine, and members can write routines, so a routine
+    may read the calendar aloud only when the owner allows calendar summaries by voice."""
+    runtime.secrets.set("calendar.ics.home", "https://calendar.example/secret.ics")
+    cal = runtime.integrations.get("calendar")
+
+    asked = []
+
+    async def agenda(day):
+        asked.append(day)
+        return {"speech": "At 10 am, Dentist.", "errors": []}
+
+    monkeypatch.setattr(cal, "agenda", agenda)
+    eng = runtime.automations
+    r = eng.save({"name": "Morning", "actions": [{"type": "agenda"}]})
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert res["spoken"] == [] and any("aren't allowed by voice" in line for line in res["log"])
+    runtime.config_manager.update("security.voice_personal_data", True)
+    res = await eng.run_routine(r["id"], RunContext("manual"))
+    assert res["spoken"] == ["At 10 am, Dentist."]
+    # the builder offers "Tomorrow" too
+    r = eng.save({"name": "Evening", "actions": [{"type": "agenda", "day": "tomorrow"}]})
+    await eng.run_routine(r["id"], RunContext("manual"))
+    assert asked[1] - asked[0] == timedelta(days=1)

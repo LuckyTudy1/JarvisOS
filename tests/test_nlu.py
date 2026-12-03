@@ -97,6 +97,11 @@ def test_normalise():
     ("Jarvis, do I need an umbrella?", "weather.query", {"aspect": "rain"}),
     ("Jarvis, what's the latest tech news?", "news.headlines", {"category": "technology"}),
     ("Jarvis, play Radio 4", "music.play", {"query": "radio 4", "source": "radio"}),
+    # the source is its own slot, so it isn't searched for as part of the name
+    ("Jarvis, play some jazz on the radio", "music.play", {"query": "jazz", "source": "radio"}),
+    ("Jarvis, play some jazz from my music", "music.play", {"query": "jazz", "source": "local"}),
+    ("Jarvis, play my music", "music.play", {"query": None, "source": "local"}),
+    ("Jarvis, open Firefox on the study PC", "computer.open", {"app": "firefox", "computer": "study pc"}),
     ("Jarvis, stop", "control.stop", {}),
     ("Jarvis, be quiet", "control.stop", {}),
     ("Jarvis, repeat that", "control.repeat", {}),

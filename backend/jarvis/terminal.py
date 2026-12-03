@@ -307,7 +307,9 @@ def _register_core(t: Terminal) -> None:
             raise TerminalError(f"'{args[0]}' is a security setting. Change it in the Control Centre (Settings), "
                                 "which asks for your password or PIN.")
 
-        value = yaml.safe_load(" ".join(args[1:]))
+        raw = " ".join(args[1:])
+        # YAML would read "#00ff88" as a comment (an empty value); a value starting with # is text.
+        value = raw if raw.lstrip().startswith("#") else yaml.safe_load(raw)
         try:
             rt.config_manager.update(args[0], value)
         except ConfigError as exc:

@@ -8,6 +8,7 @@ companion implements: stats, open an app from the companion's own allow-list, lo
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from jarvis_companion.protocol import sign
@@ -42,14 +43,17 @@ class CompanionService:
         entries = self.entries()
         if not entries:
             raise CompanionError("No computer is paired with me yet.")
-        if name and name not in ("computer", "pc", "laptop", "desktop"):
+        generic = ("computer", "pc", "laptop", "desktop")
+        if name and name.lower() not in generic:
+            wanted = name.lower().strip()
+            short = re.sub(r"\s+(?:computer|pc|laptop|desktop)$", "", wanted)  # "the study pc" -> "study"
             for c in entries:
-                if c.name.lower() == name.lower():
+                if c.name.lower() in (wanted, short):
                     return c
-        if name:
-            for c in entries:
-                if c.name.lower() == name.lower():
-                    return c
+            if len(entries) > 1:  # never guess which computer: it might be someone else's
+                names = [c.name for c in entries]
+                known = ", ".join(names[:-1]) + " and " + names[-1]
+                raise CompanionError(f"I don't know a computer called {name}. I know {known}.")
         return entries[0]
 
     async def request(self, entry, method: str, path: str, payload: dict | None = None) -> dict[str, Any]:

@@ -29,7 +29,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, UTC
+from datetime import datetime, timedelta, UTC
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -414,8 +414,15 @@ class AutomationEngine(Service):
             rc.spoken.append(res["speech"])
         elif kind == "agenda":
             cal = rt.integrations.get("calendar")
-            if cal is not None and cal.configured():
-                res = await cal.agenda(datetime.now(ZoneInfo(rt.config.general.timezone)).date())
+            if not self._principal(d).can("calendar.read"):
+                # Routines speak to whoever is near the speaker, like any voice request.
+                rc.log.append("agenda: calendar summaries aren't allowed by voice "
+                              "(Settings → Security → let anyone near a speaker hear them)")
+            elif cal is not None and cal.configured():
+                day = datetime.now(ZoneInfo(rt.config.general.timezone)).date()
+                if a.get("day") == "tomorrow":
+                    day += timedelta(days=1)
+                res = await cal.agenda(day)
                 rc.spoken.append(res["speech"])
             else:
                 rc.log.append("agenda: no calendar linked")

@@ -129,7 +129,11 @@ class CompanionHandler(BaseHTTPRequestHandler):
                                      "os": platform.system(), "apps": sorted(self.cfg.get("apps", {})),
                                      "can_lock": bool(self.cfg.get("allow_lock") and lock_command())})
         if self.path == "/v1/stats":
-            return self._reply(200, stats())
+            try:
+                return self._reply(200, stats())
+            except ImportError:  # psutil is the companion's only optional dependency
+                return self._reply(501, {"error": f"The companion on {self.cfg.get('name') or 'that computer'} needs "
+                                                  "the psutil package to report its stats."})
         return self._reply(404, {"error": "not found"})
 
     def do_POST(self):  # noqa: N802

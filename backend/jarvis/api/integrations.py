@@ -146,6 +146,35 @@ def setup_email(body: EmailSetup, rt: JarvisRuntime = Depends(get_runtime),
     return _get(rt, "email").status()
 
 
+class EmailContacts(BaseModel):
+    contacts: dict[str, str] = Field(max_length=100)
+
+
+@router.get("/integrations/email/contacts")
+def email_contacts(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("integrations.manage"))):
+    """The names JARVIS can email by voice ("email mum saying…"). Addresses are personal data,
+    so only the people who manage integrations see them."""
+    return {"contacts": dict(rt.config.integrations.email.contacts)}
+
+
+@router.put("/integrations/email/contacts")
+def set_email_contacts(body: EmailContacts, rt: JarvisRuntime = Depends(get_runtime),
+                       p: Principal = Depends(require("integrations.manage"))):
+    from ..integrations.email import ADDRESS_RE
+
+    contacts: dict[str, str] = {}
+    for name, address in body.contacts.items():
+        name, address = " ".join(name.split()).lower(), address.strip()
+        if not 1 <= len(name) <= 40:
+            raise HTTPException(400, "a contact's name must be 1 to 40 characters")
+        if len(address) > 200 or not ADDRESS_RE.match(address):
+            raise HTTPException(400, f"'{address}' is not an email address")
+        contacts[name] = address
+    rt.config_manager.update("integrations.email.contacts", contacts)
+    rt.audit.record(p.username, "integration.email.contacts", None, "ok", {"count": len(contacts)})
+    return {"contacts": contacts}
+
+
 # ---------------------------------------------------------------------------- paired computers
 class CompanionPair(BaseModel):
     name: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9 _-]+$")
