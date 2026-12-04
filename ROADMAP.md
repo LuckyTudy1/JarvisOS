@@ -1,0 +1,96 @@
+# Roadmap
+
+What's done, what's next, and what's known to be weak. The evidence for "done" is in the [final implementation report](docs/reports/final-implementation-report.md). Changes by release are in [CHANGELOG.md](CHANGELOG.md).
+
+## Completed (0.1.0)
+
+Everything here is implemented and covered by automated tests. "Live" means it was also run against the real service or as real processes; nothing has been run on an Echo Dot.
+
+- **Core:** configuration with a schema, SQLite storage with migrations, users and five roles, encrypted credentials, approvals with a password or PIN, an audit log, rate limits, a local-network guard, a service supervisor, background tasks with honest progress, an event bus, a REST and WebSocket API, the `jarvis` command.
+- **Voice:** openWakeWord, faster-whisper and Piper on the host; Wyoming servers; voice activity detection; chimes; the light-ring states; interruption, mute and follow-up; first-run voice training with corrections, vocabulary and accuracy; quiet mode. Live with synthetic speech.
+- **Claude:** one provider (Anthropic's SDK), a model registry in YAML with discovery of new models, routing levels 1–4 with Haiku by default, tools that check permissions and need approval for sensitive actions, a monthly spending cap, temporary conversations, explicit memories. Tested against a simulated API.
+- **Everyday features:** timers, alarms and reminders that survive restarts; weather (live); news (live); Wikipedia and DuckDuckGo look-ups (live); internet radio (live), local music and podcasts; unit conversion (bundled plugin).
+- **Integrations:** Home Assistant with an allow-list and blocked safety domains; ICS, Google and Microsoft calendars; IMAP and SMTP email with approval before sending; Spotify; the computer companion; OAuth with PKCE.
+- **Routines and rooms:** time, event and phrase triggers, conditions, a routine builder, the brief's morning and bedtime routines; device pairing and approval, rooms, wake-word arbitration, per-device sensitivity, alerts on the right device.
+- **Control Centre:** eleven pages, a restricted terminal, PIN prompts, privacy controls (inspect, export, delete). Live in Chromium.
+- **Extensibility and updates:** plugins with a manifest, permissions and an SDK; signed update packages with a trial period, automatic rollback and backups; the recovery command; an extension interface for future Claude services. Updates live with real processes.
+- **Deployment:** an installer for Debian-family Linux (host, device-only, no-voice), systemd units, a Docker image. Tested in containers.
+- **Documents:** architecture, decisions, research, user guides, deployment guides, benchmarks, a security and privacy review, a hardware acceptance checklist.
+
+## Under development
+
+Nothing is being changed right now. The next work is checking 0.1.0 on real hardware:
+
+1. Part A of the [hardware acceptance checklist](docs/testing/hardware-acceptance-checklist.md): a Linux computer with a USB microphone and a speaker.
+2. The installer and benchmarks on a Raspberry Pi 4 or 5 (64-bit).
+3. Claude with a real API key: answers, streaming, tool use, model discovery and cost.
+4. Part B of the checklist on an Echo Dot, if its owner chooses to carry out the [Echo stage](docs/deployment/echo-dot-2.md).
+
+When 1 passes (and 4, for Echo use), 0.1.0 or its successor becomes the first stable release.
+
+## Planned
+
+Roughly in order of value.
+
+- **Plugin isolation.** Run each plugin in its own process with only the permissions its manifest declares.
+- **Passphrase-protected backups**, so a copied backup doesn't give away the stored credentials.
+- **Key storage outside the data folder:** the OS keyring or a TPM where available.
+- **Two-factor sign-in** for the Control Centre.
+- **On-device wake word on the Echo Dot.** EchoMuse can score the wake word itself, so the Dot would send audio only after "Jarvis".
+- **Speaker recognition, as a convenience only.** Personal answers for whoever is talking, never a replacement for the PIN.
+- **Pronunciation dictionary** for names JARVIS says wrongly (Piper phonemes), and a guided background-noise test in voice training.
+- **Creating and editing routines by voice**, not just listing, running and switching them on and off.
+- **Continuous integration** that runs the tests, lint, type checks and the browser test on every push, including on ARM.
+- **More music and smart-home sources** as plugins: another streaming service, MQTT, Zigbee2MQTT.
+- **Claude services** (research, coding, projects, existing chats) through `jarvis.ai.services`, if and when Anthropic offers a supported way for an app like JARVIS to use them.
+
+## Known limitations
+
+These come from the [security and privacy review](docs/reports/security-privacy-review.md#residual-risks) and the [final report](docs/reports/final-implementation-report.md#partly-done).
+
+- **Not tested on real hardware:** no Echo Dot, no microphone, no ARM computer, no booted systemd.
+- **Claude needs a paid API key.** No legitimate free route exists for a third-party app.
+- **The Control Centre uses plain HTTP** unless you add a certificate. HTTPS with an Echo Dot is untested.
+- **Plugins aren't sandboxed.** Install only plugins you trust; installing one needs an approval.
+- **Voice is not authentication.** Anyone near a microphone can use the voice-level features, including asking Claude questions up to the spending cap.
+- **Memories can be repeated to anyone who asks**, because they go to Claude as context. Passwords, PINs and card numbers are refused.
+- **Prompt injection is reduced, not solved.** Injected text can change what Claude says, but not what JARVIS does, because permissions and approvals are enforced in code.
+- **A backup contains the key to the stored credentials**, and the key sits beside the encrypted store.
+- **No two-factor sign-in.**
+- **The Echo Dot platform** runs a 2016 vendor kernel, supports WPA2 only, and has no Bluetooth audio on this foundation. Its link to JARVIS is unencrypted unless HTTPS is on.
+- **Wyoming speech servers have no authentication.** Use them only on a network you trust.
+- **Companion traffic is signed but not encrypted.**
+- **Mail sign-in grants more than JARVIS uses** (Google and Microsoft mailbox-wide permissions).
+- **The speech model is never retrained.** Training improves recognition with corrections and vocabulary only.
+- **Two bundled models are non-commercial** (the wake word and the default voice).
+
+## Technical debt
+
+- **Rate limits live in memory** and reset when jarvisd restarts.
+- **Untested code:** the Vosk recogniser and podcast feeds have no tests.
+- **Memories are stored in lower case**, so they read back that way.
+- **The intent parser is hand-written rules** (`nlu/parser.py`). It is fast and predictable, but every new phrasing is a new rule. A small grammar or phrase table would scale better.
+- **The Control Centre's built files are committed** (`backend/jarvis/static`), so a Python-only install needs no Node. They must be rebuilt with `scripts/build_frontend.sh` whenever the frontend changes.
+- **The live-event history is in memory** (the last 500 events) and is lost on restart. That's deliberate for privacy, but it limits troubleshooting.
+- **No continuous integration.** The tests are run by hand.
+
+## Potential improvements
+
+- Faster replies: stream recognition while you're still speaking, and start speaking Claude's answer sooner.
+- Lower memory: load the speech engines only when a device is connected; `tiny.en` by default on small computers.
+- Echo cancellation on `jarvis-device`, so it can hear "Jarvis" over its own music.
+- A Control Centre view of energy and network use per device.
+- Per-person Claude spending limits.
+- Translations of the Control Centre, for households where not everyone reads English.
+
+## Hardware compatibility plans
+
+| Hardware | Today | Plan |
+|---|---|---|
+| Echo Dot (2nd Gen, RS03QR) | Link implemented and tested against a simulated EchoMuse device; never run on a unit | Checklist part B with an owner who chooses the Echo stage; then on-device wake word |
+| Raspberry Pi 4 / 5 (64-bit) | Expected to work (Debian-family, aarch64 wheels exist for the speech engines); not run | Install, benchmark, and record in the benchmark report |
+| 32-bit Raspberry Pi OS | Only with `--no-voice` (no 32-bit speech-engine builds) | No plan; use the 64-bit image |
+| x86_64 mini PCs and laptops | Tested in Debian 12 and Docker containers | Run on a real machine with systemd |
+| USB microphones and speakers | Supported by `jarvis-device` through PortAudio; not tried | Checklist part A |
+| Other Echo models | Not supported | Only if EchoMuse supports them and someone can test |
+| Other smart speakers | Not supported | Possible through the native device protocol, which any small Linux device can speak |

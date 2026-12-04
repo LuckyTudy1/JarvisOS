@@ -1,81 +1,110 @@
-# JARVIS OS — development progress
+# JARVIS OS: development progress
 
-This file lets any future development session resume without reconstructing context.
-Update it at the end of every working session.
+This file lets any future development session carry on without reconstructing context. Update it at the end of every working session. The full evidence is in the [final implementation report](docs/reports/final-implementation-report.md).
 
 ## Current phase
-Phases 0–4 **complete** (software; simulated hardware). Next: Phase 5–8 (Control Centre
-dashboard, integrations, automations, Echo Link device protocol, plugins, updates).
 
-## Key decisions (see `docs/adr/`)
-1. Device foundation: emOS + EchoMuse device firmware on the Echo Dot; JARVIS implements the
-   EchoMuse device↔controller wire contract (ADR-0001). Written against EchoMuse commit
-   `044c34f` (3 Dec 2026).
-2. Heavy processing on an existing computer, the "JARVIS host" (ADR-0002).
-3. Python 3.11+ / FastAPI / SQLite backend (ADR-0003).
-4. Claude is the only language model; provider disabled until an owner-supplied API
-   credential exists; subscription OAuth is not permitted for third-party apps (ADR-0004).
-5. Deterministic local intent parser before any model call (ADR-0005).
-6. React + TypeScript + Vite dashboard served by jarvisd (ADR-0006).
-7. Signed update packages with A/B release directories and rollback (ADR-0007).
+**Phases 0–10 are done in software, as far as is possible without hardware. Version 0.1.0, 4 December 2026.**
+
+Phase 9 (hardware deployment) and phase 10 (the first stable release) are only partly done, because they need things the project didn't have: a physical Echo Dot, a microphone, an ARM computer and a Claude API key. The next stage is checking 0.1.0 on real hardware; see [Next steps](#next-steps).
 
 ## Completed
-- **Phase 0** research: `docs/research/*.md`, architecture, ADRs.
-- **Phase 1** core: config (YAML + env overrides + schema), SQLite (WAL, migrations),
-  auth (scrypt, sessions, API tokens, first-run setup code), RBAC, encrypted secret store,
-  approvals (password/PIN re-entry), audit log, redaction, rate limiting, LAN-only guard,
-  service supervisor with backoff, background tasks, event bus, REST + WebSocket API,
-  restricted terminal, `jarvis` CLI.
-- **Phase 2–4** assistant:
-  - `nlu/` deterministic British-English intent parser (timers, alarms, reminders, weather,
-    news, music, volume, smart home, routines, model routing, memory, tasks, training,
-    computer, calendar/email, help/status) and spoken number/time parsing.
-  - `scheduler.py` persistent timers/alarms/reminders; DST-correct recurrences; missed items
-    after a restart are announced, never silently dropped.
-  - `conversation.py` temporary conversations (TTL) + explicit memories.
-  - `ai/` model registry (YAML + Models API discovery, `latest:<family>` aliases), routing
-    levels 1–4 (escalation only on request), Claude provider (official SDK, streaming,
-    adaptive thinking, effort, manual tool loop, refusal/truncation handling), tool registry
-    with permissions/approvals/untrusted-output wrapping, monthly spend guard, usage log.
-  - `voice/` VAD (energy/Silero), generated cues, LED state mapping to EchoMuse, engines
-    (openWakeWord, faster-whisper, Piper, Vosk, Wyoming client), training (corrections,
-    vocabulary, WER — no model retraining claimed), per-device pipeline state machine with
-    interrupt, mute, follow-up, "Did you say…?" training/clarification dialogue and
-    sentence-by-sentence speech of streamed answers.
-  - `devices/` device abstraction, simulated device, manager with multi-room wake
-    arbitration and alert routing.
-  - `integrations/` Open-Meteo weather (cache, stale fallback on 429), RSS news, Wikipedia/
-    DuckDuckGo look-ups, music (Radio Browser, local library, podcasts; ffmpeg → device
-    music channel). Spotify reports "not linked" (Phase 5–8).
-  - APIs: `/assistant`, `/voice`, `/ai`, `/schedules`, `/devices` (+ simulator).
-  - Terminal: `timers/alarms/reminders list`, `models list|current|discover`, `ai usage`,
-    `ask`, `voice status|test|train`, `devices list`, `weather`, `news`, `music status|stop`,
-    `memory list`.
-- Tests: 150 passing (`pytest`), plus opt-in `-m network`. The `voice_local` loop-back test
-  runs real Piper → openWakeWord → Whisper on synthetic speech when models are present.
 
-## Verified live (3 Dec 2026, development container, no Echo Dot)
-- jarvisd with real engines: `voice test` loop-back WER 0% on two phrases, ASR ≈0.5 s for
-  ~3 s utterances (base.en int8, container CPU). Synthetic speech, not a microphone.
-- Open-Meteo forecast + rain answer, BBC technology RSS, Wikipedia summary, Radio Browser
-  lookup + BBC Radio 4 HLS stream decoded by ffmpeg to the simulated device — all worked.
-  Open-Meteo returned 429 for one request (handled with a clear message).
+| Phase | What | Evidence |
+|---|---|---|
+| 0 | Hardware research, foundation choice (emOS + EchoMuse on the Dot, heavy work on a Linux host), stack, architecture, seven ADRs | `docs/research/`, `docs/architecture.md`, `docs/adr/` |
+| 1 | Core: configuration, SQLite and migrations, users and roles, encrypted credentials, approvals, audit, rate limits, supervisor, tasks, event bus, REST and WebSocket API, the `jarvis` command | Tests |
+| 2 | Voice: wake word, speech recognition and synthesis, voice activity detection, chimes, light ring, interrupt and mute, first-run training with corrections, vocabulary and accuracy, quiet mode | Tests; live with synthetic speech |
+| 3 | Claude: provider, model registry and discovery, routing levels 1–4 (Haiku default), tools with permissions and approvals, spending cap, temporary conversations, memories, the extension interface for future Claude services | Tests against a simulated API |
+| 4 | Weather, time, alarms, timers, reminders, news, look-ups, music (radio, local files, podcasts) | Tests; weather, news, look-ups and radio live |
+| 5 | Control Centre (11 pages), restricted terminal, device management, voice-training dashboard, logs, AI settings, integrations | Tests; 21-step browser test against a real jarvisd |
+| 6 | Home Assistant, ICS/Google/Microsoft calendars, email with approval, Spotify, search, the computer companion, OAuth with PKCE, per-person access to private data | Tests with stand-ins for the services |
+| 7 | Routines (time, event and phrase triggers, conditions, builder), pairing, rooms, wake-word arbitration, multi-device alerts | Tests and simulated devices |
+| 8 | Plugins with an SDK, signed updates with trial period and rollback, backups, the recovery command, developer docs | Tests; updates and rollback live with real processes |
+| 9 | Installer (host, device, device-only, no-voice), systemd units, Docker image, Echo stage plan with an approval gate, hardware limits documented | Install and Docker checked in containers. **Nothing run on a Dot.** |
+| 10 | End-to-end tests, bug fixing, benchmarks, recovery and offline tests, security and privacy reviews, installation docs, final report | See the reports. **No stable release yet.** |
+
+## Outstanding
+
+- Everything that needs hardware: checklist parts A (Linux computer with a microphone) and B (Echo Dot).
+- Claude with a real API key.
+- Real accounts: Home Assistant, Google, Microsoft, a mail server, Spotify Premium.
+- Raspberry Pi install and benchmarks.
+- Gaps against the brief: no pronunciation dictionary; no guided background-noise test; wake-word pronunciation can't be trained in JARVIS; routines can't be created by voice; plugins aren't sandboxed; no Bluetooth audio on the Dot. See [ROADMAP.md](ROADMAP.md).
+- The first stable release, after checklist part A passes.
+
+## Files
+
+246 files are tracked. The main ones:
+
+| Area | Where |
+|---|---|
+| Backend (`jarvisd`) | `backend/jarvis/` (113 files), `backend/jarvis_launcher/` |
+| Control Centre | `frontend/src/` (source), `backend/jarvis/static/` (the committed build), `frontend/e2e/smoke.mjs` |
+| Device agent, companion, command line | `device/agent/`, `companion/`, `cli/` |
+| Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
+| Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
+| Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
+| Tests | `tests/` (16 test files, `fakes.py`, `conftest.py`) |
+| Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
+
+## Key decisions
+
+All in `docs/adr/`.
+
+1. **Device foundation:** the Dot runs emOS with the EchoMuse daemon; JARVIS implements EchoMuse's controller protocol (ADR-0001). Written against EchoMuse commit `044c34f`.
+2. **Heavy work on an existing computer** (the JARVIS host); the Dot is a microphone, speaker and light ring (ADR-0002).
+3. **Python, FastAPI and SQLite** for the backend (ADR-0003).
+4. **Claude is the only language model.** Disabled until the owner adds an API key; subscription sign-in isn't allowed for third-party apps (ADR-0004).
+5. **A local intent parser before any model call**, so everyday commands work without Claude or the internet (ADR-0005).
+6. **React, TypeScript and Vite** for the Control Centre, built into the backend (ADR-0006).
+7. **Signed update packages** with release folders, a trial period and rollback (ADR-0007).
+
+Later decisions, recorded in the code and docs:
+
+- Voice is never authentication. People near a microphone get a limited "voice" role.
+- Members need the owner's per-person permission for the linked calendar and mailbox.
+- Without Claude, simple factual questions are looked up on Wikipedia; nothing else stands in for Claude.
+- Quiet mode ends by itself at `voice.quiet_until`; alarms and timers still ring.
+- Future Claude services get an interface (`jarvis.ai.services`) and an empty registry until a supported API exists.
+
+## Test results (4 December 2026)
+
+- `pytest`: **242 passed**, 1 deselected (the network test).
+- Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
+- Browser test: **21 of 21 steps**.
+- `ruff`: clean. `tsc --noEmit`: clean.
+- `scripts/security_check.sh` (3 December): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed), 31 low.
+- Live checks, benchmarks and the real-process update: see the [final report](docs/reports/final-implementation-report.md#live-checks).
+
+## Known bugs
+
+- Memories are stored and shown in lower case.
+- The live weather test fails when Open-Meteo rate-limits a shared IP address (JARVIS handles it; the test can't).
+- The Vosk recogniser and podcast feeds have never been run or tested.
 
 ## External blockers
-- **No physical Echo Dot** available to the project: all hardware paths are validated only
-  against a simulated device.
-- **Claude**: no legitimate £0 route. Needs an owner-supplied Claude API credential (paid).
-  All Claude code paths are tested against a scripted test double and a fake SDK stream only.
-- **Echo unlock** requires the owner to choose to run an upstream bootrom-exploit tool
-  (firebreak/amonet). JARVIS will not automate it.
 
-## Next steps (Phase 5–8)
-1. Echo Link: EchoMuse `/control` + `/data` WebSocket endpoints, `_emcontroller._tcp` mDNS,
-   pairing/approval; native device protocol + `jarvis-device` agent (host mic/speaker).
-2. Integrations: Home Assistant (allow-list, blocked safety domains), calendar (ICS),
-   email (IMAP read; send only via approval), computer companion (HMAC, allow-list),
-   Spotify (OAuth PKCE, Premium-only control).
-3. Automations engine + routine builder; plugins (manifest, permissions, SDK, example);
-   updates (Ed25519-signed packages, backups, migrations, rollback, recovery CLI).
-4. Control Centre (React/TS/Vite): Overview, Devices, AI models, Voice (training), 
-   Integrations, Automations, Terminal, Logs, Updates, Settings.
+- **No physical Echo Dot.** Every Echo criterion is unproven.
+- **No Claude API key.** It costs money; there is no legitimate free route. JARVIS will never buy credits.
+- **The Echo unlock is the owner's decision** (firebreak/amonet, upstream tools). JARVIS will never automate it.
+- **No microphone, speaker, ARM computer or booted systemd** in the development environment.
+- **Owner accounts** are needed for Home Assistant, Google, Microsoft, email and Spotify.
+
+## Next steps
+
+1. Install on a Linux computer with a USB microphone and a speaker (`sudo deploy/install.sh --device`) and work through checklist part A. Fix what it finds.
+2. With the owner's API key, check Claude: answers, streaming, model discovery, tool use, cost.
+3. Install and benchmark on a Raspberry Pi 4 or 5; add the numbers to the benchmark report.
+4. Link real accounts, Home Assistant first, and check each integration.
+5. If the owner chooses, carry out the Echo stage and checklist part B.
+6. Declare the first stable release in `CHANGELOG.md`.
+7. Then the [roadmap](ROADMAP.md#planned): plugin isolation, passphrase-protected backups, two-factor sign-in, on-device wake word.
+
+## How to resume
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+Read this file, then the [final report](docs/reports/final-implementation-report.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Development happens on the `claude/zealous-mccarthy-acv872` branch.

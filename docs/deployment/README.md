@@ -26,7 +26,7 @@ python3 -m venv .venv
 ```
 
 ```bash
-.venv/bin/python scripts/fetch_models.py
+.venv/bin/python scripts/fetch_models.py --data-dir ./var
 ```
 
 ```bash

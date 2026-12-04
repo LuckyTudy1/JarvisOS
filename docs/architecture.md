@@ -36,15 +36,15 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 
 | Layer | Interface | Implementations in v0.1 |
 |---|---|---|
-| Device link | `devices.base.DeviceConnection` (`play_audio`, `set_led_state`, `start_listening`, `stop_listening`, `set_volume`, `duck`, `flush`) | `devices.echolink` (EchoMuse wire contract), `devices.native` (JARVIS device protocol), `devices.simulated` |
+| Device link | `devices.base.DeviceConnection` (`play_audio`, `set_led_state`, `start_listening`, `stop_listening`, `set_volume`, `duck`, `flush`) | `devices.echolink` (the EchoMuse wire contract; `jarvis-device` speaks the same protocol and is told apart by its `board` field), `devices.simulated` |
 | Wake word | `voice.providers.base.WakeWordProvider` | openWakeWord (local), Wyoming, device-reported |
 | VAD | `voice.vad.VoiceActivityDetector` | energy VAD, Silero (optional) |
 | ASR | `voice.providers.base.SpeechToText` | faster-whisper (local), Wyoming, Vosk |
 | TTS | `voice.providers.base.TextToSpeech` | Piper (local), Wyoming, tone-only fallback |
 | Language model | `ai.providers.base.LanguageModelProvider` | Claude (Anthropic SDK). A clearly-labelled mock exists **only** in the test suite |
-| Skills | `skills.base.Skill` (handles parsed intents) | time, timers/alarms/reminders, volume, weather, news, music, smart home, routines, models, memory, system, tasks, training |
-| Integrations | `integrations.base.Integration` (connect, status, disconnect, permissions) | Open-Meteo, RSS news, Wikipedia search, local music, internet radio, podcasts, Spotify, Home Assistant, ICS/Google/Microsoft calendars, IMAP/Gmail/Outlook mail, computer companion |
-| Plugins | `plugins.api.PluginContext` (permission-gated) | loaded from `plugins/` and the data directory |
+| Skills | An async function decorated with `@skill("intent.name", permission=...)` from `skills.base`, taking a `SkillContext` and returning a `Reply` | time, timers/alarms/reminders, volume, weather, news, music, smart home, routines, models, memory, system, tasks, training |
+| Integrations | A convention rather than a base class: a service class in `integrations/` with a `status()` method and an error class whose message can be spoken, using the size- and time-limited helpers in `integrations/http.py`, created in `assembly.py` | Open-Meteo, RSS news, Wikipedia search, local music, internet radio, podcasts, Spotify, Home Assistant, ICS/Google/Microsoft calendars, IMAP/Gmail/Outlook mail, computer companion |
+| Plugins | `jarvis_sdk.PluginContext` (permission-gated; implemented in `plugins/manager.py`) | loaded from `plugins/` and the data directory |
 | Future Claude services (research, coding, projects, existing chats…) | `ai.services.ClaudeService`, registered on `rt.ai_services`; each run is a JARVIS task with real progress | None. No supported API exists for them yet ([claude-access.md](research/claude-access.md)) |
 
 ## 3. A voice request, end to end
