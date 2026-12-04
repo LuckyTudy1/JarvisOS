@@ -17,6 +17,7 @@ from typing import Any
 from collections.abc import Callable
 
 from . import __version__
+from .ai.services import ServiceRegistry
 from .config import ConfigManager, JarvisConfig
 from .db import Database, iso, utcnow
 from .db_migrations import MIGRATIONS
@@ -69,6 +70,7 @@ class JarvisRuntime:
         self.approvals = ApprovalManager(cfg.security.approval_ttl_seconds, on_change=self._approval_changed)
         self.supervisor = Supervisor(on_event=lambda t, d: self.events.publish_nowait(t, d, "supervisor"))
         self.tasks = TaskManager(self.db, publish=self.events.publish)
+        self.ai_services = ServiceRegistry(self.tasks)  # empty: see jarvis.ai.services
         self.enable_network_services = enable_network_services
         self.extensions: dict[str, Any] = {}
         RING.sink = self._persist_log

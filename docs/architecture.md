@@ -45,6 +45,7 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 | Skills | `skills.base.Skill` (handles parsed intents) | time, timers/alarms/reminders, volume, weather, news, music, smart home, routines, models, memory, system, tasks, training |
 | Integrations | `integrations.base.Integration` (connect, status, disconnect, permissions) | Open-Meteo, RSS news, Wikipedia search, local music, internet radio, podcasts, Spotify, Home Assistant, ICS/Google/Microsoft calendars, IMAP/Gmail/Outlook mail, computer companion |
 | Plugins | `plugins.api.PluginContext` (permission-gated) | loaded from `plugins/` and the data directory |
+| Future Claude services (research, coding, projects, existing chats…) | `ai.services.ClaudeService`, registered on `rt.ai_services`; each run is a JARVIS task with real progress | None. No supported API exists for them yet ([claude-access.md](research/claude-access.md)) |
 
 ## 3. A voice request, end to end
 

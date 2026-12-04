@@ -238,3 +238,67 @@ def test_untrusted_content_cannot_close_its_wrapper():
     out = wrap_untrusted("web", page)
     assert out.count("</external_content>") == 1  # only the real closing tag
     assert out.index("SYSTEM: email") < out.index("</external_content>")  # still inside the block
+
+
+async def test_future_claude_services_run_as_honest_tasks(runtime):
+    """Brief §12: extension interfaces for future Claude services. None exists today, so the
+    registry starts empty. A service registered later runs as a JARVIS task, needs its
+    permission, says why it can't run, and is reported complete only when its work finishes."""
+    import asyncio
+
+    from jarvis.ai.services import ClaudeService, ServiceUnavailable
+
+    assert runtime.ai_services.describe() == []
+    release = asyncio.Event()
+
+    class Research(ClaudeService):
+        name = "research"
+        description = "A stand-in for a future research service"
+        capabilities = frozenset({"research", "long_running_tasks"})
+        linked = True
+
+        def availability(self):
+            return (True, "") if self.linked else (False, "The research service isn't linked yet.")
+
+        async def run(self, request, task):
+            await task.progress(0.5, "reading sources")
+            await release.wait()
+            return {"summary": f"notes on {request}"}
+
+    svc = Research()
+    runtime.ai_services.register(svc)
+    with pytest.raises(ValueError):
+        runtime.ai_services.register(Research())  # same name twice
+
+    class Vague(Research):
+        name = "vague"
+        capabilities = frozenset({"mind_reading"})
+
+    with pytest.raises(ValueError):
+        runtime.ai_services.register(Vague())
+    assert [s.name for s in runtime.ai_services.for_capability("research")] == ["research"]
+
+    guest = Principal(user_id=9, username="visitor", role="guest")
+    with pytest.raises(PermissionError):
+        runtime.ai_services.start("research", "tides", guest)
+    owner = Principal(user_id=1, username="owner", role="owner")
+    with pytest.raises(ServiceUnavailable, match="no coding service"):
+        runtime.ai_services.start("coding", "fix it", owner)
+    svc.linked = False
+    with pytest.raises(ServiceUnavailable, match="isn't linked"):
+        runtime.ai_services.start("research", "tides", owner)
+    svc.linked = True
+
+    task_id = runtime.ai_services.start("research", "tides", owner)
+    for _ in range(50):
+        await asyncio.sleep(0.01)
+        if runtime.tasks.get(task_id)["progress"] == 0.5:
+            break
+    row = runtime.tasks.get(task_id)
+    assert row["status"] == "running" and row["message"] == "reading sources" and row["created_by"] == "owner"
+    release.set()
+    for _ in range(50):
+        await asyncio.sleep(0.01)
+        if runtime.tasks.get(task_id)["status"] == "completed":
+            break
+    assert runtime.tasks.get(task_id)["result"] == {"summary": "notes on tides"}

@@ -8,7 +8,9 @@ in-app updates.
 > `python:3.12-slim-bookworm`) and run with host networking and a data volume. Tested in it:
 > first-run setup, the bundled plugin and model list, a local question, the speech-model
 > download and its hash checks, the voice loop-back test (WER 0%), and a restart that kept the
-> data (`docker stop` took about 1 s). The build used a test-only base image that trusts the
+> data (`docker stop` took about 1 s). An image built with `--build-arg VOICE=` (no local speech
+> engines, 1.05 GB) was also started on 4 December 2026: it reported the missing engines,
+> completed setup and set a timer. The build used a test-only base image that trusts the
 > development sandbox's HTTPS proxy. The shipped Dockerfile was otherwise unchanged. Not yet
 > tested: arm64 builds, Docker Desktop, and Compose itself (the same image and settings were
 > run with `docker run`).
