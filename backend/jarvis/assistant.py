@@ -11,6 +11,7 @@ Used identically by the voice pipeline, the Control Centre, the CLI and routines
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -21,7 +22,13 @@ from .db import utcnow
 from .nlu.numbers import parse_duration, parse_time
 from .nlu.parser import Intent, IntentParser, normalise
 from .security.auth import SYSTEM, Principal
+from .integrations.search import SearchError
 from .skills.base import Reply, SkillContext, load_builtin_skills
+
+# Questions that a reference look-up can answer when Claude isn't available.
+_FACT_QUESTION = re.compile(r"^(?:who (?:is|was|were|are)|what (?:is|was|are|were)(?: an?| the)?|"
+                            r"tell me about|where is) (?P<topic>[a-z0-9][a-z0-9 '.-]*?)$")
+_PERSONAL = re.compile(r"\b(?:my|me|i|our|we|your|you|it|this|that|today|tomorrow|tonight|now)\b")
 
 log = logging.getLogger("jarvis.assistant")
 
@@ -168,6 +175,9 @@ class Assistant:
         ai = self.rt.ai
         ok, reason = ai.available()
         if not ok:
+            found = await self._look_up_instead(question)
+            if found is not None:
+                return found
             return Reply("I can't answer that with my built-in skills, and Claude isn't available. " + reason,
                          intent="ai.ask", data={"ai_unavailable": reason})
         if not ctx.principal.can("ai.use"):
@@ -190,6 +200,24 @@ class Assistant:
         return Reply(text, intent="ai.ask", level=route.level, model=resp.model,
                      data={"route": route.to_dict(), "tokens": {"input": resp.input_tokens, "output": resp.output_tokens},
                            "refused": resp.refused, "tools": resp.tool_calls})
+
+    async def _look_up_instead(self, question: str) -> Reply | None:
+        """Without Claude, a plain "who was / what is" question is looked up (Wikipedia, then
+        DuckDuckGo), and the answer says where it came from. Anything else still needs Claude."""
+        m = _FACT_QUESTION.match(normalise(question))
+        if not m or not self.rt.config.integrations.search_enabled:
+            return None
+        topic = m.group("topic").strip()
+        if len(topic.split()) > 6 or _PERSONAL.search(topic):
+            return None
+        try:
+            res = await self.rt.search.lookup(topic)
+        except SearchError:
+            return None
+        if not res.get("found"):
+            return None
+        return Reply(res["speech"], intent="search.query",
+                     data={"fallback": "claude_unavailable", **{k: res.get(k) for k in ("title", "url", "source")}})
 
     # ------------------------------------------------------------------ research tasks
     def start_research(self, topic: str, principal: Principal, device_id: str | None) -> str:

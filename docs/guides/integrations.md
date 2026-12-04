@@ -53,7 +53,7 @@ BBC and Guardian RSS feeds, by category: general, UK, world, technology, AI, gam
 
 ## Search
 
-"Look up the Battle of Hastings" asks Wikipedia, then DuckDuckGo's instant answers. Turn it off with `config set integrations.search_enabled false`.
+"Look up the Battle of Hastings" asks Wikipedia, then DuckDuckGo's instant answers, and says which one answered. Without Claude, a plain question such as "who was Ada Lovelace" or "what is a quasar" is looked up the same way; questions about you, or anything longer, still need Claude. Turn look-ups off with `config set integrations.search_enabled false`.
 
 ## Music
 

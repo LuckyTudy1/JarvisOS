@@ -213,3 +213,25 @@ def test_quiet_mode(owner_client, runtime, monkeypatch):
     # the built-in goodnight (no routine called Goodnight) confirms the alarm and turns it on
     r = ask(owner_client, "goodnight")["speech"]
     assert "You don't have an alarm set." in r and "Quiet mode is on until" in r and runtime.quiet.active()
+
+
+def test_simple_questions_are_looked_up_when_claude_is_unavailable(owner_client, runtime, monkeypatch):
+    """Brief §25: without Claude, JARVIS keeps doing what it can locally. A plain "who was / what
+    is" question is answered from a reference look-up, which names its source."""
+    asked = []
+
+    async def lookup(query):
+        asked.append(query)
+        return {"found": True, "speech": "According to Wikipedia, Ada Lovelace was an English mathematician.",
+                "source": "Wikipedia", "title": "Ada Lovelace", "url": "https://en.wikipedia.org/wiki/Ada_Lovelace"}
+
+    monkeypatch.setattr(runtime.search, "lookup", lookup)
+    r = ask(owner_client, "Jarvis, who was Ada Lovelace?")
+    assert r["speech"].startswith("According to Wikipedia") and r["intent"] == "search.query"
+    assert asked == ["ada lovelace"]
+    assert "Claude isn't available" in ask(owner_client, "explain how black holes form")["speech"]
+    for personal in ("what is my name", "who are you", "what was that"):
+        ask(owner_client, personal)
+    assert asked == ["ada lovelace"]  # never looked up
+    runtime.config_manager.update("integrations.search_enabled", False)
+    assert "Claude isn't available" in ask(owner_client, "who was Isambard Kingdom Brunel")["speech"]
