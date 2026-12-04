@@ -22,6 +22,8 @@ dependencies = [
   "zeroconf>=0.130",
   "websockets>=12",
   "tzdata>=2024.1",
+  # Audio handling (chimes, resampling, the device protocol) needs it even without local speech engines.
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
