@@ -19,6 +19,14 @@ Three things stop it being a finished product:
 
 So 0.1.0 is ready to try on a Linux computer with a USB microphone and a speaker. **It is not a stable release.** The brief's last step, "prepare the first stable release", should wait until at least part A of the [hardware acceptance checklist](../testing/hardware-acceptance-checklist.md) passes on real hardware.
 
+## Since 0.1.0
+
+Changes made after 0.1.0 at the owner's request, listed under *Unreleased* in the [changelog](../../CHANGELOG.md):
+
+- **A local AI model for everyday questions** ([ADR-0008](../adr/0008-local-model-for-everyday-questions.md)). Its evaluation is being finished; the results will be summarised here.
+- **A purple pulsing ring and *Thinking…*** while JARVIS works out an answer, on the light ring of any device, in the Control Centre and on `jarvis-device`'s terminal. Test (`test_led_states_map_to_echomuse`, `test_pipeline_wake_to_reply`, `test_connection_frames_and_messages`), Sim (`test_end_to_end_voice_turn_over_the_wire`, with the real `jarvis-device` agent).
+- **The owner's Echo Dot is a 3rd Gen with Clock**, which can't run other software; see [other Echo Dots](../research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock).
+
 ## How to read the evidence
 
 Every claim in this report carries one or more of these labels.
