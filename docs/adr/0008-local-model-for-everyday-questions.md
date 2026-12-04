@@ -26,8 +26,10 @@ useful model needs well over 1 GB.
    `install.sh --local-ai` or `--build-arg LOCAL_AI=1`, and is off when not installed.
 2. **Only evaluated, openly licensed models are offered.** Each is pinned by repository commit
    and SHA-256 in `scripts/fetch_models.py`, and measured with `scripts/eval_local_ai.py`
-   before it's offered. The default is the one the
-   [evaluation](../reports/local-ai-evaluation.md) supports; all four candidates are Apache 2.0.
+   before it's offered. All four candidates are Apache 2.0. The default is **SmolLM3-3B**,
+   which the [evaluation](../reports/local-ai-evaluation.md) found most accurate (154 of 162
+   hand-marked answers right). SmolLM2-1.7B came within two answers and is faster; it's
+   offered as the choice for a slower computer.
 3. **Routing**, in order:
    1. built-in skills, which answer exactly: sums are worked out by a calculator, spellings
       letter by letter, and so on;
@@ -71,8 +73,12 @@ useful model needs well over 1 GB.
   topic sent to Wikipedia (which the owner can switch off).
 - Small models are often confidently wrong. The guide, the Control Centre and the evaluation
   report say so, and every wrong answer seen in testing is listed in the report.
-- The model takes about 2 to 4 GB of memory, depending on the model, and building llama.cpp
-  adds a compiler to the JARVIS computer.
+- The model takes about 2 to 4 GB of memory, depending on the model (about 4 GB for the
+  default), and building llama.cpp adds a compiler to the JARVIS computer.
+- In the evaluation, Wikipedia didn't make answers more accurate overall: a misleading search
+  result broke about as many answers as a good one fixed, and it delays the first words by one
+  to two seconds. It stays on, as the owner chose, and better article choice is on the
+  [roadmap](../../ROADMAP.md).
 - Speed and memory use on a Raspberry Pi haven't been measured yet: every figure so far comes
   from a 4-core x86_64 development machine.
 - Claude remains the better choice for anything that matters, and is still available.

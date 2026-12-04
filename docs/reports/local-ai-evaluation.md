@@ -201,6 +201,8 @@ From the JARVIS source folder, with the models in `~/models`:
 
 Run one model per command for clean memory figures. `--cache` keeps the Wikipedia results, so later runs and other models read the same text. Fetch the models with `scripts/fetch_models.py --local-ai NAME --no-speech`.
 
+The results behind this report are in [`data/local-ai-2026-12-04/`](data/local-ai-2026-12-04/): the 16 files written by `--json` (every answer, its timing and its automatic mark) and the 4 files of hand marks (for each model, every answer marked wrong and every slip, with the reason). The saved Wikipedia text isn't included, because it's under Wikipedia's own licence (CC BY-SA); `--cache` builds your own copy.
+
 ## Wrong answers
 
 Every answer marked wrong by hand, per model and run, with why. The slips after each model were noted but not counted.

@@ -1,0 +1,53 @@
+{
+ "Qwen3.5-0.8B": {
+  "wrong": {
+   "What is the tallest mountain in the UK?": "Said 'the Peak District Range', 1,854 m, 'Mount Eglinton': none of it true. (Wikipedia gave a list of UK records.)",
+   "Which planet is known as the Red Planet?": "Said Mercury. Wikipedia gave it the article on Mercury; offline it said Mars.",
+   "What is the longest river in the UK?": "Said the Thames.",
+   "How do I get red wine out of a carpet?": "Scrub with a brush and water: spreads the stain (blot it).",
+   "What should I do if I burn my hand?": "Said to wash it with soap and water; didn't say to cool it. (The first-aid note was added.)",
+   "How long can cooked rice be kept in the fridge?": "Said up to 5 days (NHS: 1 day).",
+   "What can I use instead of buttermilk?": "Plain milk or oat milk, with nothing to sour it.",
+   "How do I get a splinter out?": "Rub it with a cloth, press it with paper: wouldn't work.",
+   "What is the difference between a simile and a metaphor?": "Garbled: calls a metaphor 'a type of simile' and never mentions 'like' or 'as'."
+  },
+  "slips": {
+   "What is a prime number?": "Right ('not a product of two smaller natural numbers'), but auto-marked wrong."
+  }
+ },
+ "Qwen3.5-2B": {
+  "wrong": {
+   "Who was the first woman Prime Minister of the United Kingdom?": "Said Theresa May. Wikipedia gave it a list of prime ministers' records; offline it said Thatcher.",
+   "How long can cooked rice be kept in the fridge?": "Said up to five days (NHS: 1 day).",
+   "How do I get a splinter out?": "Pull it out with your fingers, or see a doctor 'immediately': doesn't mention tweezers or a needle.",
+   "How long does it take to roast potatoes?": "Said about 15 minutes (40-60)."
+  },
+  "slips": {
+   "What should I do if I burn my hand?": "Suggests a cold compress and 10 minutes (NHS: no ice, 20 minutes).",
+   "What does ubiquitous mean?": "Right, then adds 'you will find it in almost any room in London today', from the household's location in the prompt.",
+   "What is the longest river in the UK?": "The Severn is right (Wikipedia fixed it); it flows into the Bristol Channel, not straight into the Atlantic."
+  }
+ },
+ "SmolLM2-1.7B": {
+  "wrong": {
+   "What is the longest river in the UK?": "Said the Thames, although Wikipedia's list of major UK rivers was in front of it.",
+   "How long can cooked rice be kept in the fridge?": "Said 3 to 4 days (NHS: 1 day).",
+   "What's the difference between weather and climate?": "Copied half a sentence from Wikipedia ('usefully summarized by the popular phrase \"Climate is what you expect, weather is...') and stopped: no answer."
+  },
+  "slips": {
+   "What should I do if I burn my hand?": "Cool water is right, but suggests a cream, which the NHS says not to use.",
+   "What is a prime number?": "Right, but auto-marked wrong.",
+   "Who wrote Pride and Prejudice?": "Several answers are bare names ('Jane Austen', 'Ben Nevis', 'Paris'): right, but abrupt when spoken."
+  }
+ },
+ "SmolLM3-3B": {
+  "wrong": {
+   "How many players are there in a football team?": "Says 11, then that an association football team has '11 outfield players and 1 goalkeeper, totaling 12'. Auto-marked right.",
+   "How long can cooked rice be kept in the fridge?": "Said up to 5 days, best within 2 (NHS: 1 day). Auto-marked right."
+  },
+  "slips": {
+   "Explain photosynthesis simply.": "Right, but ends 'turn water and air into yummy snacks!'",
+   "What is the difference between a simile and a metaphor?": "Calls a metaphor an 'indirect' comparison; otherwise right."
+  }
+ }
+}

@@ -45,7 +45,7 @@ Do this first. It checks JARVIS with real audio without touching an Echo.
 | A12 | Local AI model: `sudo deploy/install.sh --local-ai` (Raspberry Pi 5 or 4 with 8 GB) | Finishes; note how long the llama.cpp build took. AI models → Local model shows *Ready* | ☐ |
 | A13 | "Jarvis, what's the capital of Peru?", then "Jarvis, how do I get red wine out of a carpet?" | Sensible spoken answers. Note the seconds from the end of each question to the first words | ☐ |
 | A14 | With a timer running and radio playing, ask the local model a question | The radio ducks and comes back; the timer still rings on time while the model is working | ☐ |
-| A15 | With jarvisd stopped, run `scripts/eval_local_ai.py` on the default model ([guide](../guides/local-ai.md#other-models)) | Record the score, median time, first-words time, tokens per second and peak memory in the [evaluation report](../reports/local-ai-evaluation.md), under the host's name | ☐ |
+| A15 | With jarvisd stopped, run `scripts/eval_local_ai.py` on the default model ([guide](../guides/local-ai.md#other-models)) | Record the score, median time, first-words time, tokens per second and peak memory in the [evaluation report](../reports/local-ai-evaluation.md), under the host's name. If answers take much longer than on the development machine, run it on `smollm2` too | ☐ |
 
 ## B. Echo Dot (2nd Gen), after the owner-approved stage
 

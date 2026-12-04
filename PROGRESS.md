@@ -8,6 +8,8 @@ This file lets any future development session carry on without reconstructing co
 
 Phase 9 (hardware deployment) and phase 10 (the first stable release) are only partly done, because they need things the project didn't have: a physical Echo Dot, a microphone, an ARM computer and a Claude API key. The next stage is checking 0.1.0 on real hardware; see [Next steps](#next-steps).
 
+Since 0.1.0, at the owner's request (unreleased, in the [changelog](CHANGELOG.md#unreleased)): an optional local AI model for everyday questions, evaluated on four models with SmolLM3-3B chosen as the default ([evaluation](docs/reports/local-ai-evaluation.md)), and a purple pulsing ring with *Thinking…* while JARVIS works out an answer.
+
 ## Completed
 
 | Phase | What | Evidence |
@@ -35,17 +37,17 @@ Phase 9 (hardware deployment) and phase 10 (the first stable release) are only p
 
 ## Files
 
-246 files are tracked. The main ones:
+275 files are tracked. The main ones:
 
 | Area | Where |
 |---|---|
-| Backend (`jarvisd`) | `backend/jarvis/` (113 files), `backend/jarvis_launcher/` |
+| Backend (`jarvisd`) | `backend/jarvis/` (115 files, besides the built Control Centre), `backend/jarvis_launcher/` |
 | Control Centre | `frontend/src/` (source), `backend/jarvis/static/` (the committed build), `frontend/e2e/smoke.mjs` |
 | Device agent, companion, command line | `device/agent/`, `companion/`, `cli/` |
 | Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
 | Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
 | Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
-| Tests | `tests/` (16 test files, `fakes.py`, `conftest.py`) |
+| Tests | `tests/` (17 test files, `fakes.py`, `conftest.py`) |
 | Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
 
 ## Key decisions
@@ -59,7 +61,7 @@ All in `docs/adr/`.
 5. **A local intent parser before any model call**, so everyday commands work without Claude or the internet (ADR-0005).
 6. **React, TypeScript and Vite** for the Control Centre, built into the backend (ADR-0006).
 7. **Signed update packages** with release folders, a trial period and rollback (ADR-0007).
-8. **A local model for everyday questions**, optional, openly licensed (no Llama or Gemma), run in-process by llama.cpp, with Wikipedia as a reference; Claude kept for big jobs. Chosen by the owner after hearing that the API is prepaid (ADR-0008).
+8. **A local model for everyday questions**, optional, openly licensed (no Llama or Gemma), run in-process by llama.cpp, with Wikipedia as a reference; Claude kept for big jobs. Chosen by the owner after hearing that the API is prepaid (ADR-0008). **SmolLM3-3B is the default**: of four models, it got the most answers right (154 of 162, marked by hand). SmolLM2-1.7B, two answers behind and faster, is the fallback for slower computers ([evaluation](docs/reports/local-ai-evaluation.md)).
 
 Later decisions, recorded in the code and docs:
 
@@ -67,16 +69,19 @@ Later decisions, recorded in the code and docs:
 - Members need the owner's per-person permission for the linked calendar and mailbox.
 - Without Claude or the local model, simple factual questions are looked up on Wikipedia.
 - The local model never answers sums, spellings, questions about the household's own lives or events after this year: JARVIS answers those itself. First-aid answers end with a 999/111 note.
+- When the local model starts repeating itself, JARVIS stops it and keeps the answer up to where the repetition began.
+- Wikipedia stays on for the local model, as the owner asked, although in the evaluation it fixed only as many answers as it broke.
+- While JARVIS works out an answer, the light ring pulses purple and *Thinking…* is shown wherever there's a display. Voice training pulses white.
 - Quiet mode ends by itself at `voice.quiet_until`; alarms and timers still ring.
 - Future Claude services get an interface (`jarvis.ai.services`) and an empty registry until a supported API exists.
 
 ## Test results (4 December 2026)
 
-- `pytest`: **242 passed**, 1 deselected (the network test).
+- `pytest`: **334 passed**, 1 skipped (a llama.cpp test that needs a model file; it passes with SmolLM3), 1 deselected (the network test). 242 passed for 0.1.0.
 - Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
 - Browser test: **21 of 21 steps**.
 - `ruff`: clean. `tsc --noEmit`: clean.
-- `scripts/security_check.sh` (3 December): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed), 31 low.
+- `scripts/security_check.sh` (4 December, with the local AI packages): npm audit found nothing; bandit 0 high, 10 medium (reviewed), 32 low; pip-audit found one advisory in diskcache, which llama-cpp-python requires and JARVIS never uses ([details](docs/reports/security-privacy-review.md#tool-results)). It exits with an error until diskcache is fixed.
 - Live checks, benchmarks and the real-process update: see the [final report](docs/reports/final-implementation-report.md#live-checks).
 
 ## Known bugs
@@ -98,7 +103,7 @@ Later decisions, recorded in the code and docs:
 
 1. Install on a Linux computer with a USB microphone and a speaker (`sudo deploy/install.sh --device`) and work through checklist part A. Fix what it finds.
 2. With the owner's API key, check Claude: answers, streaming, model discovery, tool use, cost.
-3. Install and benchmark on a Raspberry Pi 4 or 5; add the numbers to the benchmark report.
+3. Install and benchmark on a Raspberry Pi 4 or 5, with the local AI model (checklist A12–A15); add the numbers to the benchmark and evaluation reports. If SmolLM3 is too slow there, evaluate SmolLM2 on the Pi too.
 4. Link real accounts, Home Assistant first, and check each integration.
 5. If the owner chooses, carry out the Echo stage and checklist part B.
 6. Declare the first stable release in `CHANGELOG.md`.

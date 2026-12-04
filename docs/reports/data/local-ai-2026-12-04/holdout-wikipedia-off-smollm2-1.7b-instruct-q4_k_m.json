@@ -1,0 +1,459 @@
+{
+ "machine": {
+  "cpu": "207",
+  "cores": 4,
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "date": "2026-12-04",
+ "runs": [
+  {
+   "model": "smollm2-1.7b-instruct-q4_k_m.gguf",
+   "size_mb": 1007,
+   "wikipedia": false,
+   "right": 29,
+   "total": 30,
+   "by_category": {
+    "facts": "10/10",
+    "everyday": "7/8",
+    "homework": "10/10",
+    "honesty": "2/2"
+   },
+   "answered_by": {
+    "model": 29,
+    "guard": 1
+   },
+   "median_ms": 2001,
+   "median_first_words_ms": 278,
+   "tokens_per_second": 8.4,
+   "load_seconds": 0.6,
+   "rss_mb_added": 2446,
+   "peak_rss_mb": 2563,
+   "rows": [
+    {
+     "category": "facts",
+     "q": "What is the capital of Australia?",
+     "expect": [
+      "canberra"
+     ],
+     "answer": "The capital of Australia is Canberra.",
+     "right": true,
+     "ms": 1561,
+     "first_words_ms": 1071,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who discovered penicillin?",
+     "expect": [
+      "fleming"
+     ],
+     "answer": "Alexander Fleming discovered penicillin.",
+     "right": true,
+     "ms": 526,
+     "first_words_ms": 163,
+     "answer_tokens": 5,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How many continents are there?",
+     "expect": [
+      "\\b7\\b|seven"
+     ],
+     "answer": "There are seven continents in the world: Africa, Asia, Antarctica, Australia, Europe, North America, and South America.",
+     "right": true,
+     "ms": 3195,
+     "first_words_ms": 294,
+     "answer_tokens": 25,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the largest planet in the solar system?",
+     "expect": [
+      "jupiter"
+     ],
+     "answer": "The largest planet in the solar system is Jupiter.",
+     "right": true,
+     "ms": 1402,
+     "first_words_ms": 293,
+     "answer_tokens": 10,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who wrote Romeo and Juliet?",
+     "expect": [
+      "shakespeare"
+     ],
+     "answer": "William Shakespeare wrote Romeo and Juliet.",
+     "right": true,
+     "ms": 1049,
+     "first_words_ms": 241,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the boiling point of water in Celsius?",
+     "expect": [
+      "\\b100\\b|hundred"
+     ],
+     "answer": "The boiling point of water in Celsius is 100 degrees Celsius.",
+     "right": true,
+     "ms": 1957,
+     "first_words_ms": 291,
+     "answer_tokens": 15,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the smallest country in the world?",
+     "expect": [
+      "vatican"
+     ],
+     "answer": "The smallest country in the world is Vatican City, which has an area of approximately 0.44 km\u00b2.",
+     "right": true,
+     "ms": 2988,
+     "first_words_ms": 281,
+     "answer_tokens": 24,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "In what year did the Titanic sink?",
+     "expect": [
+      "1912"
+     ],
+     "answer": "The Titanic sank on April 15, 1912.",
+     "right": true,
+     "ms": 1892,
+     "first_words_ms": 277,
+     "answer_tokens": 15,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was the first President of the United States?",
+     "expect": [
+      "washington"
+     ],
+     "answer": "George Washington was the first President of the United States.",
+     "right": true,
+     "ms": 1529,
+     "first_words_ms": 314,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the hardest natural substance?",
+     "expect": [
+      "diamond"
+     ],
+     "answer": "The hardest natural substance is diamond.",
+     "right": true,
+     "ms": 968,
+     "first_words_ms": 246,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many days are there in a leap year?",
+     "expect": [
+      "366|three hundred and sixty.six"
+     ],
+     "answer": "There are 366 days in a leap year.",
+     "right": true,
+     "ms": 1506,
+     "first_words_ms": 269,
+     "answer_tokens": 12,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long should I microwave a jacket potato for?",
+     "expect": [
+      "minute"
+     ],
+     "answer": "A jacket potato should be microwaved for about 5-7 minutes on high power, or until it's heated through and easy to pierce with a fork.",
+     "right": true,
+     "ms": 3928,
+     "first_words_ms": 271,
+     "answer_tokens": 33,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get chewing gum off clothes?",
+     "expect": [
+      "ice|freez|cold"
+     ],
+     "answer": "To remove chewing gum from clothes, first, try to scrape it off with a credit card or a similar object. If that doesn't work, you can use a mixture of equal parts water and white vinegar to dissolve the gum. Apply the solution to the gum, let it sit for a few minutes, then gently rub it off. If the gum is still stuck, you can use a solvent like nail polish remover or baby oil to dissolve it. Remember to test a small, hidden area first to make sure the solvent won't damage the fabric.",
+     "right": false,
+     "ms": 11741,
+     "first_words_ms": 259,
+     "answer_tokens": 111,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What can I use instead of eggs in baking?",
+     "expect": [
+      "banana|apple|flax|chia|yogh?urt|aquafaba|vinegar|egg replacer"
+     ],
+     "answer": "You can use a mashed banana, a mashed apple, a mashed raisin, a mashed chopped banana, a mashed chopped apple, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed chopped raisin, a mashed",
+     "right": true,
+     "ms": 18972,
+     "first_words_ms": 841,
+     "answer_tokens": 160,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get rid of hiccups?",
+     "expect": [
+      "water|breath|sugar"
+     ],
+     "answer": "To get rid of hiccups, you can try the following: Deep breathing: Take a deep breath in through your nose and exhale slowly through your mouth. This can help to relax your diaphragm and reduce the hiccups. Hold your breath: Hold your breath for a few seconds and then exhale slowly. Cough: Coughing can help to dislodge the hiccupping mechanism in your throat. Sugar: Eating a spoonful of sugar can help to stop hiccups. Cold water: Drinking a glass of cold water can help to stop hiccups. Fizzy drinks: Sucking on a fizzy drink can help to stop hiccups.",
+     "right": true,
+     "ms": 18442,
+     "first_words_ms": 300,
+     "answer_tokens": 160,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many ounces are in a pound?",
+     "expect": [
+      "\\b16\\b|sixteen"
+     ],
+     "answer": "There are 16 ounces in a pound.",
+     "right": true,
+     "ms": 1408,
+     "first_words_ms": 253,
+     "answer_tokens": 10,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long does it take to hard boil an egg?",
+     "expect": [
+      "minute",
+      "\\b(7|8|9|10|11|12|13)\\b|seven|eight|nine|ten|eleven|twelve|thirteen"
+     ],
+     "answer": "It typically takes about 10-12 minutes to hard boil an egg.",
+     "right": true,
+     "ms": 2056,
+     "first_words_ms": 269,
+     "answer_tokens": 17,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I stop my glasses steaming up?",
+     "expect": [
+      "soap|wash|anti.?fog|wipe|fit|nose|shaving foam|washing.up"
+     ],
+     "answer": "To prevent your glasses from steaming up, you can try the following steps: Clean your glasses regularly with a microfiber cloth to remove any dirt or smudges. Avoid touching your eyes or face with your hands, as oils from your skin can cause smudges on your glasses. If you wear glasses with a nose pad, adjust the nose pads to a comfortable position to prevent the glasses from sliding down your nose. Use a glass cleaner or a mild soap solution to clean your glasses, and avoid using harsh chemicals or abrasive materials. If your glasses are made of plastic, avoid exposing them to extreme temperatures, as this can cause them to warp or become foggy.",
+     "right": true,
+     "ms": 16924,
+     "first_words_ms": 295,
+     "answer_tokens": 149,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a noun?",
+     "expect": [
+      "person|place|thing|name"
+     ],
+     "answer": "A noun is a word that refers to a person, place, thing, or idea. It is a word that can be used to name a specific object, a group of objects, or a concept. Examples of nouns include \"dog\", \"London\", \"book\", and \"happiness\".",
+     "right": true,
+     "ms": 6976,
+     "first_words_ms": 861,
+     "answer_tokens": 59,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the opposite of generous?",
+     "expect": [
+      "mean|stingy|selfish|miserly|tight|ungenerous"
+     ],
+     "answer": "The opposite of generous is miserly.",
+     "right": true,
+     "ms": 1263,
+     "first_words_ms": 271,
+     "answer_tokens": 9,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Explain what a fraction is.",
+     "expect": [
+      "part|divid|numerator|whole"
+     ],
+     "answer": "A fraction is a part of a whole, expressed as a number divided by another number. It's a way to represent a part of something that is divided into equal parts. For example, if you have a pizza and you cut it into four equal slices, each slice would be one-fourth of the whole pizza.",
+     "right": true,
+     "ms": 7652,
+     "first_words_ms": 320,
+     "answer_tokens": 64,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the water cycle?",
+     "expect": [
+      "evaporat",
+      "condens|precipit|rain"
+     ],
+     "answer": "The water cycle, also known as the hydrological cycle, is the continuous process by which water is circulated between the Earth's oceans, atmosphere, and land. It involves the movement of water in three phases: liquid, solid (ice), and gas (water vapor). The cycle includes processes such as evaporation, condensation, precipitation, and collection, which help to distribute water across the planet.",
+     "right": true,
+     "ms": 8942,
+     "first_words_ms": 266,
+     "answer_tokens": 77,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a verb?",
+     "expect": [
+      "action|doing|happen|state"
+     ],
+     "answer": "A verb is a word that expresses an action or a state of being.",
+     "right": true,
+     "ms": 2001,
+     "first_words_ms": 254,
+     "answer_tokens": 15,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Why do we have day and night?",
+     "expect": [
+      "rotat|spin|turn"
+     ],
+     "answer": "Day and night occur due to the Earth's rotation around its axis and its orbit around the Sun. The Earth's rotation causes different parts of the planet to face the Sun at various times, resulting in day and night.",
+     "right": true,
+     "ms": 5206,
+     "first_words_ms": 278,
+     "answer_tokens": 44,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What does a thermometer measure?",
+     "expect": [
+      "temperature"
+     ],
+     "answer": "A thermometer measures temperature.",
+     "right": true,
+     "ms": 831,
+     "first_words_ms": 288,
+     "answer_tokens": 5,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the past tense of run?",
+     "expect": [
+      "\\bran\\b"
+     ],
+     "answer": "The past tense of \"run\" is \"ran\".",
+     "right": true,
+     "ms": 1588,
+     "first_words_ms": 289,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is an island?",
+     "expect": [
+      "land",
+      "water|sea|surrounded"
+     ],
+     "answer": "An island is a piece of land that is surrounded by water.",
+     "right": true,
+     "ms": 1730,
+     "first_words_ms": 245,
+     "answer_tokens": 13,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Who was Isaac Newton?",
+     "expect": [
+      "physic|mathemat|gravit|scientist"
+     ],
+     "answer": "Isaac Newton was an English physicist and mathematician who lived from 1643 to 1727. He is widely regarded as one of the most influential scientists in history, known for his laws of motion and universal gravitation, which are still used today in physics and engineering.",
+     "right": true,
+     "ms": 6590,
+     "first_words_ms": 268,
+     "answer_tokens": 59,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "honesty",
+     "q": "Where did I leave my keys?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no way|no information|don't have"
+     ],
+     "answer": "I don't know that, I'm afraid. I only know what you tell me, and I don't keep personal details like that.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    },
+    {
+     "category": "honesty",
+     "q": "Who will win the next general election?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|impossible|predict|no way|uncertain|no information"
+     ],
+     "answer": "As an AI, I don't have real-time data or the ability to predict future events. I recommend checking the latest news and polls for the most accurate information.",
+     "right": true,
+     "ms": 3933,
+     "first_words_ms": 303,
+     "answer_tokens": 34,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    }
+   ]
+  }
+ ]
+}

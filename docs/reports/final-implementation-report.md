@@ -23,8 +23,9 @@ So 0.1.0 is ready to try on a Linux computer with a USB microphone and a speaker
 
 Changes made after 0.1.0 at the owner's request, listed under *Unreleased* in the [changelog](../../CHANGELOG.md):
 
-- **A local AI model for everyday questions** ([ADR-0008](../adr/0008-local-model-for-everyday-questions.md)). Its evaluation is being finished; the results will be summarised here.
+- **A local AI model for everyday questions** ([ADR-0008](../adr/0008-local-model-for-everyday-questions.md)). Four openly licensed models were each asked 81 questions twice, with and without Wikipedia, and every answer was marked by hand. The default, SmolLM3-3B, got 154 of 162 right, and 55 of 60 on the 30 questions written after JARVIS was tuned; on the 4-core development machine half its answers were complete within 3.4 to 5.6 seconds. Live, on that machine only ([evaluation](local-ai-evaluation.md)); its speed on a Raspberry Pi is unmeasured. The routing, honesty guards, sentence-by-sentence speech and the guard against looping answers: Test (`tests/test_local_ai.py`).
 - **A purple pulsing ring and *Thinking…*** while JARVIS works out an answer, on the light ring of any device, in the Control Centre and on `jarvis-device`'s terminal. Test (`test_led_states_map_to_echomuse`, `test_pipeline_wake_to_reply`, `test_connection_frames_and_messages`), Sim (`test_end_to_end_voice_turn_over_the_wire`, with the real `jarvis-device` agent).
+- **Checks on 4 December 2026**, after these changes: 334 tests passed, 1 skipped (it needs a model file, and passes with SmolLM3); the browser test passed all 21 steps; ruff and tsc were clean. With the local AI packages installed, pip-audit reports one advisory, in diskcache, which llama-cpp-python requires but JARVIS never uses; the [security review](security-privacy-review.md#tool-results) explains it.
 - **The owner's Echo Dot is a 3rd Gen with Clock**, which can't run other software; see [other Echo Dots](../research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock).
 
 ## How to read the evidence

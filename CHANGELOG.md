@@ -8,11 +8,13 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 
 ### Added
 
-- **A local AI model for everyday questions** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), [guide](docs/guides/local-ai.md)). Facts, everyday help and homework are answered on the JARVIS computer by a small openly licensed model (Qwen3.5-2B, Apache-2.0) run by llama.cpp: free, no account, and the question stays in the house. Factual questions are checked against a Wikipedia summary first when online. Answers are spoken sentence by sentence. It's optional: install it with `sudo deploy/install.sh --local-ai`, or `--build-arg LOCAL_AI=1` for Docker.
+- **A local AI model for everyday questions** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), [guide](docs/guides/local-ai.md)). Facts, everyday help and homework are answered on the JARVIS computer by a small openly licensed model (SmolLM3-3B, Apache-2.0) run by llama.cpp: free, no account, and the question stays in the house. Factual questions are checked against a Wikipedia summary first when online. Answers are spoken sentence by sentence. It's optional: install it with `sudo deploy/install.sh --local-ai`, or `--build-arg LOCAL_AI=1` for Docker.
 - **First-aid and medicine answers from the local model end with "If it's serious, call 999, or 111 for advice."** In testing, one model said to wash a burn with soap.
 - **Exact sums and spelling**: "what's 23 times 17", "what's 15 percent of 80", "how do you spell necessary" are worked out by JARVIS, not by any model.
 - `fetch_models.py --local-ai [MODEL]` and `--no-speech`: fetches one of four evaluated models, pinned by commit and SHA-256.
-- `scripts/eval_local_ai.py`, with 81 test questions in two sets, to compare local models on your own computer.
+- `scripts/eval_local_ai.py`, with 81 test questions in two sets, to compare local models on your own computer. The [evaluation report](docs/reports/local-ai-evaluation.md) compares the four models: SmolLM3-3B got 154 of 162 answers right, SmolLM2-1.7B 152, Qwen3.5-2B 147 and Qwen3.5-0.8B 134.
+- If the local model starts repeating itself, JARVIS stops it and keeps the answer only up to where the repetition began.
+- Loading the local model doesn't count against an answer's time limit. A question asked while it's still loading waits for it, and if loading takes longer than the limit, JARVIS says "My local AI model is still loading" instead of "that took too long".
 - The AI models page has a **Local model** card with its status and settings; the top bar shows *Local AI ready*.
 
 ### Changed

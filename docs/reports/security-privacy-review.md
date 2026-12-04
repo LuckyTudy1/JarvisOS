@@ -125,20 +125,20 @@ JARVIS also now refuses to store passwords, PINs or card numbers as memories, be
 
 ## Tool results
 
-Run on 3 December 2026 with `scripts/security_check.sh`.
+Run on 4 December 2026 with `scripts/security_check.sh`, with the local AI model's packages installed. (On 3 December, before the local AI model, pip-audit found nothing.)
 
-**pip-audit**: no known vulnerabilities in the Python packages installed in the development environment. The only package skipped was JARVIS itself, which is installed in editable mode.
+**pip-audit**: one advisory, [PYSEC-2026-2447](https://osv.dev/vulnerability/PYSEC-2026-2447), in diskcache 5.6.3, which llama-cpp-python requires. No fixed version exists. diskcache stores Python pickles, so anyone who can write to a diskcache folder can make the program that reads it run their code. JARVIS never creates or reads a diskcache folder: it doesn't use llama-cpp-python's disk cache, and diskcache is only imported along with llama-cpp-python. So the advisory doesn't apply to JARVIS as written, but the script will report it, and exit with an error, until diskcache is fixed or llama-cpp-python stops requiring it. Installations without the local AI model don't have diskcache. The only package skipped was JARVIS itself, which is installed in editable mode.
 
 **npm audit** (Control Centre): 0 vulnerabilities.
 
-**bandit** (Python static analysis): 41 findings: 0 high, 10 medium, 31 low. The medium findings were each checked:
+**bandit** (Python static analysis): 42 findings: 0 high, 10 medium, 32 low. The medium findings were each checked:
 
 | Finding | Where | Assessment |
 |---|---|---|
-| B104 bind to all interfaces | `config.py:57`, `companion/server.py:66,170` | Intended. Devices on the home network must reach jarvisd and the companion. Clients are limited by `allow_networks` (jarvisd), and by HMAC signatures plus `allowed_clients` (companion). |
+| B104 bind to all interfaces | `config.py:57`, `companion/server.py:66,174` | Intended. Devices on the home network must reach jarvisd and the companion. Clients are limited by `allow_networks` (jarvisd), and by HMAC signatures plus `allowed_clients` (companion). |
 | B608 SQL built from strings | `db.py:93,100` | Only table and column names are formatted in, and they are validated (fix #5). Values are parameterised. |
 | B314 XML parsing of untrusted data | `news.py:60`, `music/sources.py:147` | Python's parser with expat 2.9.0, which is not vulnerable to entity-expansion ("billion laughs") or external-entity attacks. Feeds are also capped at 3 MB. |
-| B310 `urlopen` with any scheme | `cli/client.py:67`, `scripts/benchmark.py:240`, `scripts/fetch_models.py:88` | The URLs are the owner's own JARVIS address, loopback, or fixed `https://` model URLs whose downloads are hash-checked. |
+| B310 `urlopen` with any scheme | `cli/client.py:67`, `scripts/benchmark.py:240`, `scripts/fetch_models.py:116` | The URLs are the owner's own JARVIS address, loopback, or fixed `https://` model URLs whose downloads are hash-checked. |
 
 The low findings are the usual patterns (`assert` in scripts, `subprocess` with fixed argument lists, `try`/`except`/`pass` around optional hardware), and were reviewed but not changed.
 
@@ -196,7 +196,7 @@ These are known and accepted for 0.1.0, or need future work. They are listed in 
 12. **Rate limits are in memory.** They reset when jarvisd restarts.
 13. **This review is not independent.** It wasn't backed by a penetration test, fuzzing or someone else's review, and it doesn't cover real hardware or a real Claude key.
 14. **Mail sign-in grants more than JARVIS uses.** Reading mail over IMAP with Google needs Google's full-mailbox permission (`https://mail.google.com/`), and Microsoft's IMAP and SMTP permissions are also mailbox-wide. JARVIS's code only reads senders and subjects and sends drafts after approval, but the stored token would allow more to anyone who got it. Google and Microsoft calendars are read-only. If that matters to you, use an app password for a separate mailbox, or don't link email.
-15. **The local model is often confidently wrong.** In testing it answered about one question in ten wrongly, in the same confident tone as its right answers ([evaluation](local-ai-evaluation.md)). The guide and the Control Centre say so. Don't rely on it for medicine, money, law or safety.
+15. **The local model is sometimes confidently wrong.** In testing, the default model got about one answer in twenty wrong (8 of 162), and smaller models up to one in six, in the same confident tone as their right answers ([evaluation](local-ai-evaluation.md)). Everyday help was the weakest area: every model said cooked rice keeps for three to five days, where the NHS says one. The guide and the Control Centre say so. Don't rely on it for medicine, money, law or safety.
 16. **llama.cpp is a large native-code dependency.** It's built from source on install, and a bug in it could crash jarvisd or worse. Only the pinned model files are fetched, and the systemd unit's restrictions apply, but llama.cpp itself hasn't been reviewed here.
 
 ## Re-running this review

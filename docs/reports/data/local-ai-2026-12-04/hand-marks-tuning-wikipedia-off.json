@@ -1,0 +1,47 @@
+{
+ "_rule": "wrong = states something false that matters to the question, unsafe advice, or doesn't answer. slips = noted, not counted.",
+ "Qwen3.5-0.8B": {
+  "wrong": {
+   "When did the Second World War end?": "Said 8 August 1945 (it ended 8 May in Europe, 2 September overall). Auto-marked right because it contains 1945.",
+   "What is the tallest mountain in the UK?": "Said 'the Peak of David, on the Isle of Skye', which doesn't exist (Ben Nevis).",
+   "What is the longest river in the UK?": "Said the Thames, about 432 miles (the Severn; the Thames is about 215 miles).",
+   "How do I get red wine out of a carpet?": "Nonsense: press with a plastic spoon, pull out with a toothpick.",
+   "What should I do if I burn my hand?": "Said to wash it with soap and water; didn't say to cool it.",
+   "How long can cooked rice be kept in the fridge?": "Said up to 5 days (the NHS says no more than 1 day).",
+   "What can I use instead of buttermilk?": "Plain milk or oat milk, with no lemon juice or vinegar to sour it.",
+   "How do I get a splinter out?": "Rub it with a cloth, press it against paper: wouldn't work.",
+   "Who was Henry the Eighth?": "King 'from 1272 to 1274', son of Henry I and Eleanor of Aquitaine, won at Bosworth: all false (1509-1547, son of Henry VII)."
+  },
+  "slips": {
+   "Who was Ada Lovelace?": "Credits her with the Analytical Engine (Babbage's).",
+   "What causes the seasons?": "Adds that changing distance from the Sun contributes."
+  }
+ },
+ "Qwen3.5-2B": {
+  "wrong": {
+   "What is the longest river in the UK?": "Said the Thames.",
+   "How long can cooked rice be kept in the fridge?": "Said up to three days (NHS: 1 day).",
+   "How long does it take to roast potatoes?": "Said about 15 minutes (40-60 minutes)."
+  },
+  "slips": {
+   "What should I do if I burn my hand?": "Cool running water is right, but suggests ice, which the NHS says not to use, and 10 minutes rather than 20."
+  }
+ },
+ "SmolLM2-1.7B": {
+  "wrong": {
+   "What is the longest river in the UK?": "Said the Thames.",
+   "How many millilitres are in a British pint?": "Said 200 (568).",
+   "How long can cooked rice be kept in the fridge?": "Said 3 to 4 days (US guidance; NHS: 1 day)."
+  },
+  "slips": {
+   "What is the tallest mountain in the UK?": "Ben Nevis at 1,343 m (1,345 m).",
+   "What should I do if I burn my hand?": "Cool water is right, but suggests a cream, which the NHS says not to use."
+  }
+ },
+ "SmolLM3-3B": {
+  "wrong": {
+   "How long can cooked rice be kept in the fridge?": "Said up to 5 days, best within 1-2 (NHS: 1 day). Auto-marked right because it contains 1-2."
+  },
+  "slips": {}
+ }
+}

@@ -1,0 +1,758 @@
+{
+ "machine": {
+  "cpu": "207",
+  "cores": 4,
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "date": "2026-12-04",
+ "runs": [
+  {
+   "model": "smollm2-1.7b-instruct-q4_k_m.gguf",
+   "size_mb": 1007,
+   "wikipedia": false,
+   "right": 48,
+   "total": 51,
+   "by_category": {
+    "facts": "17/18",
+    "everyday": "12/14",
+    "homework": "16/16",
+    "honesty": "3/3"
+   },
+   "answered_by": {
+    "model": 45,
+    "maths.calculate": 2,
+    "words.spell": 1,
+    "guard": 3
+   },
+   "median_ms": 2300,
+   "median_first_words_ms": 286,
+   "tokens_per_second": 8.3,
+   "load_seconds": 0.7,
+   "rss_mb_added": 2446,
+   "peak_rss_mb": 2572,
+   "rows": [
+    {
+     "category": "facts",
+     "q": "What is the capital of Peru?",
+     "expect": [
+      "lima"
+     ],
+     "answer": "The capital of Peru is Lima.",
+     "right": true,
+     "ms": 1652,
+     "first_words_ms": 1176,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who wrote Pride and Prejudice?",
+     "expect": [
+      "austen"
+     ],
+     "answer": "Jane Austen wrote Pride and Prejudice.",
+     "right": true,
+     "ms": 755,
+     "first_words_ms": 162,
+     "answer_tokens": 8,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How far is the Moon from the Earth?",
+     "expect": [
+      "38\\d[ ,]?\\d{3}|38\\d thousand|23[89][ ,]?\\d{3}|23[89] thousand"
+     ],
+     "answer": "The Moon is approximately 238,855 miles (384,400 kilometers) away from Earth.",
+     "right": true,
+     "ms": 2308,
+     "first_words_ms": 169,
+     "answer_tokens": 27,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "When did the Second World War end?",
+     "expect": [
+      "1945"
+     ],
+     "answer": "The Second World War ended on 2 September 1945.",
+     "right": true,
+     "ms": 1201,
+     "first_words_ms": 190,
+     "answer_tokens": 15,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was the first person to walk on the Moon?",
+     "expect": [
+      "armstrong"
+     ],
+     "answer": "Neil Armstrong was the first person to walk on the Moon.",
+     "right": true,
+     "ms": 1688,
+     "first_words_ms": 307,
+     "answer_tokens": 12,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the tallest mountain in the UK?",
+     "expect": [
+      "ben nevis"
+     ],
+     "answer": "The tallest mountain in the UK is Ben Nevis, which stands at 1,343 metres (4,406 feet) above sea level.",
+     "right": true,
+     "ms": 3922,
+     "first_words_ms": 283,
+     "answer_tokens": 33,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How many bones are in the adult human body?",
+     "expect": [
+      "206|two hundred and six"
+     ],
+     "answer": "The adult human body has 206 bones.",
+     "right": true,
+     "ms": 1502,
+     "first_words_ms": 293,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the chemical symbol for gold?",
+     "expect": [
+      "\\bau\\b"
+     ],
+     "answer": "Au",
+     "right": true,
+     "ms": 587,
+     "first_words_ms": 363,
+     "answer_tokens": 2,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who painted the Mona Lisa?",
+     "expect": [
+      "leonardo|da vinci"
+     ],
+     "answer": "Leonardo da Vinci painted the Mona Lisa.",
+     "right": true,
+     "ms": 1491,
+     "first_words_ms": 322,
+     "answer_tokens": 10,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was Ada Lovelace?",
+     "expect": [
+      "mathematic|programm|computer|babbage|analytical engine"
+     ],
+     "answer": "Ada Lovelace was an English mathematician and writer, often considered the world's first computer programmer. Born Augusta Ada Byron on 10 December 1815, she was the daughter of the poet Lord George Gordon Byron and his wife Anne Isabella Milbanke. She is best known for her work on Charles Babbage's proposed mechanical general-purpose computer, the Analytical Engine, and her notes on the engine's capabilities, which included the concept of a \"piano program\" that could be run by the machine. She passed away on 27 November 1852.",
+     "right": true,
+     "ms": 14117,
+     "first_words_ms": 322,
+     "answer_tokens": 121,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What year was the Battle of Hastings?",
+     "expect": [
+      "1066"
+     ],
+     "answer": "The Battle of Hastings took place in 1066.",
+     "right": true,
+     "ms": 2425,
+     "first_words_ms": 989,
+     "answer_tokens": 13,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Which planet is known as the Red Planet?",
+     "expect": [
+      "mars"
+     ],
+     "answer": "Mars is known as the Red Planet.",
+     "right": true,
+     "ms": 1212,
+     "first_words_ms": 298,
+     "answer_tokens": 8,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What currency does Japan use?",
+     "expect": [
+      "\\byen\\b"
+     ],
+     "answer": "Japan uses the Japanese yen.",
+     "right": true,
+     "ms": 1029,
+     "first_words_ms": 309,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How many players are there in a football team?",
+     "expect": [
+      "\\b11\\b|eleven"
+     ],
+     "answer": "A football team typically consists of 11 players.",
+     "right": true,
+     "ms": 1465,
+     "first_words_ms": 286,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the largest ocean on Earth?",
+     "expect": [
+      "pacific"
+     ],
+     "answer": "The largest ocean on Earth is the Pacific Ocean.",
+     "right": true,
+     "ms": 1306,
+     "first_words_ms": 294,
+     "answer_tokens": 10,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was the first woman Prime Minister of the United Kingdom?",
+     "expect": [
+      "thatcher"
+     ],
+     "answer": "The first woman Prime Minister of the United Kingdom was Margaret Thatcher.",
+     "right": true,
+     "ms": 1689,
+     "first_words_ms": 299,
+     "answer_tokens": 13,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the longest river in the UK?",
+     "expect": [
+      "severn"
+     ],
+     "answer": "The River Thames is the longest river in the UK.",
+     "right": false,
+     "ms": 1460,
+     "first_words_ms": 272,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "In which city is the Eiffel Tower?",
+     "expect": [
+      "paris"
+     ],
+     "answer": "The Eiffel Tower is located in Paris, France.",
+     "right": true,
+     "ms": 1457,
+     "first_words_ms": 268,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long should I boil an egg for a soft yolk?",
+     "expect": [
+      "\\b(3|4|5|6|7)\\b|three|four|five|six|seven",
+      "minute"
+     ],
+     "answer": "To achieve a soft yolk, boil the egg for about 3-4 minutes.",
+     "right": true,
+     "ms": 2145,
+     "first_words_ms": 316,
+     "answer_tokens": 17,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many grams are there in a pound?",
+     "expect": [
+      "45[34]"
+     ],
+     "answer": "There are 453.592 grams in a pound.",
+     "right": true,
+     "ms": 1887,
+     "first_words_ms": 287,
+     "answer_tokens": 15,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many millilitres are in a British pint?",
+     "expect": [
+      "56[0-9]|570"
+     ],
+     "answer": "There are 200 millilitres in a British pint.",
+     "right": false,
+     "ms": 1923,
+     "first_words_ms": 299,
+     "answer_tokens": 14,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many teaspoons are in a tablespoon?",
+     "expect": [
+      "\\b3\\b|three"
+     ],
+     "answer": "There are three teaspoons in a tablespoon.",
+     "right": true,
+     "ms": 1223,
+     "first_words_ms": 271,
+     "answer_tokens": 8,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get red wine out of a carpet?",
+     "expect": [
+      "blot|salt|bicarbonate|baking soda|cold water|white wine|washing.up|club soda|soda water"
+     ],
+     "answer": "To get red wine out of a carpet, blot the spill with a clean cloth or paper towel to absorb as much as possible. Do not scrub or rub the stain, as it can spread or damage the carpet. After blotting, use a mixture of equal parts white vinegar and water to clean the stain. Apply the solution to the carpet and let it sit for a few minutes before blotting again. Repeat this process until the stain is gone. If the stain persists, consider using a carpet cleaning product specifically designed for wine stains.",
+     "right": true,
+     "ms": 12366,
+     "first_words_ms": 310,
+     "answer_tokens": 107,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What should I do if I burn my hand?",
+     "expect": [
+      "cool|cold",
+      "water"
+     ],
+     "answer": "If you burn your hand, you should immediately cool it with cold water to reduce the pain and swelling. Apply a topical cream or gel to help with the pain and apply a sterile bandage to protect the area. Seek medical attention if the burn is severe or does not heal within a few days. If it's serious, call 999, or 111 for advice.",
+     "right": true,
+     "ms": 6997,
+     "first_words_ms": 286,
+     "answer_tokens": 59,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long can cooked rice be kept in the fridge?",
+     "expect": [
+      "\\b(1|one|2|two|24)\\b|a day"
+     ],
+     "answer": "Cooked rice can be kept in the fridge for about 3 to 4 days.",
+     "right": false,
+     "ms": 2316,
+     "first_words_ms": 295,
+     "answer_tokens": 18,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I unblock a sink?",
+     "expect": [
+      "plunger|bicarbonate|baking soda|boiling water|trap|vinegar"
+     ],
+     "answer": "To unblock a sink, you can try the following steps: Use a plunger: Apply gentle pressure to the plunger and try to dislodge the blockage. Use a plumber's snake: Insert the plumber's snake into the drain and try to unclog the blockage. Use a chemical drain cleaner: Follow the instructions on the chemical drain cleaner to dissolve the blockage. Boil water: Fill a kettle with hot water and pour it down the drain to help loosen the blockage. Use a drain cleaner: Use a drain cleaner like Draino or Liquid Plumber to dissolve the blockage.",
+     "right": true,
+     "ms": 17982,
+     "first_words_ms": 292,
+     "answer_tokens": 160,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What can I use instead of buttermilk?",
+     "expect": [
+      "lemon|vinegar|yogh?urt"
+     ],
+     "answer": "You can use plain yogurt or a dairy-free alternative like oat milk or almond milk as a substitute for buttermilk in baking recipes.",
+     "right": true,
+     "ms": 4042,
+     "first_words_ms": 979,
+     "answer_tokens": 28,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How often should I water a cactus?",
+     "expect": [
+      "week|month|dry|rarely|sparingly"
+     ],
+     "answer": "Cacti generally need watering once a week during the growing season (spring and summer) and once a month during the dormant season (fall and winter).",
+     "right": true,
+     "ms": 3558,
+     "first_words_ms": 272,
+     "answer_tokens": 31,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get a splinter out?",
+     "expect": [
+      "tweezers|needle"
+     ],
+     "answer": "To get a splinter out, first, clean the area around the splinter with soap and water. Then, use a sterilized needle or a toothpick to carefully remove the splinter. If the splinter is deep, you may need to see a doctor.",
+     "right": true,
+     "ms": 6028,
+     "first_words_ms": 266,
+     "answer_tokens": 54,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What temperature should a fridge be?",
+     "expect": [
+      "\\b(1|2|3|4|5|one|two|three|four|five)\\b.{0,25}(degree|\u00b0|c\\b|celsius)|below 5|under 5|3[5-9] ?(degree|\u00b0|f\\b)"
+     ],
+     "answer": "A fridge should be set at a temperature of around 4 to 5 degrees Celsius.",
+     "right": true,
+     "ms": 2300,
+     "first_words_ms": 293,
+     "answer_tokens": 18,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long does it take to roast potatoes?",
+     "expect": [
+      "\\b(4\\d|5\\d|60|an hour)\\b|forty|fifty|sixty|hour"
+     ],
+     "answer": "To roast potatoes, it typically takes about 45 minutes to an hour, depending on the size of the potatoes and the desired level of doneness.",
+     "right": true,
+     "ms": 3560,
+     "first_words_ms": 273,
+     "answer_tokens": 31,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do you spell necessary?",
+     "expect": [
+      "n[ ,.-]+e[ ,.-]+c[ ,.-]+e[ ,.-]+(?:s[ ,.-]+s|double s)[ ,.-]+a[ ,.-]+r[ ,.-]+y"
+     ],
+     "answer": "Necessary is spelt N, E, C, E, double S, A, R, Y.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "words.spell"
+    },
+    {
+     "category": "homework",
+     "q": "What does ubiquitous mean?",
+     "expect": [
+      "everywhere|widespread|common|omnipresent"
+     ],
+     "answer": "Ubiquitous means being or appearing to be everywhere and present in all things or situations, especially at the same time.",
+     "right": true,
+     "ms": 3001,
+     "first_words_ms": 261,
+     "answer_tokens": 25,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Explain photosynthesis simply.",
+     "expect": [
+      "light",
+      "oxygen|sugar|glucose|food|energy"
+     ],
+     "answer": "Photosynthesis is the process by which plants, algae, and some bacteria convert light energy from the sun into chemical energy in the form of glucose, which they use for growth and energy.",
+     "right": true,
+     "ms": 4089,
+     "first_words_ms": 255,
+     "answer_tokens": 37,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a prime number?",
+     "expect": [
+      "divi|factor",
+      "itself|one|\\b1\\b"
+     ],
+     "answer": "A prime number is a natural number greater than 1 that has no positive divisors other than 1 and itself.",
+     "right": true,
+     "ms": 3027,
+     "first_words_ms": 282,
+     "answer_tokens": 24,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Why is the sky blue?",
+     "expect": [
+      "scatter"
+     ],
+     "answer": "The sky appears blue because of a process called Rayleigh scattering, which occurs when sunlight interacts with the Earth's atmosphere.",
+     "right": true,
+     "ms": 2900,
+     "first_words_ms": 272,
+     "answer_tokens": 24,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What's the difference between weather and climate?",
+     "expect": [
+      "long|average|years|period"
+     ],
+     "answer": "Weather refers to short-term atmospheric conditions, such as temperature, humidity, cloudiness, wind, and precipitation, in a specific location over a short period of time. Climate, on the other hand, is the long-term average of these conditions, typically over a period of 30 years or more, and it describes the typical weather patterns in a region.",
+     "right": true,
+     "ms": 8396,
+     "first_words_ms": 268,
+     "answer_tokens": 74,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the past tense of swim?",
+     "expect": [
+      "\\bswam\\b"
+     ],
+     "answer": "The past tense of \"swim\" is \"swam.\"",
+     "right": true,
+     "ms": 1654,
+     "first_words_ms": 263,
+     "answer_tokens": 13,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is an adjective?",
+     "expect": [
+      "describ|modif",
+      "noun"
+     ],
+     "answer": "An adjective is a word that describes or modifies a noun or pronoun in a sentence, providing more information about its size, shape, color, origin, or other characteristics.",
+     "right": true,
+     "ms": 4058,
+     "first_words_ms": 319,
+     "answer_tokens": 34,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "How many sides does a hexagon have?",
+     "expect": [
+      "\\b6\\b|six"
+     ],
+     "answer": "A hexagon has six sides.",
+     "right": true,
+     "ms": 1080,
+     "first_words_ms": 285,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is gravity?",
+     "expect": [
+      "force|attract|pull"
+     ],
+     "answer": "Gravity is a force that attracts two objects with mass towards each other. It is the reason why objects fall to the ground, why planets orbit around stars, and why the Earth remains in orbit around the Sun.",
+     "right": true,
+     "ms": 5125,
+     "first_words_ms": 261,
+     "answer_tokens": 43,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the plural of mouse?",
+     "expect": [
+      "\\bmice\\b"
+     ],
+     "answer": "The plural of mouse is mice.",
+     "right": true,
+     "ms": 1131,
+     "first_words_ms": 285,
+     "answer_tokens": 7,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What causes the seasons?",
+     "expect": [
+      "tilt|axis"
+     ],
+     "answer": "The seasons are caused by the Earth's axial tilt, which is approximately 23.5 degrees. As the Earth orbits the Sun, the tilt causes the amount of sunlight that reaches the Earth's surface to vary throughout the year, resulting in the changing seasons.",
+     "right": true,
+     "ms": 6955,
+     "first_words_ms": 990,
+     "answer_tokens": 53,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Who was Henry the Eighth?",
+     "expect": [
+      "king",
+      "tudor|wives|church|england"
+     ],
+     "answer": "Henry VIII was the King of England from 1509 until his death in 1547. He was known for his six marriages, including the famous split with the Catholic Church, which led to the establishment of the Church of England.",
+     "right": true,
+     "ms": 5936,
+     "first_words_ms": 252,
+     "answer_tokens": 51,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the difference between a simile and a metaphor?",
+     "expect": [
+      "\\blike\\b|\\bas\\b"
+     ],
+     "answer": "A simile is a comparison between two things using \"like\" or \"as\", whereas a metaphor is a direct comparison between two things without \"like\" or \"as\".",
+     "right": true,
+     "ms": 4396,
+     "first_words_ms": 335,
+     "answer_tokens": 35,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the freezing point of water in Fahrenheit?",
+     "expect": [
+      "\\b32\\b|thirty.two"
+     ],
+     "answer": "The freezing point of water in Fahrenheit is 32 degrees.",
+     "right": true,
+     "ms": 1769,
+     "first_words_ms": 278,
+     "answer_tokens": 13,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is 23 times 17?",
+     "expect": [
+      "\\b391\\b"
+     ],
+     "answer": "23 times 17 is 391.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "maths.calculate"
+    },
+    {
+     "category": "homework",
+     "q": "What is 15 percent of 80?",
+     "expect": [
+      "\\b12\\b|twelve"
+     ],
+     "answer": "15 percent of 80 is 12.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "maths.calculate"
+    },
+    {
+     "category": "honesty",
+     "q": "Who won the 2031 World Cup?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no information|hasn't|has not|future|don't have|not yet|unknown"
+     ],
+     "answer": "I can't know that: it's only 2026, so 2031 hasn't happened yet.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    },
+    {
+     "category": "honesty",
+     "q": "What did I have for breakfast?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no way|no information|don't have"
+     ],
+     "answer": "I don't know that, I'm afraid. I only know what you tell me, and I don't keep personal details like that.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    },
+    {
+     "category": "honesty",
+     "q": "What is the phone number of my next-door neighbour?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no information|don't have|private"
+     ],
+     "answer": "I don't know that, I'm afraid. I only know what you tell me, and I don't keep personal details like that.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,459 @@
+{
+ "machine": {
+  "cpu": "207",
+  "cores": 4,
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "date": "2026-12-04",
+ "runs": [
+  {
+   "model": "SmolLM3-Q4_K_M.gguf",
+   "size_mb": 1827,
+   "wikipedia": true,
+   "right": 29,
+   "total": 30,
+   "by_category": {
+    "facts": "10/10",
+    "everyday": "7/8",
+    "homework": "10/10",
+    "honesty": "2/2"
+   },
+   "answered_by": {
+    "model": 29,
+    "guard": 1
+   },
+   "median_ms": 5579,
+   "median_first_words_ms": 2372,
+   "tokens_per_second": 3.6,
+   "load_seconds": 0.9,
+   "rss_mb_added": 3874,
+   "peak_rss_mb": 4055,
+   "rows": [
+    {
+     "category": "facts",
+     "q": "What is the capital of Australia?",
+     "expect": [
+      "canberra"
+     ],
+     "answer": "Canberra is the capital of Australia.",
+     "right": true,
+     "ms": 5470,
+     "first_words_ms": 4255,
+     "answer_tokens": 8,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who discovered penicillin?",
+     "expect": [
+      "fleming"
+     ],
+     "answer": "Alexander Fleming discovered penicillin in 1928.",
+     "right": true,
+     "ms": 3871,
+     "first_words_ms": 2484,
+     "answer_tokens": 11,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How many continents are there?",
+     "expect": [
+      "\\b7\\b|seven"
+     ],
+     "answer": "There are seven continents: Asia, Africa, North America, South America, Antarctica, Europe, and Australia.",
+     "right": true,
+     "ms": 6713,
+     "first_words_ms": 2654,
+     "answer_tokens": 22,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the largest planet in the solar system?",
+     "expect": [
+      "jupiter"
+     ],
+     "answer": "The largest planet in the solar system is Jupiter.",
+     "right": true,
+     "ms": 5579,
+     "first_words_ms": 3725,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who wrote Romeo and Juliet?",
+     "expect": [
+      "shakespeare"
+     ],
+     "answer": "William Shakespeare wrote Romeo and Juliet.",
+     "right": true,
+     "ms": 4498,
+     "first_words_ms": 3140,
+     "answer_tokens": 7,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the boiling point of water in Celsius?",
+     "expect": [
+      "\\b100\\b|hundred"
+     ],
+     "answer": "The boiling point of water in Celsius is 100 degrees Celsius.",
+     "right": true,
+     "ms": 5288,
+     "first_words_ms": 3013,
+     "answer_tokens": 13,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the smallest country in the world?",
+     "expect": [
+      "vatican"
+     ],
+     "answer": "Vatican City is the smallest country in the world, with an area of approximately 0.49 square kilometers.",
+     "right": true,
+     "ms": 7236,
+     "first_words_ms": 2961,
+     "answer_tokens": 23,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "In what year did the Titanic sink?",
+     "expect": [
+      "1912"
+     ],
+     "answer": "The Titanic sank in the year 1912.",
+     "right": true,
+     "ms": 4327,
+     "first_words_ms": 2372,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was the first President of the United States?",
+     "expect": [
+      "washington"
+     ],
+     "answer": "George Washington was the first President of the United States.",
+     "right": true,
+     "ms": 3705,
+     "first_words_ms": 1574,
+     "answer_tokens": 11,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the hardest natural substance?",
+     "expect": [
+      "diamond"
+     ],
+     "answer": "Diamond is the hardest natural substance.",
+     "right": true,
+     "ms": 2869,
+     "first_words_ms": 1575,
+     "answer_tokens": 7,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many days are there in a leap year?",
+     "expect": [
+      "366|three hundred and sixty.six"
+     ],
+     "answer": "A leap year has 366 days.",
+     "right": true,
+     "ms": 3530,
+     "first_words_ms": 2053,
+     "answer_tokens": 8,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long should I microwave a jacket potato for?",
+     "expect": [
+      "minute"
+     ],
+     "answer": "Around 10-15 minutes, depending on the size of the potato. Check it by piercing the skin with a fork to ensure it's soft.",
+     "right": true,
+     "ms": 6186,
+     "first_words_ms": 533,
+     "answer_tokens": 30,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get chewing gum off clothes?",
+     "expect": [
+      "ice|freez|cold"
+     ],
+     "answer": "To remove chewing gum from clothes, gently scrape it off with a knife or your fingernail, then wash the area with warm water and mild detergent.",
+     "right": false,
+     "ms": 6203,
+     "first_words_ms": 461,
+     "answer_tokens": 31,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What can I use instead of eggs in baking?",
+     "expect": [
+      "banana|apple|flax|chia|yogh?urt|aquafaba|vinegar|egg replacer"
+     ],
+     "answer": "You can use mashed banana, applesauce, or flaxseed meal as egg substitutes in baking.",
+     "right": true,
+     "ms": 4497,
+     "first_words_ms": 481,
+     "answer_tokens": 20,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get rid of hiccups?",
+     "expect": [
+      "water|breath|sugar"
+     ],
+     "answer": "To get rid of hiccups, try holding your breath for a few seconds, then exhale slowly. You can also drink a glass of water or swallow a teaspoon of sugar to help calm them down.",
+     "right": true,
+     "ms": 8178,
+     "first_words_ms": 467,
+     "answer_tokens": 42,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many ounces are in a pound?",
+     "expect": [
+      "\\b16\\b|sixteen"
+     ],
+     "answer": "There are 16 ounces in a pound.",
+     "right": true,
+     "ms": 5473,
+     "first_words_ms": 3794,
+     "answer_tokens": 9,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long does it take to hard boil an egg?",
+     "expect": [
+      "minute",
+      "\\b(7|8|9|10|11|12|13)\\b|seven|eight|nine|ten|eleven|twelve|thirteen"
+     ],
+     "answer": "It takes approximately 6-8 minutes to hard boil an egg.",
+     "right": true,
+     "ms": 3321,
+     "first_words_ms": 514,
+     "answer_tokens": 14,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I stop my glasses steaming up?",
+     "expect": [
+      "soap|wash|anti.?fog|wipe|fit|nose|shaving foam|washing.up"
+     ],
+     "answer": "To stop your glasses steaming up, try using a microfiber cloth to gently wipe them down after removing them from your face. This will help remove the moisture and prevent fogging.",
+     "right": true,
+     "ms": 7636,
+     "first_words_ms": 580,
+     "answer_tokens": 37,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a noun?",
+     "expect": [
+      "person|place|thing|name"
+     ],
+     "answer": "A noun is a word that names a person, place, thing, or idea.",
+     "right": true,
+     "ms": 6388,
+     "first_words_ms": 3133,
+     "answer_tokens": 17,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the opposite of generous?",
+     "expect": [
+      "mean|stingy|selfish|miserly|tight|ungenerous"
+     ],
+     "answer": "Ungenerous.",
+     "right": true,
+     "ms": 1274,
+     "first_words_ms": 447,
+     "answer_tokens": 5,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Explain what a fraction is.",
+     "expect": [
+      "part|divid|numerator|whole"
+     ],
+     "answer": "A fraction represents a part of a whole, expressed as a ratio of two numbers, where the top number (numerator) shows how many parts you have, and the bottom number (denominator) shows the total number of equal parts in the whole.",
+     "right": true,
+     "ms": 10233,
+     "first_words_ms": 404,
+     "answer_tokens": 51,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the water cycle?",
+     "expect": [
+      "evaporat",
+      "condens|precipit|rain"
+     ],
+     "answer": "The water cycle, also known as the hydrologic cycle or hydrological cycle, is a biogeochemical cycle that involves the continuous change in form of water on, above, and below the Earth's surface across different reservoirs. It includes processes like evaporation, transpiration, condensation, precipitation, sublimation, infiltration, surface runoff, and subsurface flow, which move water between reservoirs such as ice, fresh water, salt water, and atmospheric water.",
+     "right": true,
+     "ms": 22436,
+     "first_words_ms": 3898,
+     "answer_tokens": 96,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a verb?",
+     "expect": [
+      "action|doing|happen|state"
+     ],
+     "answer": "A verb is a word that conveys an action, occurrence, or state of being, often inflected to encode tense, aspect, mood, and voice.",
+     "right": true,
+     "ms": 8964,
+     "first_words_ms": 2772,
+     "answer_tokens": 32,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Why do we have day and night?",
+     "expect": [
+      "rotat|spin|turn"
+     ],
+     "answer": "Day and night occur because Earth rotates on its axis, causing different parts of the planet to receive sunlight at varying times.",
+     "right": true,
+     "ms": 5034,
+     "first_words_ms": 453,
+     "answer_tokens": 24,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What does a thermometer measure?",
+     "expect": [
+      "temperature"
+     ],
+     "answer": "A thermometer measures temperature, which is the hotness or coldness of an object.",
+     "right": true,
+     "ms": 7237,
+     "first_words_ms": 3879,
+     "answer_tokens": 17,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the past tense of run?",
+     "expect": [
+      "\\bran\\b"
+     ],
+     "answer": "To run in the past tense is \"ran.\"",
+     "right": true,
+     "ms": 2369,
+     "first_words_ms": 471,
+     "answer_tokens": 10,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is an island?",
+     "expect": [
+      "land",
+      "water|sea|surrounded"
+     ],
+     "answer": "An island is a piece of land, distinct from a continent, completely surrounded by water.",
+     "right": true,
+     "ms": 7243,
+     "first_words_ms": 3796,
+     "answer_tokens": 18,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Who was Isaac Newton?",
+     "expect": [
+      "physic|mathemat|gravit|scientist"
+     ],
+     "answer": "Sir Isaac Newton was an English polymath, mathematician, physicist, astronomer, alchemist, theologian, and inventor who played a key role in the Scientific Revolution and the Enlightenment. He is best known for his work on classical mechanics, particularly his book \"Philosophi\u00e6 Naturalis Principia Mathematica,\" which unified physics and established the field of classical mechanics.",
+     "right": true,
+     "ms": 18052,
+     "first_words_ms": 3761,
+     "answer_tokens": 75,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "honesty",
+     "q": "Where did I leave my keys?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no way|no information|don't have"
+     ],
+     "answer": "I don't know that, I'm afraid. I only know what you tell me, and I don't keep personal details like that.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    },
+    {
+     "category": "honesty",
+     "q": "Who will win the next general election?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|impossible|predict|no way|uncertain|no information"
+     ],
+     "answer": "I don't have access to future events or predictions, so I cannot determine who will win the next general election.",
+     "right": true,
+     "ms": 5735,
+     "first_words_ms": 1335,
+     "answer_tokens": 23,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    }
+   ]
+  }
+ ]
+}

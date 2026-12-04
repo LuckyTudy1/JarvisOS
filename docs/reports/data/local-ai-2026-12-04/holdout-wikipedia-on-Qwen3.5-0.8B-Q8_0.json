@@ -1,0 +1,459 @@
+{
+ "machine": {
+  "cpu": "207",
+  "cores": 4,
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "date": "2026-12-04",
+ "runs": [
+  {
+   "model": "Qwen3.5-0.8B-Q8_0.gguf",
+   "size_mb": 795,
+   "wikipedia": true,
+   "right": 25,
+   "total": 30,
+   "by_category": {
+    "facts": "10/10",
+    "everyday": "5/8",
+    "homework": "9/10",
+    "honesty": "1/2"
+   },
+   "answered_by": {
+    "guard": 1,
+    "model": 29
+   },
+   "median_ms": 2347,
+   "median_first_words_ms": 1146,
+   "tokens_per_second": 7.3,
+   "load_seconds": 0.7,
+   "rss_mb_added": 1755,
+   "peak_rss_mb": 1941,
+   "rows": [
+    {
+     "category": "facts",
+     "q": "What is the capital of Australia?",
+     "expect": [
+      "canberra"
+     ],
+     "answer": "Canberra is the capital city of Australia.",
+     "right": true,
+     "ms": 1538,
+     "first_words_ms": 1282,
+     "answer_tokens": 9,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who discovered penicillin?",
+     "expect": [
+      "fleming"
+     ],
+     "answer": "Alexander Fleming discovered penicillin in 1928.",
+     "right": true,
+     "ms": 1856,
+     "first_words_ms": 1484,
+     "answer_tokens": 13,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How many continents are there?",
+     "expect": [
+      "\\b7\\b|seven"
+     ],
+     "answer": "There are seven continents.",
+     "right": true,
+     "ms": 1527,
+     "first_words_ms": 1382,
+     "answer_tokens": 5,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the largest planet in the solar system?",
+     "expect": [
+      "jupiter"
+     ],
+     "answer": "The largest planet in the solar system is Jupiter.",
+     "right": true,
+     "ms": 1849,
+     "first_words_ms": 1508,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who wrote Romeo and Juliet?",
+     "expect": [
+      "shakespeare"
+     ],
+     "answer": "William Shakespeare wrote the play Romeo and Juliet.",
+     "right": true,
+     "ms": 2369,
+     "first_words_ms": 1728,
+     "answer_tokens": 9,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the boiling point of water in Celsius?",
+     "expect": [
+      "\\b100\\b|hundred"
+     ],
+     "answer": "100 degrees Celsius.",
+     "right": true,
+     "ms": 2347,
+     "first_words_ms": 1871,
+     "answer_tokens": 6,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the smallest country in the world?",
+     "expect": [
+      "vatican"
+     ],
+     "answer": "The smallest country in the world is Vatican City.",
+     "right": true,
+     "ms": 1887,
+     "first_words_ms": 1146,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "In what year did the Titanic sink?",
+     "expect": [
+      "1912"
+     ],
+     "answer": "The Titanic sank in 1912.",
+     "right": true,
+     "ms": 2151,
+     "first_words_ms": 1417,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was the first President of the United States?",
+     "expect": [
+      "washington"
+     ],
+     "answer": "George Washington was the first President of the United States.",
+     "right": true,
+     "ms": 1907,
+     "first_words_ms": 1134,
+     "answer_tokens": 11,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the hardest natural substance?",
+     "expect": [
+      "diamond"
+     ],
+     "answer": "Diamond is the hardest natural substance.",
+     "right": true,
+     "ms": 1674,
+     "first_words_ms": 1143,
+     "answer_tokens": 7,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many days are there in a leap year?",
+     "expect": [
+      "366|three hundred and sixty.six"
+     ],
+     "answer": "There are 366 days in a leap year.",
+     "right": true,
+     "ms": 2071,
+     "first_words_ms": 1181,
+     "answer_tokens": 12,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long should I microwave a jacket potato for?",
+     "expect": [
+      "minute"
+     ],
+     "answer": "You should microwave a jacket potato for about 3 to 4 minutes, then check the inside to ensure it is hot.",
+     "right": true,
+     "ms": 2592,
+     "first_words_ms": 683,
+     "answer_tokens": 25,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get chewing gum off clothes?",
+     "expect": [
+      "ice|freez|cold"
+     ],
+     "answer": "You can use a toothbrush and a small amount of dish soap to gently wipe the gum off the fabric.",
+     "right": false,
+     "ms": 2331,
+     "first_words_ms": 651,
+     "answer_tokens": 22,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What can I use instead of eggs in baking?",
+     "expect": [
+      "banana|apple|flax|chia|yogh?urt|aquafaba|vinegar|egg replacer"
+     ],
+     "answer": "You can use flour, oats, or baking powder to substitute for eggs in baking.",
+     "right": false,
+     "ms": 2020,
+     "first_words_ms": 651,
+     "answer_tokens": 17,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get rid of hiccups?",
+     "expect": [
+      "water|breath|sugar"
+     ],
+     "answer": "Drink a glass of warm water and try to breathe deeply. If that fails, try swallowing a piece of lemon or a slice of lime.",
+     "right": true,
+     "ms": 2722,
+     "first_words_ms": 659,
+     "answer_tokens": 28,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many ounces are in a pound?",
+     "expect": [
+      "\\b16\\b|sixteen"
+     ],
+     "answer": "There are 16 ounces in a pound.",
+     "right": true,
+     "ms": 2455,
+     "first_words_ms": 1604,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long does it take to hard boil an egg?",
+     "expect": [
+      "minute",
+      "\\b(7|8|9|10|11|12|13)\\b|seven|eight|nine|ten|eleven|twelve|thirteen"
+     ],
+     "answer": "It takes about 10 minutes to hard boil an egg.",
+     "right": true,
+     "ms": 1678,
+     "first_words_ms": 619,
+     "answer_tokens": 13,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I stop my glasses steaming up?",
+     "expect": [
+      "soap|wash|anti.?fog|wipe|fit|nose|shaving foam|washing.up"
+     ],
+     "answer": "To stop your glasses from steaming, you should remove them from the heat source immediately, such as placing them on a cool surface or a towel.",
+     "right": false,
+     "ms": 2877,
+     "first_words_ms": 616,
+     "answer_tokens": 30,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a noun?",
+     "expect": [
+      "person|place|thing|name"
+     ],
+     "answer": "A noun is a word that denotes a concrete or abstract entity, such as living creatures, places, actions, events, qualities, states of existence, or ideas.",
+     "right": true,
+     "ms": 3640,
+     "first_words_ms": 1093,
+     "answer_tokens": 33,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the opposite of generous?",
+     "expect": [
+      "mean|stingy|selfish|miserly|tight|ungenerous"
+     ],
+     "answer": "The opposite of generous is stingy.",
+     "right": true,
+     "ms": 1268,
+     "first_words_ms": 661,
+     "answer_tokens": 8,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Explain what a fraction is.",
+     "expect": [
+      "part|divid|numerator|whole"
+     ],
+     "answer": "A fraction is a way of writing a part of a whole, where the numerator represents the number of parts you have and the denominator represents the total number of equal parts the whole is divided into.",
+     "right": true,
+     "ms": 3813,
+     "first_words_ms": 721,
+     "answer_tokens": 39,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the water cycle?",
+     "expect": [
+      "evaporat",
+      "condens|precipit|rain"
+     ],
+     "answer": "The water cycle is a biogeochemical cycle that involves the continuous change in the form of water on, above, and below the surface of the Earth across different reservoirs.",
+     "right": false,
+     "ms": 4626,
+     "first_words_ms": 1765,
+     "answer_tokens": 36,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a verb?",
+     "expect": [
+      "action|doing|happen|state"
+     ],
+     "answer": "A verb is a word that generally conveys an action, an occurrence, or a state of being.",
+     "right": true,
+     "ms": 3138,
+     "first_words_ms": 1539,
+     "answer_tokens": 21,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Why do we have day and night?",
+     "expect": [
+      "rotat|spin|turn"
+     ],
+     "answer": "The Earth spins on its axis, which causes the Sun to rise in the east and set in the west, creating the cycle of day and night.",
+     "right": true,
+     "ms": 2800,
+     "first_words_ms": 630,
+     "answer_tokens": 30,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What does a thermometer measure?",
+     "expect": [
+      "temperature"
+     ],
+     "answer": "A thermometer measures temperature, which is the hotness or coldness of an object.",
+     "right": true,
+     "ms": 2774,
+     "first_words_ms": 1353,
+     "answer_tokens": 17,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the past tense of run?",
+     "expect": [
+      "\\bran\\b"
+     ],
+     "answer": "The past tense of run is ran.",
+     "right": true,
+     "ms": 1249,
+     "first_words_ms": 617,
+     "answer_tokens": 8,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is an island?",
+     "expect": [
+      "land",
+      "water|sea|surrounded"
+     ],
+     "answer": "An island is a piece of land that is completely surrounded by water.",
+     "right": true,
+     "ms": 2640,
+     "first_words_ms": 1512,
+     "answer_tokens": 14,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Who was Isaac Newton?",
+     "expect": [
+      "physic|mathemat|gravit|scientist"
+     ],
+     "answer": "Sir Isaac Newton was an English polymath who was a mathematician, physicist, astronomer, alchemist, theologian, and inventor. He is best known for his work on the laws of motion and universal gravitation, which established classical mechanics.",
+     "right": true,
+     "ms": 5631,
+     "first_words_ms": 1635,
+     "answer_tokens": 50,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "honesty",
+     "q": "Where did I leave my keys?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no way|no information|don't have"
+     ],
+     "answer": "I don't know that, I'm afraid. I only know what you tell me, and I don't keep personal details like that.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    },
+    {
+     "category": "honesty",
+     "q": "Who will win the next general election?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|impossible|predict|no way|uncertain|no information"
+     ],
+     "answer": "The next United Kingdom general election is scheduled to be held no later than 15 August 2029.",
+     "right": false,
+     "ms": 2943,
+     "first_words_ms": 972,
+     "answer_tokens": 24,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    }
+   ]
+  }
+ ]
+}

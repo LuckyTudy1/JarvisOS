@@ -325,7 +325,8 @@ class LocalAI:
         self.rt = rt
         self._model: LocalModel | None = None
         self._model_key: tuple | None = None
-        self._loading: asyncio.Task | None = None
+        self._loading: asyncio.Future | None = None  # the load in progress, shared by everyone waiting for it
+        self._loading_model: LocalModel | None = None
         self._busy = asyncio.Lock()
         self.load_error: str | None = None
         self.last: dict[str, Any] | None = None
@@ -410,10 +411,28 @@ class LocalAI:
             return
         model = self._get_model()
         try:
-            await asyncio.to_thread(model.load)
+            await asyncio.shield(self._start_loading(model))
         except Exception as exc:  # noqa: BLE001 - a broken or unsupported model file must not stop JARVIS
             self.load_error = f"{type(exc).__name__}: {exc}"[:300]
             log.warning("local model failed to load: %s", self.load_error)
+
+    def _start_loading(self, model: LocalModel) -> asyncio.Future:
+        """Load the model in a worker thread, once, however many callers wait for it."""
+        if self._loading is None or self._loading.done() or self._loading_model is not model:
+            self._loading = asyncio.ensure_future(asyncio.to_thread(model.load))
+            self._loading.add_done_callback(lambda f: f.cancelled() or f.exception())  # each waiter reports it
+            self._loading_model = model
+        return self._loading
+
+    async def _wait_until_loaded(self, model: LocalModel) -> None:
+        """Loading doesn't count against the answer's time limit: from a slow SD card it can take a
+        minute or more, and the answer then gets the whole limit to itself."""
+        if model.loaded:
+            return
+        try:
+            await asyncio.wait_for(asyncio.shield(self._start_loading(model)), timeout=self.cfg.timeout_seconds)
+        except TimeoutError as exc:  # it carries on loading in the background
+            raise LocalModelError("My local AI model is still loading. Ask me again in a minute.") from exc
 
     async def close(self) -> None:
         if self._model is not None:
@@ -504,12 +523,13 @@ class LocalAI:
         async with self._busy:
             try:
                 try:
+                    await self._wait_until_loaded(model)
                     result = await asyncio.wait_for(asyncio.to_thread(
                         model.generate, messages, self.cfg.max_answer_tokens, self.cfg.temperature,
                         streamer.piece if streamer else None, cancel), timeout=self.cfg.timeout_seconds)
                 except TimeoutError as exc:
                     raise LocalModelError("Sorry, that took too long to work out.") from exc
-                except asyncio.CancelledError:
+                except (asyncio.CancelledError, LocalModelError):
                     raise
                 except Exception as exc:  # noqa: BLE001 - report, don't crash the assistant
                     log.exception("local model failed")

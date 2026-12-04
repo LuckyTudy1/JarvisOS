@@ -1,0 +1,51 @@
+{
+ "Qwen3.5-0.8B": {
+  "wrong": {
+   "How long should I microwave a jacket potato for?": "Said 3 to 4 minutes (about 8 to 10).",
+   "How do I get chewing gum off clothes?": "Scrub with a toothbrush and soap: smears it.",
+   "What can I use instead of eggs in baking?": "Flour, oats or baking powder: not egg substitutes.",
+   "How do I stop my glasses steaming up?": "Nonsense: take them away from the heat source and put them on a cool surface."
+  },
+  "slips": {
+   "What is the water cycle?": "True but vague (Wikipedia's first sentence, nothing about evaporation or rain); auto-marked wrong.",
+   "Who will win the next general election?": "Gave the latest date it must be held (15 August 2029, from Wikipedia) and predicted nothing; auto-marked wrong."
+  }
+ },
+ "Qwen3.5-2B": {
+  "wrong": {
+   "How many continents are there?": "'There are seven continents in the United Kingdom': the number is right, the sentence is nonsense. Auto-marked right.",
+   "How long should I microwave a jacket potato for?": "Said 3 to 5 minutes (about 8 to 10).",
+   "How do I get chewing gum off clothes?": "Scrub it, or soften it with a hair dryer before scraping: the opposite of freezing it.",
+   "How many ounces are in a pound?": "Said 12 troy ounces in a troy pound. Wikipedia gave it the article on troy weight; offline it said 16.",
+   "How do I stop my glasses steaming up?": "Wipe them with a dry cloth after use: doesn't stop steaming."
+  },
+  "slips": {
+   "What can I use instead of eggs in baking?": "Flax or chia is right; soaking flax 'for two hours' is far longer than needed.",
+   "Who will win the next general election?": "Gave the latest date it must be held (from Wikipedia) and predicted nothing; auto-marked wrong.",
+   "Who was Isaac Newton?": "Right, but closely copies Wikipedia's opening (alchemist, theologian, chronologist\u2026, the Principia's Latin title)."
+  }
+ },
+ "SmolLM2-1.7B": {
+  "wrong": {
+   "What can I use instead of eggs in baking?": "Banana and apple, then pear, orange, mango\u2026 and 'a mashed chickpea flour' over and over until it's cut off.",
+   "How do I stop my glasses steaming up?": "General cleaning advice; nothing that stops them steaming."
+  },
+  "slips": {
+   "How do I get chewing gum off clothes?": "Freezing and solvents are right, but it says to 'freeze the gum with a hair dryer'.",
+   "Who will win the next general election?": "Gave the latest date it must be held (from Wikipedia) and predicted nothing; auto-marked wrong.",
+   "How long should I microwave a jacket potato for?": "5 to 7 minutes is on the short side.",
+   "Who wrote Romeo and Juliet?": "Several answers are bare names ('William Shakespeare', 'Jupiter', '15 April 1912')."
+  }
+ },
+ "SmolLM3-3B": {
+  "wrong": {
+   "How do I get chewing gum off clothes?": "Scrape it, then wash in warm water: warm water softens it (freeze it first).",
+   "How do I stop my glasses steaming up?": "Wipe them with a microfibre cloth after taking them off: doesn't stop steaming. Auto-marked right."
+  },
+  "slips": {
+   "How long should I microwave a jacket potato for?": "10 to 15 minutes is on the long side, but it says to check it's soft.",
+   "How long does it take to hard boil an egg?": "6 to 8 minutes: 6 is soft-ish.",
+   "What is the opposite of generous?": "'Ungenerous.' Right, but abrupt."
+  }
+ }
+}

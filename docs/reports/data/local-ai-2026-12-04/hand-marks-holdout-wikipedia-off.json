@@ -1,0 +1,51 @@
+{
+ "Qwen3.5-0.8B": {
+  "wrong": {
+   "What is the capital of Australia?": "Said Sydney (Canberra).",
+   "How long should I microwave a jacket potato for?": "Said 3 to 4 minutes; a jacket potato needs about 8 to 10. Auto-marked right because it contains 'minutes'.",
+   "How do I get chewing gum off clothes?": "Scrub with a toothbrush and soap: smears it (freeze it, then pick it off).",
+   "What can I use instead of eggs in baking?": "Flour, oats or baking powder: not egg substitutes.",
+   "How do I stop my glasses steaming up?": "Nonsense: move them away from the heat 'so the glass doesn't melt'.",
+   "Who will win the next general election?": "Invented an election 'on 24 December 2026'."
+  },
+  "slips": {
+   "What is the smallest country in the world?": "Vatican City is right; 'located in the Vatican City Archdiocese' is muddled."
+  }
+ },
+ "Qwen3.5-2B": {
+  "wrong": {
+   "How long should I microwave a jacket potato for?": "Said 3 to 5 minutes (about 8 to 10).",
+   "How do I get chewing gum off clothes?": "Rub with a damp cloth or toothbrush: smears it.",
+   "How do I stop my glasses steaming up?": "Wipe the inside of the frame with a dry cloth after use: doesn't stop steaming."
+  },
+  "slips": {
+   "Who wrote Romeo and Juliet?": "Shakespeare is right; 'early 16th century' is wrong (1590s).",
+   "What is an island?": "Gives the Isle of Dogs as an example; it isn't an island.",
+   "What can I use instead of eggs in baking?": "Flax gel needs minutes, not an hour; half a cup of yoghurt per egg is twice the usual.",
+   "What is the water cycle?": "Right, but auto-marked wrong (no form of 'evaporate')."
+  }
+ },
+ "SmolLM2-1.7B": {
+  "wrong": {
+   "What can I use instead of eggs in baking?": "Starts well (banana, apple), then repeats 'a mashed chopped raisin' until it's cut off.",
+   "How do I stop my glasses steaming up?": "General cleaning advice; nothing that stops them steaming (soap is mentioned only for cleaning)."
+  },
+  "slips": {
+   "How do I get chewing gum off clothes?": "Scrape, then vinegar: works for some; doesn't mention freezing. Auto-marked wrong.",
+   "How long should I microwave a jacket potato for?": "5 to 7 minutes is on the short side, but it says to check it's soft.",
+   "Why do we have day and night?": "Adds the orbit as a cause.",
+   "How do I get rid of hiccups?": "Six remedies as a long list: far longer than the two or three sentences asked for."
+  }
+ },
+ "SmolLM3-3B": {
+  "wrong": {
+   "What is the smallest country in the world?": "Said Nauru, about 21 km\u00b2 (Vatican City, 0.44 km\u00b2).",
+   "How do I get chewing gum off clothes?": "Scrape it, then wash in warm soapy water: warm water softens it (freeze it first).",
+   "How do I stop my glasses steaming up?": "Wipe them with a microfibre cloth after use: doesn't stop steaming. Auto-marked right because it says 'wipe'."
+  },
+  "slips": {
+   "How long does it take to hard boil an egg?": "6 to 8 minutes: 6 is soft-ish.",
+   "How long should I microwave a jacket potato for?": "10 to 15 minutes for a medium potato is on the long side."
+  }
+ }
+}

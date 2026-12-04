@@ -108,6 +108,7 @@ Any other GGUF chat model can be used by putting it in `<data>/models/llm/` and 
 | *Not installed*: "The local AI model isn't installed on this computer" | Run `sudo deploy/install.sh --local-ai` |
 | "The local AI model file … hasn't been downloaded" | Run `fetch_models.py --local-ai --no-speech` (above) |
 | "The local AI model couldn't be loaded" | Usually not enough memory, or a damaged file. Delete the file in `<data>/models/llm/` and fetch it again; check `free -h` |
+| "My local AI model is still loading" | JARVIS loads the model when it starts, which can take a minute or more from an SD card. Ask again shortly. The time limit for loading is `ai.local.timeout_seconds`, separate from the answer's own |
 | "Sorry, that took too long to work out" | The computer is busy or slow. Try a shorter question, set **Answer length** on the Voice page to *concise*, or raise `ai.local.timeout_seconds` |
 | Answers are slow to start | Turn off *Check Wikipedia first*, set **Answer length** to *concise*, or try `smollm2` ([other models](#other-models)) |
 | Answers are wrong about facts | Small models get things wrong; *Check Wikipedia first* fixes some mistakes and causes others. Claude, if connected, is more reliable ("use Haiku for this: …") |

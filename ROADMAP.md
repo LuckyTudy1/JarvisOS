@@ -19,7 +19,8 @@ Everything here is implemented and covered by automated tests. "Live" means it w
 
 ## Completed since 0.1.0 (unreleased)
 
-- **Local AI model** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md)): everyday questions answered on the JARVIS computer by a small Apache-2.0 model through llama.cpp, with Wikipedia as a reference when online; exact sums and spellings; honesty guards for personal and future questions; a 999/111 note on first-aid answers; Claude kept for big jobs. Four models evaluated on 81 questions, 30 of them held out ([evaluation](docs/reports/local-ai-evaluation.md)). Tested on the 4-core development machine only.
+- **Local AI model** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md)): everyday questions answered on the JARVIS computer by a small Apache-2.0 model through llama.cpp, with Wikipedia as a reference when online; exact sums and spellings; honesty guards for personal and future questions; a 999/111 note on first-aid answers; Claude kept for big jobs. Four models evaluated on 81 questions, 30 of them held out, with every answer marked by hand ([evaluation](docs/reports/local-ai-evaluation.md)): SmolLM3-3B, the default, got 154 of 162 right. Answers that start repeating themselves are stopped. Tested on the 4-core development machine only.
+- **A purple pulsing ring and *Thinking…*** while JARVIS works out an answer, on any device's light ring, in the Control Centre and on `jarvis-device`'s terminal.
 
 ## Under development
 
@@ -46,7 +47,9 @@ Roughly in order of value.
 - **Creating and editing routines by voice**, not just listing, running and switching them on and off.
 - **Continuous integration** that runs the tests, lint, type checks and the browser test on every push, including on ARM.
 - **More music and smart-home sources** as plugins: another streaming service, MQTT, Zigbee2MQTT.
-- **More local models evaluated**, such as Phi-4-mini (MIT) and IBM Granite (Apache 2.0), and a bigger held-out question set, so the default model is chosen on more than 81 questions.
+- **More local models evaluated**, such as Phi-4-mini (MIT) and IBM Granite (Apache 2.0), and a bigger held-out question set, so the default model is chosen on more than 81 questions. On a Raspberry Pi 4, SmolLM2-1.7B may be the better default if SmolLM3 proves too slow.
+- **Better Wikipedia article choice** for the local model. In the evaluation, a misleading article broke as many answers as a good one fixed (Mercury for "the Red Planet").
+- **Better everyday help from the local model**, its weakest area: for example, a short list of checked food-safety facts (cooked rice keeps one day, not three to five) given to the model with matching questions.
 - **An offline reference** for the local model (a compact Wikipedia extract), so facts are checked without the internet too.
 - **Claude services** (research, coding, projects, existing chats) through `jarvis.ai.services`, if and when Anthropic offers a supported way for an app like JARVIS to use them.
 
@@ -56,7 +59,7 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 
 - **Not tested on real hardware:** no Echo Dot, no microphone, no ARM computer, no booted systemd.
 - **Claude needs a paid API key.** No legitimate free route exists for a third-party app. The local AI model covers everyday questions for free.
-- **The local AI model is often confidently wrong** about details, like any small model. Check anything that matters; first-aid answers point to 999 and 111.
+- **The local AI model is sometimes confidently wrong** about details, like any small model: about one answer in twenty in the evaluation, mostly everyday help. Check anything that matters; first-aid answers point to 999 and 111.
 - **The Control Centre uses plain HTTP** unless you add a certificate. HTTPS with an Echo Dot is untested.
 - **Plugins aren't sandboxed.** Install only plugins you trust; installing one needs an approval.
 - **Voice is not authentication.** Anyone near a microphone can use the voice-level features, including asking Claude questions up to the spending cap.

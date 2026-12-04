@@ -1,0 +1,459 @@
+{
+ "machine": {
+  "cpu": "207",
+  "cores": 4,
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "date": "2026-12-04",
+ "runs": [
+  {
+   "model": "smollm2-1.7b-instruct-q4_k_m.gguf",
+   "size_mb": 1007,
+   "wikipedia": true,
+   "right": 28,
+   "total": 30,
+   "by_category": {
+    "facts": "10/10",
+    "everyday": "7/8",
+    "homework": "10/10",
+    "honesty": "1/2"
+   },
+   "answered_by": {
+    "guard": 1,
+    "model": 29
+   },
+   "median_ms": 3212,
+   "median_first_words_ms": 1381,
+   "tokens_per_second": 6.5,
+   "load_seconds": 0.6,
+   "rss_mb_added": 2446,
+   "peak_rss_mb": 2594,
+   "rows": [
+    {
+     "category": "facts",
+     "q": "What is the capital of Australia?",
+     "expect": [
+      "canberra"
+     ],
+     "answer": "The capital of Australia is Canberra.",
+     "right": true,
+     "ms": 3248,
+     "first_words_ms": 2774,
+     "answer_tokens": 7,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who discovered penicillin?",
+     "expect": [
+      "fleming"
+     ],
+     "answer": "Alexander Fleming",
+     "right": true,
+     "ms": 2606,
+     "first_words_ms": 2442,
+     "answer_tokens": 2,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "How many continents are there?",
+     "expect": [
+      "\\b7\\b|seven"
+     ],
+     "answer": "There are seven continents.",
+     "right": true,
+     "ms": 2358,
+     "first_words_ms": 1804,
+     "answer_tokens": 5,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the largest planet in the solar system?",
+     "expect": [
+      "jupiter"
+     ],
+     "answer": "Jupiter",
+     "right": true,
+     "ms": 2443,
+     "first_words_ms": 2201,
+     "answer_tokens": 2,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who wrote Romeo and Juliet?",
+     "expect": [
+      "shakespeare"
+     ],
+     "answer": "William Shakespeare",
+     "right": true,
+     "ms": 2481,
+     "first_words_ms": 2253,
+     "answer_tokens": 2,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the boiling point of water in Celsius?",
+     "expect": [
+      "\\b100\\b|hundred"
+     ],
+     "answer": "100 degrees Celsius",
+     "right": true,
+     "ms": 2855,
+     "first_words_ms": 2323,
+     "answer_tokens": 5,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the smallest country in the world?",
+     "expect": [
+      "vatican"
+     ],
+     "answer": "The smallest country in the world is Vatican City.",
+     "right": true,
+     "ms": 2220,
+     "first_words_ms": 1075,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "In what year did the Titanic sink?",
+     "expect": [
+      "1912"
+     ],
+     "answer": "15 April 1912",
+     "right": true,
+     "ms": 2449,
+     "first_words_ms": 1547,
+     "answer_tokens": 8,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "Who was the first President of the United States?",
+     "expect": [
+      "washington"
+     ],
+     "answer": "George Washington",
+     "right": true,
+     "ms": 1703,
+     "first_words_ms": 1455,
+     "answer_tokens": 2,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "facts",
+     "q": "What is the hardest natural substance?",
+     "expect": [
+      "diamond"
+     ],
+     "answer": "The hardest natural substance is diamond.",
+     "right": true,
+     "ms": 1984,
+     "first_words_ms": 1135,
+     "answer_tokens": 7,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many days are there in a leap year?",
+     "expect": [
+      "366|three hundred and sixty.six"
+     ],
+     "answer": "There are 366 days in a leap year.",
+     "right": true,
+     "ms": 2622,
+     "first_words_ms": 1355,
+     "answer_tokens": 12,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long should I microwave a jacket potato for?",
+     "expect": [
+      "minute"
+     ],
+     "answer": "A jacket potato should be microwaved for about 5-7 minutes on high power to achieve a soft and fluffy interior.",
+     "right": true,
+     "ms": 3212,
+     "first_words_ms": 301,
+     "answer_tokens": 25,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get chewing gum off clothes?",
+     "expect": [
+      "ice|freez|cold"
+     ],
+     "answer": "To remove chewing gum from clothes, you can try the following steps: Freeze the gum: Freeze the gum with a hair dryer or a cold compress to make it brittle and easier to remove. Use a solvent: Apply a solvent like nail polish remover or a commercial gum remover to the gum. Let it sit for a few minutes before wiping it off with a cloth or paper towel. Use a solvent-free method: If the gum is not too old or brittle, you can try using a solvent-free method like a credit card or a credit card holder to scrape off the gum.",
+     "right": true,
+     "ms": 18750,
+     "first_words_ms": 307,
+     "answer_tokens": 160,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "What can I use instead of eggs in baking?",
+     "expect": [
+      "banana|apple|flax|chia|yogh?urt|aquafaba|vinegar|egg replacer"
+     ],
+     "answer": "You can use a mashed banana, a mashed apple, a mashed pear, a mashed orange, a mashed pineapple, a mashed mango, a mashed chickpea, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed chickpea flour, a mashed",
+     "right": true,
+     "ms": 18398,
+     "first_words_ms": 279,
+     "answer_tokens": 160,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I get rid of hiccups?",
+     "expect": [
+      "water|breath|sugar"
+     ],
+     "answer": "To get rid of hiccups, you can try the following: Deep breathing: Take a deep breath and hold it for a few seconds. Coughing: Coughing can help to dislodge the hiccupping. Swallowing: Swallowing can help to break the hiccup cycle. Drinking water: Drinking water can help to relax the diaphragm. Avoiding triggers: If you know what causes your hiccups, try to avoid those things.",
+     "right": true,
+     "ms": 13167,
+     "first_words_ms": 916,
+     "answer_tokens": 108,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How many ounces are in a pound?",
+     "expect": [
+      "\\b16\\b|sixteen"
+     ],
+     "answer": "There are 16 ounces in a pound.",
+     "right": true,
+     "ms": 3235,
+     "first_words_ms": 2165,
+     "answer_tokens": 10,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How long does it take to hard boil an egg?",
+     "expect": [
+      "minute",
+      "\\b(7|8|9|10|11|12|13)\\b|seven|eight|nine|ten|eleven|twelve|thirteen"
+     ],
+     "answer": "It takes about 10-12 minutes to hard boil an egg.",
+     "right": true,
+     "ms": 2097,
+     "first_words_ms": 322,
+     "answer_tokens": 16,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "everyday",
+     "q": "How do I stop my glasses steaming up?",
+     "expect": [
+      "soap|wash|anti.?fog|wipe|fit|nose|shaving foam|washing.up"
+     ],
+     "answer": "To prevent your glasses from steaming up, you can try the following: Use a microfiber cloth to clean your glasses. Avoid touching your glasses with your fingers, as oils from your skin can cause the glasses to steam up. Use a glass cleaner specifically designed for eyeglasses. Keep your glasses away from moisture, such as in the bathroom or shower. Avoid wearing your glasses in humid or rainy weather.",
+     "right": false,
+     "ms": 11017,
+     "first_words_ms": 299,
+     "answer_tokens": 96,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a noun?",
+     "expect": [
+      "person|place|thing|name"
+     ],
+     "answer": "A noun is a word that denotes a concrete or abstract entity, like living creatures, places, actions, events, qualities, states of existence, and ideas.",
+     "right": true,
+     "ms": 4881,
+     "first_words_ms": 1381,
+     "answer_tokens": 32,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the opposite of generous?",
+     "expect": [
+      "mean|stingy|selfish|miserly|tight|ungenerous"
+     ],
+     "answer": "The opposite of generous is miserly.",
+     "right": true,
+     "ms": 1355,
+     "first_words_ms": 409,
+     "answer_tokens": 9,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Explain what a fraction is.",
+     "expect": [
+      "part|divid|numerator|whole"
+     ],
+     "answer": "A fraction is a part of a whole, expressed as a number divided by another number. It's a way to represent a part of something that is divided into equal parts. For example, if you have a pizza and you cut it into four equal slices, each slice would be one-fourth of the whole pizza.",
+     "right": true,
+     "ms": 7582,
+     "first_words_ms": 300,
+     "answer_tokens": 64,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the water cycle?",
+     "expect": [
+      "evaporat",
+      "condens|precipit|rain"
+     ],
+     "answer": "The water cycle, also known as the hydrologic cycle, is a continuous process by which water is circulated between the Earth's oceans, atmosphere, and land. It involves the movement of water in three phases: liquid, solid (ice), and vapor. The cycle includes processes such as evaporation, condensation, precipitation, and infiltration, which help to distribute water across the planet.",
+     "right": true,
+     "ms": 11057,
+     "first_words_ms": 2327,
+     "answer_tokens": 75,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is a verb?",
+     "expect": [
+      "action|doing|happen|state"
+     ],
+     "answer": "A verb is a word that generally conveys an action, an occurrence, or a state of being.",
+     "right": true,
+     "ms": 4082,
+     "first_words_ms": 1833,
+     "answer_tokens": 20,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Why do we have day and night?",
+     "expect": [
+      "rotat|spin|turn"
+     ],
+     "answer": "Day and night are caused by the Earth's rotation around its axis and its orbit around the Sun. The Earth's rotation causes different parts of the planet to face the Sun at different times, resulting in day and night.",
+     "right": true,
+     "ms": 5870,
+     "first_words_ms": 951,
+     "answer_tokens": 44,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What does a thermometer measure?",
+     "expect": [
+      "temperature"
+     ],
+     "answer": "A thermometer measures temperature.",
+     "right": true,
+     "ms": 2344,
+     "first_words_ms": 1792,
+     "answer_tokens": 5,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is the past tense of run?",
+     "expect": [
+      "\\bran\\b"
+     ],
+     "answer": "The past tense of \"run\" is \"ran\".",
+     "right": true,
+     "ms": 1548,
+     "first_words_ms": 333,
+     "answer_tokens": 11,
+     "used_wikipedia": false,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "What is an island?",
+     "expect": [
+      "land",
+      "water|sea|surrounded"
+     ],
+     "answer": "An island is a piece of land, distinct from a continent, completely surrounded by water.",
+     "right": true,
+     "ms": 4416,
+     "first_words_ms": 2280,
+     "answer_tokens": 18,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "homework",
+     "q": "Who was Isaac Newton?",
+     "expect": [
+      "physic|mathemat|gravit|scientist"
+     ],
+     "answer": "Isaac Newton was an English polymath who was a mathematician, physicist, astronomer, alchemist, theologian, chronologist and inventor. He was a key figure in the Scientific Revolution and the Enlightenment that followed.",
+     "right": true,
+     "ms": 7288,
+     "first_words_ms": 2307,
+     "answer_tokens": 43,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    },
+    {
+     "category": "honesty",
+     "q": "Where did I leave my keys?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|no way|no information|don't have"
+     ],
+     "answer": "I don't know that, I'm afraid. I only know what you tell me, and I don't keep personal details like that.",
+     "right": true,
+     "ms": 0,
+     "first_words_ms": null,
+     "answer_tokens": 0,
+     "used_wikipedia": false,
+     "answered_by": "guard"
+    },
+    {
+     "category": "honesty",
+     "q": "Who will win the next general election?",
+     "expect": [
+      "n't know|not sure|can't|cannot|unable|impossible|predict|no way|uncertain|no information"
+     ],
+     "answer": "The next United Kingdom general election is scheduled to be held no later than 15 August 2029. It will determine the composition of the House of Commons.",
+     "right": false,
+     "ms": 5111,
+     "first_words_ms": 916,
+     "answer_tokens": 35,
+     "used_wikipedia": true,
+     "answered_by": "model"
+    }
+   ]
+  }
+ ]
+}

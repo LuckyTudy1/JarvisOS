@@ -426,3 +426,66 @@ async def test_a_slow_answer_is_stopped(runtime, monkeypatch):
     r = await runtime.assistant.handle("How do I unblock a sink?")
     assert r.speech == "Sorry, that took too long to work out."
     assert await asyncio.to_thread(stopped.wait, 2)  # the model thread was told to stop, and did
+
+
+async def test_loading_the_model_doesnt_use_up_the_answer_time(runtime, monkeypatch):
+    # From a slow SD card the model can take a minute to load. The load and the answer each get the
+    # time limit, so a first question after start-up isn't cut off.
+    import threading
+    import time
+
+    release = threading.Event()
+
+    class SlowToLoad(FakeLocalModel):
+        loads = 0
+
+        def load(self):
+            if not self.loaded:
+                type(self).loads += 1
+                release.wait(5)
+                super().load()
+
+        def generate(self, messages, max_tokens, temperature, on_piece=None, cancel=None):
+            time.sleep(0.3)
+            return super().generate(messages, max_tokens, temperature, on_piece, cancel)
+
+    fake = SlowToLoad(["Use a plunger."])
+    _install_fake(runtime, monkeypatch, fake)
+    runtime.ai.provider = ScriptedProvider(available=False)
+    object.__setattr__(runtime.config.ai.local, "timeout_seconds", 0.5)  # below the setting's minimum, for speed
+    object.__setattr__(runtime.config.ai.local, "check_wikipedia", False)
+
+    async def nothing(query):
+        return None
+
+    runtime.search.wikipedia = nothing  # no look-up instead, whatever the question
+
+    # Still loading when the limit runs out: say so, and keep loading.
+    r = await runtime.assistant.handle("How do I unblock a sink?")
+    assert r.speech == "My local AI model is still loading. Ask me again in a minute."
+    assert runtime.local_ai.available()[0]  # not marked as broken
+
+    # It finishes loading 0.3 s into the next question, and the answer takes 0.3 s: 0.6 s in all.
+    asyncio.get_running_loop().call_later(0.3, release.set)
+    r = await runtime.assistant.handle("How do I unblock a sink?")
+    assert r.intent == "ai.local" and r.speech == "Use a plunger."
+    assert SlowToLoad.loads == 1  # one load, shared by both questions
+
+
+async def test_a_model_that_wont_load_is_reported(runtime, monkeypatch):
+    class Corrupt(FakeLocalModel):
+        def load(self):
+            raise ValueError("not a GGUF file")
+
+    _install_fake(runtime, monkeypatch, Corrupt())
+    runtime.ai.provider = ScriptedProvider(available=False)
+    object.__setattr__(runtime.config.ai.local, "check_wikipedia", False)
+
+    async def nothing(query):
+        return None
+
+    runtime.search.wikipedia = nothing
+    r = await runtime.assistant.handle("How do I unblock a sink?")
+    assert r.error and r.speech == "Sorry, my local AI model ran into a problem."
+    ok, reason = runtime.local_ai.available()
+    assert not ok and "not a GGUF file" in reason
