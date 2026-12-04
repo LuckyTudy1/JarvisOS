@@ -26,7 +26,8 @@ These work without Claude or the internet unless marked.
 | News (internet) | "what's the news", "technology headlines" |
 | Music | "play Radio 4" (internet), "play some jazz" (internet radio by default, or your own music files), "stop the music", "volume 5" |
 | Smart home (Home Assistant) | "turn off the kitchen lights" |
-| Your routines | whatever phrase you gave a routine, such as "good night" |
+| Your routines | whatever phrase you gave a routine, such as "good night"; "what routines do I have", "turn off the movie time routine", "turn it back on" with "turn on the movie time routine" |
+| Quiet mode | "quiet mode", "turn off quiet mode", "is quiet mode on". Until 07:00 (`voice.quiet_until`): no chimes, softer speech, no routine announcements. Alarms and timers still ring. "Goodnight" turns it on too |
 | Conversations | "forget this conversation", "remember that the spare key is under the plant pot", "what have you saved" |
 | Claude (needs a key) | any other question; "use Sonnet for this: plan a week of dinners"; "think hard about…"; "what model are you using" |
 | Training | "start voice training", "stop voice training" |

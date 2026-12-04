@@ -22,7 +22,8 @@ import re
 import time
 from typing import TYPE_CHECKING, Any
 
-from .audio import SPEAKER_RATE
+from ..quiet import QUIET_GAIN_DB
+from .audio import SPEAKER_RATE, AudioClip, apply_gain_db
 from .leds import animation_for
 from .providers.base import ProviderUnavailable
 from .sounds import cue
@@ -89,9 +90,15 @@ class VoicePipeline:
         snd = self.cfg.voice.sounds
         if not snd.enabled or not self.device.has("speaker"):
             return
+        if name != "alarm" and self._quiet():
+            return  # quiet mode: no chimes, but alarms and timers still ring
         mapped = {"activation": snd.activation, "confirmation": snd.confirmation, "notification": snd.notification,
                   "startup": snd.startup, "error": snd.error, "alarm": snd.alarm}.get(name, name)
         await self.device.play_audio(cue(mapped, SPEAKER_RATE, snd.volume), channel="speech")
+
+    def _quiet(self) -> bool:
+        quiet = getattr(self.rt, "quiet", None)
+        return bool(quiet and quiet.active())
 
     def _publish(self, topic: str, **data: Any) -> None:
         self.rt.events.publish_nowait(topic, {"device_id": self.device.id, **data}, source="voice")
@@ -322,6 +329,8 @@ class VoicePipeline:
         clip = await self.rt.voice.synthesize(text)
         self.metrics["tts_ms"] = (time.monotonic() - t) * 1000
         clip = clip.resampled(SPEAKER_RATE)
+        if self._quiet():
+            clip = AudioClip(apply_gain_db(clip.pcm, QUIET_GAIN_DB), clip.rate)
         if self._interrupt.is_set():
             return
         await self.device.play_audio(clip, channel="speech")

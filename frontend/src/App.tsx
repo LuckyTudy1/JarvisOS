@@ -174,6 +174,22 @@ function Shell() {
   );
 }
 
+// Quiet mode ("Jarvis, quiet mode", or a bedtime routine): shown while it is on, with a way to end it.
+function QuietBadge() {
+  const quiet = useApi<{ on: boolean; until: string | null; ends_at: string }>("/assistant/quiet", { poll: 60000, topics: ["quiet."] });
+  if (!quiet.data?.on) return null;
+  return (
+    <span className="row gap small">
+      <Badge tone="info" title="No chimes, softer speech and no routine announcements. Alarms and timers still ring.">
+        Quiet mode until {quiet.data.ends_at}
+      </Badge>
+      <Button variant="ghost" small onClick={() => void api.put("/assistant/quiet", { on: false }).then(quiet.reload)}>
+        End
+      </Button>
+    </span>
+  );
+}
+
 function SessionShell(props: {
   route: string;
   go: (id: string) => void;
@@ -223,6 +239,7 @@ function SessionShell(props: {
               Claude {props.aiOk ? "connected" : props.aiOk === false ? "not connected" : "…"}
             </Badge>
           </span>
+          <QuietBadge />
           <span className="spacer" />
           <Button variant={props.pendingCount ? "primary" : "ghost"} small onClick={props.onApprovals} aria-label="Approvals">
             <span className="row gap">

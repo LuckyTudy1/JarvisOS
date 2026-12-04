@@ -63,6 +63,8 @@ const ACTIONS: Record<string, { label: string; make: () => Obj }> = {
   wait: { label: "Wait", make: () => ({ type: "wait", seconds: 5 }) },
   command: { label: "Run a voice command", make: () => ({ type: "command", text: "" }) },
   run_routine: { label: "Run another routine", make: () => ({ type: "run_routine", name: "" }) },
+  next_alarm: { label: "Say when the next alarm is", make: () => ({ type: "next_alarm" }) },
+  quiet_mode: { label: "Quiet mode", make: () => ({ type: "quiet_mode", on: true }) },
 };
 
 export default function Automations() {
@@ -571,6 +573,15 @@ function ActionFields({ value: a, onChange, routineNames }: { value: Obj; onChan
       return num("Seconds (max 600)", "seconds", 0, 600);
     case "command":
       return text("Command", "text", "what's on my calendar tomorrow");
+    case "quiet_mode":
+      return (
+        <Field label="Quiet mode" hint="No chimes, softer speech and no announcements until the morning. Alarms and timers still ring.">
+          <select value={a.on === false ? "off" : "on"} onChange={(e) => onChange({ ...a, on: e.target.value === "on" })}>
+            <option value="on">Turn on</option>
+            <option value="off">Turn off</option>
+          </select>
+        </Field>
+      );
     case "run_routine":
       return (
         <Field label="Routine">

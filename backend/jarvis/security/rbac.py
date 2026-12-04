@@ -39,6 +39,7 @@ PERMISSIONS: dict[str, str] = {
     "music.control": "Control music playback",
     "automations.read": "View routines",
     "automations.manage": "Create and edit routines",
+    "automations.toggle": "List routines and turn them on or off (also by voice)",
     "plugins.read": "View plugins",
     "plugins.manage": "Install, enable and remove plugins",
     "updates.read": "View versions and updates",
@@ -56,7 +57,7 @@ PERMISSIONS: dict[str, str] = {
 
 _MEMBER = {
     "system.read", "config.read", "devices.read", "voice.use", "voice.train", "ai.use",
-    "scheduler.use", "integrations.read", "smarthome.control", "music.control", "automations.read",
+    "scheduler.use", "integrations.read", "smarthome.control", "music.control", "automations.read", "automations.toggle",
     "plugins.read", "updates.read", "terminal.use", "computer.control", "tasks.use", "memories.manage",
 }
 _CHILD = {"voice.use", "ai.use", "scheduler.use", "music.control", "smarthome.control", "system.read",
@@ -93,7 +94,7 @@ SENSITIVE_ACTIONS: dict[str, str] = {
 VOICE_ROLE = "voice"
 VOICE_PERMISSIONS = frozenset({
     "voice.use", "voice.train", "ai.use", "scheduler.use", "music.control", "smarthome.control", "system.read",
-    "tasks.use", "computer.control", "devices.read",
+    "tasks.use", "computer.control", "devices.read", "automations.toggle",
 })
 # The linked calendar and mailbox belong to whoever linked them. Owners and admins can read them;
 # a member only if the owner names them in ``security.personal_data_users``; children and

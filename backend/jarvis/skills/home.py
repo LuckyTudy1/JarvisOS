@@ -40,6 +40,49 @@ async def routine(ctx: SkillContext) -> Reply:
     return Reply(f"I don't have a routine called {name}. You can create one in the Control Centre.")
 
 
+def _and(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+@skill("routine.list", "routine.enable", permission="automations.toggle")
+async def routine_settings(ctx: SkillContext) -> Reply:
+    """Routines are built in the Control Centre; by voice they can be listed and turned on or off."""
+    engine = getattr(ctx.rt, "automations", None)
+    routines = engine.list() if engine is not None else []
+    if ctx.intent.name == "routine.list":
+        if not routines:
+            return Reply("You don't have any routines yet. You can create them in the Control Centre.")
+        names = [r["name"] + ("" if r["enabled"] else " (turned off)") for r in routines]
+        return Reply(f"You have {len(routines)} routine{'s' if len(routines) != 1 else ''}: {_and(names)}.")
+    name = str(ctx.slots.get("name", "")).strip()
+    wanted = bool(ctx.slots.get("enabled"))
+    routine = engine.find(name) if engine is not None else None
+    if routine is None and engine is not None:  # "the goodnight routine" may name it by its phrase
+        routine = next((r for r in routines for t in r["definition"]["triggers"]
+                        if t["type"] == "phrase" and name in t["phrases"]), None)
+    if routine is None:
+        return Reply(f"I don't have a routine called {name}.")
+    state = "on" if wanted else "off"
+    if routine["enabled"] == wanted:
+        return Reply(f"The {routine['name']} routine is already {state}.")
+    engine.set_enabled(routine["id"], wanted)
+    ctx.rt.audit.record(ctx.principal.username, "automation.enable" if wanted else "automation.disable",
+                        routine["name"], "ok", {"via": ctx.source})
+    return Reply(f"Okay, the {routine['name']} routine is {state}.")
+
+
+@skill("quiet.on", "quiet.off", "quiet.status", permission="voice.use")
+async def quiet_mode(ctx: SkillContext) -> Reply:
+    quiet = ctx.rt.quiet
+    if ctx.intent.name == "quiet.on":
+        until = quiet.turn_on(by=ctx.principal.username)
+        return Reply(f"Quiet mode is on until {speak_time(until, ctx.now())}. Alarms and timers will still ring.")
+    if ctx.intent.name == "quiet.off":
+        return Reply("Quiet mode is off." if quiet.turn_off(by=ctx.principal.username) else "Quiet mode wasn't on.")
+    until = quiet.until()
+    return Reply(f"Yes, until {speak_time(until, ctx.now())}." if until else "No, quiet mode is off.")
+
+
 async def _good_morning(ctx: SkillContext) -> Reply:
     from .core import spoken_date
 
@@ -63,7 +106,8 @@ async def _goodnight(ctx: SkillContext) -> Reply:
         await rt.music.stop()
     nxt = rt.scheduler.next_alarm()
     alarm = f" Your alarm is set for {speak_time(nxt.local_due(), ctx.now())}." if nxt else " You don't have an alarm set."
-    return Reply(f"Goodnight.{alarm}")
+    until = rt.quiet.turn_on(by=ctx.principal.username)
+    return Reply(f"Goodnight.{alarm} Quiet mode is on until {speak_time(until, ctx.now())}.")
 
 
 @skill("computer.open", "computer.stats", "computer.lock", permission="computer.control")

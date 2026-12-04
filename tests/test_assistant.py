@@ -191,3 +191,25 @@ def test_passwords_pins_and_cards_are_not_remembered(owner_client, runtime):
     r = owner_client.post("/api/v1/assistant/memories", json={"text": "the wifi password is Blue-Fox-77"})
     assert r.status_code == 400
     assert runtime.conversations.memories() == []
+
+
+def test_quiet_mode(owner_client, runtime, monkeypatch):
+    from datetime import datetime, timedelta
+
+    r = ask(owner_client, "Jarvis, quiet mode")["speech"]
+    assert r.startswith("Quiet mode is on until") and r.endswith("Alarms and timers will still ring.")
+    assert runtime.quiet.active()
+    assert ask(owner_client, "is quiet mode on")["speech"].startswith("Yes, until")
+    st = owner_client.get("/api/v1/assistant/quiet").json()
+    until = datetime.fromisoformat(st["until"])
+    assert st["on"] and (until.hour, until.minute) == (7, 0) and st["ends_at"] == "07:00"
+    # it ends by itself
+    monkeypatch.setattr(runtime.quiet, "_now", lambda: until + timedelta(minutes=1))
+    assert owner_client.get("/api/v1/assistant/quiet").json()["on"] is False
+    monkeypatch.undo()
+    assert owner_client.put("/api/v1/assistant/quiet", json={"on": True}).json()["on"] is True
+    assert ask(owner_client, "turn off quiet mode")["speech"] == "Quiet mode is off."
+    assert ask(owner_client, "turn off quiet mode")["speech"] == "Quiet mode wasn't on."
+    # the built-in goodnight (no routine called Goodnight) confirms the alarm and turns it on
+    r = ask(owner_client, "goodnight")["speech"]
+    assert "You don't have an alarm set." in r and "Quiet mode is on until" in r and runtime.quiet.active()

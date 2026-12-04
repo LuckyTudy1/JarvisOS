@@ -24,7 +24,7 @@ Turn **Enabled** off to keep a routine without it running.
 |---|---|
 | When I say… | Someone says one of its phrases (up to 10) after "Jarvis". A routine's phrase takes over from JARVIS's own command with the same words, so a routine called "good morning" replaces the built-in morning briefing. Two routines can't share a phrase |
 | At a time | It's that time (24-hour clock, the household's time zone), on the days you tick, or every day if you tick none |
-| When something happens | A JARVIS event happens, such as `alarm.stopped`, `timer.finished`, `reminder.due`, `device.connected`, `device.disconnected` or `music.playing`. **Only when** narrows it, for example `{"reason": "dismissed"}` so that snoozing an alarm doesn't count |
+| When something happens | A JARVIS event happens, such as `alarm.stopped`, `timer.finished`, `reminder.due`, `device.connected`, `device.disconnected`, `music.playing` or `quiet.changed`. **Only when** narrows it, for example `{"reason": "dismissed"}` so that snoozing an alarm doesn't count |
 | Only when run by hand | You press **Run** on the Automations page |
 
 Every routine can be started with **Run**, whatever its triggers.
@@ -55,8 +55,20 @@ Every routine can be started with **Run**, whatever its triggers.
 | Wait | Pauses for up to 10 minutes before the next action |
 | Run a voice command | Does anything you could say, such as "set an alarm for 7am" or "what's the time" |
 | Run another routine | Runs a routine by name |
+| Say when the next alarm is | "Your next alarm is at 7 a.m.", or that there isn't one |
+| Quiet mode | Turns quiet mode on (until 07:00, or `voice.quiet_until`) or off. While it's on there are no chimes, speech is softer and *Announce on speakers* is skipped. Alarms and timers still ring |
 
 If an action fails, the rest still run, and the run is marked *partial*. **Recent runs** shows what each action did.
+
+## Routines by voice
+
+Routines are built on the Automations page. By voice you can:
+
+- run one: say its phrase, or "run the movie time routine";
+- list them: "what routines do I have";
+- turn one off and on again: "turn off the movie time routine", "turn on the movie time routine". A routine that is off doesn't run on its phrase, time or event until it's turned back on. Each change is in the audit trail.
+
+Anyone near a speaker can do these, like setting a timer. Creating, changing and deleting routines needs the Control Centre.
 
 ## What routines are allowed to do
 
@@ -78,7 +90,7 @@ A routine runs with the same permissions as someone speaking to a device, whoeve
 
 **Good morning** (an example on the page): say "good morning"; JARVIS says good morning, gives the weather, today's agenda (if allowed) and three UK headlines.
 
-**Goodnight**: say "goodnight" or "good night"; music stops, the lights go off, and JARVIS says goodnight.
+**Goodnight** (the brief's bedtime routine): say "goodnight" or "good night"; the lights go off, music stops, JARVIS reads tomorrow's agenda (if allowed), says when the next alarm is, turns on quiet mode and says goodnight. Without a routine called Goodnight, "goodnight" still stops the music, says when the alarm is and turns on quiet mode.
 
 **Weekday wake-up briefing**: when you switch off an alarm (not snooze it) between 05:00 and 10:00 on a weekday, JARVIS gives the weather and your agenda.
 

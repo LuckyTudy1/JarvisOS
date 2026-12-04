@@ -25,6 +25,7 @@ The setup code works once. After that, `jarvis setup` refuses, and new people ar
 
 - **Live** means the page is receiving updates from JARVIS as they happen.
 - **Claude connected / not connected** shows whether Claude can be used.
+- **Quiet mode until 07:00** appears while quiet mode is on; **End** turns it off.
 - **Approvals** lists actions waiting for an owner or admin: sending an email, installing a plugin or update, restoring a backup, changing permissions. The count shows how many are waiting, and a new request opens the list straight away. **Approve…** asks for your password or PIN; **Deny** refuses. Requests expire after 5 minutes by default.
 - Your name and role, and **Sign out**.
 

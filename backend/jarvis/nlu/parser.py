@@ -255,6 +255,18 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
     r(r"^(?:cancel|delete|remove|clear) (?:all )?(?:my |the )?(?P<what>.*?)\s*reminders?$",
       lambda m, t, n: _i("reminder.cancel", query=m.group("what") or None, all="all" in t))
 
+    # ---- quiet mode and routine settings (before volume and smart home, which also say "turn on/off")
+    r(r"^(?:(?:turn|switch|put) on|activate|enable|start|go into|go to) (?:the )?(?:quiet|night) mode$|"
+      r"^(?:quiet|night) mode(?: on)?$", lambda m, t, n: _i("quiet.on"))
+    r(r"^(?:(?:turn|switch) off|deactivate|disable|end|stop|cancel|leave|come out of) (?:the )?(?:quiet|night) mode$|"
+      r"^(?:quiet|night) mode off$", lambda m, t, n: _i("quiet.off"))
+    r(r"^(?:is|are you in) (?:the )?(?:quiet|night) mode(?: on)?$", lambda m, t, n: _i("quiet.status"))
+    r(r"^(?:what|which) routines (?:do (?:i|we) have|are there|have (?:i|we) got)$|"
+      r"^(?:list|tell me|what are) (?:my |the |all |all my |all the )?routines$", lambda m, t, n: _i("routine.list"))
+    r(r"^(?:(?:turn|switch) (?P<on>on|off)|(?P<en>enable|disable|pause|resume)) (?:my |the )?(?P<name>.+?) routine$",
+      lambda m, t, n: _i("routine.enable", name=m.group("name"),
+                         enabled=m.group("on") == "on" if m.group("on") else m.group("en") in ("enable", "resume")))
+
     # ---- volume
     def vol_set(m, t, n):
         level_txt = m.group("level")

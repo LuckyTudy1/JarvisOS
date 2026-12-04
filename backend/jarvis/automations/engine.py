@@ -39,6 +39,7 @@ from ..nlu.parser import normalise
 from ..scheduler import next_occurrence
 from ..security.auth import Principal
 from ..security.rbac import VOICE_ROLE
+from ..nlu.numbers import speak_time
 from ..services import Service
 from ..skills.base import Reply
 
@@ -51,9 +52,9 @@ DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 TRIGGER_TYPES = {"phrase", "time", "event", "manual"}
 CONDITION_TYPES = {"time_between", "days", "device_online", "music_playing", "home_state"}
 ACTION_TYPES = {"say", "notify", "weather", "news", "agenda", "smarthome", "music", "music_stop", "volume", "wait",
-                "timer", "command", "run_routine"}
+                "timer", "command", "run_routine", "next_alarm", "quiet_mode"}
 EVENT_TOPIC_ALLOW = re.compile(r"^(timer|alarm|reminder|device|music|voice|schedule|ai|system|plugin|automation|"
-                               r"integration)\.[a-z_.*]+$|^\*$")
+                               r"integration|quiet)\.[a-z_.*]+$|^\*$")
 
 
 class AutomationError(ValueError):
@@ -152,6 +153,8 @@ def validate(defn: dict[str, Any]) -> dict[str, Any]:
             raise AutomationError("a command action needs the words to run")
         if kind == "run_routine" and not str(a.get("name", "")).strip():
             raise AutomationError("run_routine needs the routine's name")
+        if kind == "quiet_mode":
+            a["on"] = bool(a.get("on", True))
         out_a.append(a)
     return {"name": name, "description": str(defn.get("description", ""))[:300], "triggers": out_t,
             "conditions": out_c, "actions": out_a, "device": defn.get("device") or "trigger"}
@@ -405,7 +408,22 @@ class AutomationEngine(Service):
         if kind == "say":
             rc.spoken.append(str(a["text"]))
         elif kind == "notify":
+            if rt.quiet.active():
+                rc.log.append("notify: not announced, because quiet mode is on")
+                return
             await rt.devices.announce(str(a["text"]), target, a.get("sound", "notification"))
+        elif kind == "next_alarm":
+            now = datetime.now(ZoneInfo(rt.config.general.timezone))
+            nxt = rt.scheduler.next_alarm()
+            rc.spoken.append(f"Your next alarm is at {speak_time(nxt.local_due(), now)}." if nxt
+                             else "You don't have an alarm set.")
+        elif kind == "quiet_mode":
+            if a["on"]:
+                until = rt.quiet.turn_on(by=f"routine:{d['name']}")
+                rc.log.append(f"quiet_mode: on until {until.strftime('%H:%M')}")
+            else:
+                rt.quiet.turn_off(by=f"routine:{d['name']}")
+                rc.log.append("quiet_mode: off")
         elif kind == "weather":
             res = await rt.weather.answer(a.get("day", "today"), "general", a.get("location"))
             rc.spoken.append(res["speech"])
@@ -475,9 +493,11 @@ def builtin_examples() -> list[dict[str, Any]]:
         {"name": "Good morning", "triggers": [{"type": "phrase", "phrases": ["good morning"]}],
          "actions": [{"type": "say", "text": "Good morning."}, {"type": "weather"}, {"type": "agenda"},
                      {"type": "news", "category": "uk", "count": 3}]},
+        # The brief's bedtime routine (§20).
         {"name": "Goodnight", "triggers": [{"type": "phrase", "phrases": ["goodnight", "good night"]}],
-         "actions": [{"type": "music_stop"}, {"type": "smarthome", "target": "lights", "action": "off"},
-                     {"type": "say", "text": "Goodnight."}]},
+         "actions": [{"type": "smarthome", "target": "lights", "action": "off"}, {"type": "music_stop"},
+                     {"type": "agenda", "day": "tomorrow"}, {"type": "next_alarm"},
+                     {"type": "quiet_mode", "on": True}, {"type": "say", "text": "Goodnight."}]},
         {"name": "Weekday wake-up briefing", "triggers": [{"type": "event", "topic": "alarm.stopped",
                                                            "match": {"reason": "dismissed"}}],
          "conditions": [{"type": "days", "days": ["mon", "tue", "wed", "thu", "fri"]},

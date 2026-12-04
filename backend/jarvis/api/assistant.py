@@ -46,6 +46,24 @@ def forget_all(rt: JarvisRuntime = Depends(get_runtime), principal: Principal = 
     return {"forgotten": n}
 
 
+class QuietBody(BaseModel):
+    on: bool
+
+
+@router.get("/quiet")
+def quiet_status(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("voice.use"))):
+    return rt.quiet.status()
+
+
+@router.put("/quiet")
+def quiet_set(body: QuietBody, rt: JarvisRuntime = Depends(get_runtime), p: Principal = Depends(require("voice.use"))):
+    if body.on:
+        rt.quiet.turn_on(by=p.username)
+    else:
+        rt.quiet.turn_off(by=p.username)
+    return rt.quiet.status()
+
+
 @router.get("/memories")
 def memories(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("memories.manage"))):
     return rt.conversations.memories(500)

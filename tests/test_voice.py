@@ -347,6 +347,35 @@ async def test_each_device_can_have_its_own_wake_sensitivity(voice_rig, owner_cl
     assert rt.devices.wake_threshold(dev.id) is None and pipe._wake_detector().threshold == 0.5
 
 
+
+async def test_quiet_mode_mutes_chimes_and_softens_speech(voice_rig):
+    rt, dev, pipe = voice_rig
+    peaks = []
+
+    async def play(clip, channel="speech"):
+        peaks.append(int(np.abs(np.frombuffer(clip.pcm, dtype=np.int16)).max()))
+
+    class LoudTTS(FakeTTS):
+        async def synthesize(self, text):
+            return AudioClip(tone(0.2, 440, rate=48000), 48000)
+
+    dev.play_audio = play
+    rt.voice.tts = LoudTTS()
+    await pipe.play_cue("activation")
+    await pipe._speak_one("Hello.")
+    normal_speech = peaks[-1]
+    assert len(peaks) == 2 and normal_speech > 1000
+    rt.quiet.turn_on()
+    await pipe.play_cue("activation")
+    assert len(peaks) == 2  # no chime
+    await pipe.play_cue("alarm")
+    assert len(peaks) == 3  # alarms and timers still ring
+    await pipe._speak_one("Hello.")
+    assert peaks[-1] == pytest.approx(normal_speech * 10 ** (-10 / 20), rel=0.02)  # 10 dB quieter
+    rt.quiet.turn_off()
+    await pipe._speak_one("Hello.")
+    assert peaks[-1] == normal_speech
+
 async def test_mute_buttons_and_interrupt(voice_rig):
     rt, dev, pipe = voice_rig
     await dev.press("mute", muted=True)

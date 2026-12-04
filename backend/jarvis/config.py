@@ -134,6 +134,8 @@ class VoiceConfig(_Section):
     personality: Literal["professional", "professional_witty", "friendly"] = "professional_witty"
     follow_up_seconds: float = Field(0.0, ge=0, le=15)  # >0 keeps mic open for a follow-up
     duck_music_db: float = Field(-18.0, ge=-60, le=0)
+    # Quiet mode ("Jarvis, quiet mode", or a routine) ends by itself at this time (24-hour clock).
+    quiet_until: str = Field("07:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     training_completed: bool = False
     # A new installation starts in voice training mode (brief §7) until someone finishes or stops
     # training once. Training can always be started again by asking.

@@ -84,12 +84,14 @@ def assemble(rt: "JarvisRuntime") -> None:
     from .terminal import Terminal
     from .terminal_features import register_feature_commands
     from .voice.engines import VoiceEngines
+    from .quiet import QuietMode
     from .voice.training import TrainingManager
 
     cfg = lambda: rt.config  # noqa: E731
     rt.shutdown_hooks = []
     rt.scheduler = Scheduler(rt.db, rt.events, cfg)
     rt.conversations = ConversationManager(rt.db, cfg)
+    rt.quiet = QuietMode(rt)
     rt.training = TrainingManager(rt.db, cfg)
     rt.voice = VoiceEngines(rt)
     rt.ai = AIService(rt, ClaudeProvider(rt.secrets, rt.environ))

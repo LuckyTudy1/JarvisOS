@@ -188,3 +188,58 @@ async def test_agenda_action_follows_the_voice_calendar_rule(runtime, monkeypatc
     r = eng.save({"name": "Evening", "actions": [{"type": "agenda", "day": "tomorrow"}]})
     await eng.run_routine(r["id"], RunContext("manual"))
     assert asked[1] - asked[0] == timedelta(days=1)
+
+
+def voice():
+    return Principal(user_id=None, username="voice@Kitchen", role="voice", kind="voice")
+
+
+async def test_routines_can_be_listed_and_turned_on_and_off_by_voice(runtime):
+    """Brief §20: routines are configured through the dashboard and by voice. By voice they can be
+    listed, run, and turned off and on again; building and editing them is in the Control Centre."""
+    eng = runtime.automations
+    eng.save({"name": "Movie time", "triggers": [{"type": "phrase", "phrases": ["film night"]}],
+              "actions": [{"type": "say", "text": "Enjoy the film."}]})
+    eng.save({"name": "Tea", "triggers": [{"type": "manual"}], "actions": [{"type": "say", "text": "Tea."}]})
+    say = lambda text: runtime.assistant.handle(text, principal=voice())  # noqa: E731
+    assert (await say("what routines do I have")).speech == "You have 2 routines: Movie time and Tea."
+    assert (await say("Jarvis, turn off the movie time routine")).speech == "Okay, the Movie time routine is off."
+    assert not eng.find("Movie time")["enabled"]
+    assert (await say("film night")).speech != "Enjoy the film."  # its phrase no longer runs it
+    assert (await say("list my routines")).speech == "You have 2 routines: Movie time (turned off) and Tea."
+    assert (await say("disable the movie time routine")).speech == "The Movie time routine is already off."
+    assert (await say("turn on the film night routine")).speech == "Okay, the Movie time routine is on."  # by phrase
+    assert (await say("film night")).speech == "Enjoy the film."
+    assert (await say("turn off the kettle routine")).speech == "I don't have a routine called kettle."
+    audit = runtime.db.query("SELECT actor, action, target FROM audit_log WHERE action LIKE 'automation.%'")
+    assert {"actor": "voice@Kitchen", "action": "automation.disable", "target": "Movie time"} in audit
+    # children and guests can't, when signed in to the Control Centre
+    guest = Principal(user_id=9, username="guest", role="guest", kind="user")
+    r = await runtime.assistant.handle("turn off the tea routine", principal=guest)
+    assert eng.find("Tea")["enabled"] and "not allowed" in r.speech.lower()
+
+
+async def test_bedtime_routine_from_the_brief(runtime):
+    """Brief §20's bedtime example: lights off, stop music, tomorrow's schedule, confirm the next
+    alarm, quiet mode. (Lights and calendar aren't linked here, so those steps say so in the log.)"""
+    from jarvis.automations.engine import builtin_examples
+
+    eng = runtime.automations
+    goodnight = next(e for e in builtin_examples() if e["name"] == "Goodnight")
+    eng.save(goodnight)
+    tomorrow = datetime.now(UTC) + timedelta(days=1)
+    runtime.scheduler.create_alarm(tomorrow.replace(hour=7, minute=0, second=0, microsecond=0))
+    r = await runtime.assistant.handle("good night", principal=voice())
+    assert r.speech.startswith("Your next alarm is at") and r.speech.endswith("Goodnight.")
+    assert runtime.quiet.active()
+    log = eng.runs()[0]["log"]
+    assert any(line.startswith("quiet_mode: on until 07:00") for line in log)
+    assert any("agenda:" in line for line in log)  # skipped: calendar isn't shared by voice
+    # while quiet, routines don't make announcements
+    eng.save({"name": "Ping", "triggers": [{"type": "manual"}], "actions": [{"type": "notify", "text": "Ping"}]})
+    await eng.run_routine(eng.find("Ping")["id"], RunContext(trigger="manual"))
+    assert "notify: not announced, because quiet mode is on" in eng.runs()[0]["log"]
+    eng.save({"name": "Morning", "triggers": [{"type": "manual"}],
+              "actions": [{"type": "quiet_mode", "on": False}, {"type": "next_alarm"}]})
+    await eng.run_routine(eng.find("Morning")["id"], RunContext(trigger="manual"))
+    assert not runtime.quiet.active()
