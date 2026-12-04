@@ -50,6 +50,8 @@ def test_lookup_queries_are_only_for_questions_about_the_world():
     assert lookup_query("What language do you speak?") is None
     assert lookup_query("How long does it take to roast potatoes?") is None  # everyday help
     assert lookup_query("How long is the River Nile?") == "river nile"
+    assert lookup_query("What is the longest river in the UK?") == "longest river in united kingdom"
+    assert lookup_query("What is the past tense of swim?") is None  # grammar is wording too
     assert lookup_query("What does ubiquitous mean?") is None  # wording: the model knows it
 
 

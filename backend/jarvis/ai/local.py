@@ -106,6 +106,7 @@ def lookup_query(question: str) -> str | None:
     # Filler words make the search match the wrong article ("sides does a hexagon have" finds
     # "Saturn's hexagon"; "sides hexagon" finds "Hexagon").
     query = " ".join(w for w in query.split() if w not in _FILLER).strip()
+    query = re.sub(r"\buk\b", "united kingdom", query)  # Wikipedia's titles say "United Kingdom"
     return query if len(query) >= 3 else None
 
 

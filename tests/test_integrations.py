@@ -117,6 +117,7 @@ def test_search_relevance():
         == 0.75  # "bones" finds "bone"; "body" isn't there
     assert search_mod.relevance("longest river in uk", "Severn: the longest river in the United Kingdom") == 1
     assert search_mod.relevance("longest river in uk", "West Midlands (region): a region of England") == 0
+    assert search_mod.relevance("uk", "List of longest rivers of Ukraine") == 0  # aliases are whole words
     assert search_mod.relevance("who was ada lovelace", "Ada Lovelace: an English mathematician") == 1
     assert search_mod.relevance("the of", "anything") == 0
 

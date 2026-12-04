@@ -22,7 +22,7 @@ DDG = "https://api.duckduckgo.com/"
 MIN_RELEVANCE = 0.5
 _STOP = frozenset("a an the of to on in at by as or is it and for from with into between are was were do does did "
                   "have has who what when where which why how tell me about".split())
-_ALIASES = {"uk": r"uk|united kingdom|britain|british", "britain": r"britain|british|united kingdom|uk",
+_ALIASES = {"uk": r"uk|united kingdom|britain|british", "kingdom": r"kingdom|uk|britain|british", "britain": r"britain|british|united kingdom|uk",
             "us": r"us|usa|united states|american", "usa": r"us|usa|united states|american",
             "tallest": r"tallest|highest", "highest": r"highest|tallest", "biggest": r"biggest|largest",
             "largest": r"largest|biggest"}
@@ -38,7 +38,8 @@ def relevance(query: str, text: str) -> float:
     if not terms:
         return 0.0
     text = text.lower()
-    found = sum(1 for w in terms if re.search(rf"\b(?:{_ALIASES.get(w) or re.escape(w[:max(4, len(w) - 2)])})", text))
+    found = sum(1 for w in terms if re.search(rf"\b(?:{_ALIASES[w]})\b" if w in _ALIASES  # "uk" isn't "ukraine"
+                                              else rf"\b{re.escape(w[:max(4, len(w) - 2)])}", text))
     return found / len(terms)
 
 
