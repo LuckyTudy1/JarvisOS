@@ -96,7 +96,8 @@ The network tests use live public services and can fail when one of them rate-li
 
 These come from the project brief and aren't negotiable:
 
-- **Claude is the only language model.** Don't add another provider (no Ollama, Llama, Gemini, ChatGPT…), even as a fallback. Without Claude, JARVIS answers what it can locally and says so.
+- **Two language models, no more.** The local AI model answers everyday questions on the JARVIS computer, and Claude is the only cloud model, for big jobs ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), which amends ADR-0004). Don't add other providers or services (no Ollama, Gemini, ChatGPT…). Local models must be openly licensed (Apache-2.0 or MIT, so no Llama or Gemma), pinned by commit and SHA-256 in `scripts/fetch_models.py`, and evaluated with `scripts/eval_local_ai.py` before they're offered.
+- **The local model gets no tools.** It only writes text. Anything that acts (devices, calendars, email) goes through skills or Claude's permission-checked tools.
 - **Never commit secrets or personal data:** no API keys, tokens, passwords, recordings, real names, addresses or email addresses, in code, tests, fixtures or docs. Tests use made-up values.
 - **Sensitive actions need independent approval** (a password or PIN, never voice). The AI never gets a shell, and nothing it reads can grant a permission. New tools and plugin features need a permission and, if sensitive, an approval.
 - **Never touch the Echo Dot automatically.** No unlock, flashing or exploit code. The Echo stage is the owner's decision.

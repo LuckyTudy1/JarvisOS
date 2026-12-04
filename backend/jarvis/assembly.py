@@ -52,6 +52,23 @@ class VoiceService(Service):
         return {"ok": True, **self.rt.voice.status_summary()}
 
 
+class LocalAIService(Service):
+    name = "local-ai"
+    description = "The local AI model for everyday questions (loaded in the background)"
+
+    def __init__(self, rt: "JarvisRuntime"):
+        self.rt = rt
+
+    async def run(self) -> None:
+        if self.rt.config.ai.local.load_at_start:
+            await self.rt.local_ai.preload()
+        await asyncio.Event().wait()
+
+    async def health(self) -> dict[str, Any]:
+        st = self.rt.local_ai.status()
+        return {"ok": st["available"] or not st["enabled"] or not st["library_installed"], **st}
+
+
 class ModelDiscoveryService(Service):
     name = "ai-models"
     description = "Discovers newly released Claude models (when Claude is connected)"
@@ -71,6 +88,7 @@ class ModelDiscoveryService(Service):
 
 
 def assemble(rt: "JarvisRuntime") -> None:
+    from .ai.local import LocalAI
     from .ai.providers.claude import ClaudeProvider
     from .ai.service import AIService
     from .assistant import Assistant
@@ -98,6 +116,7 @@ def assemble(rt: "JarvisRuntime") -> None:
     rt.weather = WeatherService(rt)
     rt.news = NewsService(rt)
     rt.search = SearchService(rt)
+    rt.local_ai = LocalAI(rt)
     rt.integrations = IntegrationRegistry()
     rt.devices = DeviceManager(rt)
     rt.music = MusicPlayer(rt)
@@ -108,10 +127,11 @@ def assemble(rt: "JarvisRuntime") -> None:
 
     rt.supervisor.add(rt.scheduler)
     rt.supervisor.add(VoiceService(rt))
+    rt.supervisor.add(LocalAIService(rt))
     rt.supervisor.add(ModelDiscoveryService(rt))
     rt.extensions.update({"scheduler": rt.scheduler, "ai": rt.ai, "voice": rt.voice, "devices": rt.devices,
-                          "conversations": rt.conversations, "music": rt.music, "training": rt.training})
-    rt.shutdown_hooks += [rt.music.close, rt.devices.close, rt.ai.close]
+                          "conversations": rt.conversations, "music": rt.music, "training": rt.training, "local_ai": rt.local_ai})
+    rt.shutdown_hooks += [rt.music.close, rt.devices.close, rt.ai.close, rt.local_ai.close]
 
     def on_config_change(path: str | None, _config) -> None:
         if path is None or path.startswith("voice.wake") or path.startswith("voice.asr") or path.startswith("voice.tts"):

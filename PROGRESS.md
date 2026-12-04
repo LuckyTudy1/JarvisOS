@@ -55,16 +55,18 @@ All in `docs/adr/`.
 1. **Device foundation:** the Dot runs emOS with the EchoMuse daemon; JARVIS implements EchoMuse's controller protocol (ADR-0001). Written against EchoMuse commit `044c34f`.
 2. **Heavy work on an existing computer** (the JARVIS host); the Dot is a microphone, speaker and light ring (ADR-0002).
 3. **Python, FastAPI and SQLite** for the backend (ADR-0003).
-4. **Claude is the only language model.** Disabled until the owner adds an API key; subscription sign-in isn't allowed for third-party apps (ADR-0004).
+4. **Claude is the only cloud language model.** Disabled until the owner adds an API key; subscription sign-in isn't allowed for third-party apps (ADR-0004, amended by ADR-0008).
 5. **A local intent parser before any model call**, so everyday commands work without Claude or the internet (ADR-0005).
 6. **React, TypeScript and Vite** for the Control Centre, built into the backend (ADR-0006).
 7. **Signed update packages** with release folders, a trial period and rollback (ADR-0007).
+8. **A local model for everyday questions**, optional, openly licensed (no Llama or Gemma), run in-process by llama.cpp, with Wikipedia as a reference; Claude kept for big jobs. Chosen by the owner after hearing that the API is prepaid (ADR-0008).
 
 Later decisions, recorded in the code and docs:
 
 - Voice is never authentication. People near a microphone get a limited "voice" role.
 - Members need the owner's per-person permission for the linked calendar and mailbox.
-- Without Claude, simple factual questions are looked up on Wikipedia; nothing else stands in for Claude.
+- Without Claude or the local model, simple factual questions are looked up on Wikipedia.
+- The local model never answers sums, spellings, questions about the household's own lives or events after this year: JARVIS answers those itself. First-aid answers end with a 999/111 note.
 - Quiet mode ends by itself at `voice.quiet_until`; alarms and timers still ring.
 - Future Claude services get an interface (`jarvis.ai.services`) and an empty registry until a supported API exists.
 

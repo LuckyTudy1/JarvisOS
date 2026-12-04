@@ -10,6 +10,8 @@ legal advice. Check again before redistributing anything, and before any commerc
 - **For personal use at home, everything it installs by default is fine.**
 - **The default British voice and the wake-word model are not licensed for commercial use.**
   Don't sell or rent out a JARVIS that uses them, and don't use them in a business.
+- **The optional local AI model** (`--local-ai`) and the software that runs it are all openly
+  licensed (Apache-2.0 model, MIT engine), including for commercial use.
 - **Piper is GPL-3.0-or-later.** That matters only if you redistribute JARVIS bundled with
   Piper, for example by publishing a Docker image.
 
@@ -27,6 +29,20 @@ Because the default voice and wake word are non-commercial, the defaults are rig
 assistant and wrong for a product sold to others. A commercial use would need a voice with a
 permissive model card and a wake-word model trained on suitably licensed data.
 
+## Local AI model (optional, downloaded by `fetch_models.py --local-ai`)
+
+| Model | Licence | Source (pinned commit and SHA-256 in `scripts/fetch_models.py`) |
+|---|---|---|
+| **Qwen3.5-2B**, Q4_K_M GGUF (default) | Apache-2.0 | `unsloth/Qwen3.5-2B-GGUF`, a quantised copy of `Qwen/Qwen3.5-2B` |
+| SmolLM2-1.7B-Instruct, Q4_K_M GGUF | Apache-2.0 | `HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF` |
+| SmolLM3-3B, Q4_K_M GGUF | Apache-2.0 | `ggml-org/SmolLM3-3B-GGUF` |
+| Qwen3.5-0.8B, Q8_0 GGUF | Apache-2.0 | `ggml-org/Qwen3.5-0.8B-GGUF` |
+
+The licences are as declared on each Hugging Face repository (licence tag and model card),
+checked on 4 December 2026. No Llama or Gemma model is offered: their licences are their
+makers' own terms, not open-source licences, and the owner chose not to use them. If you put a
+different GGUF file in `<data>/models/llm/`, its licence is yours to check.
+
 ## Software JARVIS depends on
 
 Licences as declared by the installed packages (`importlib.metadata`):
@@ -43,6 +59,9 @@ Licences as declared by the installed packages (`importlib.metadata`):
 | **piper-tts** | **GPL-3.0-or-later** |
 | vosk (optional) | Apache-2.0 |
 | sounddevice (optional, device agent) | MIT |
+| llama-cpp-python and the llama.cpp it builds (optional, local AI) | MIT |
+| diskcache (optional, local AI) | Apache-2.0 |
+| jinja2, MarkupSafe (optional, local AI) | BSD-3-Clause |
 
 **Piper and the GPL.** JARVIS imports Piper only when Piper is the selected speech engine
 (`backend/jarvis/voice/providers/local.py`). Piper is an optional extra (`voice-local`), not a
@@ -67,7 +86,7 @@ JARVIS calls these only when a request needs them. None needs an account unless 
 |---|---|
 | **Anthropic Claude API** | Needs the owner's own API key and is billed to the owner. Anthropic's commercial terms and usage policies apply. JARVIS sends only what a request needs. See the [security and privacy review](reports/security-privacy-review.md). |
 | **Open-Meteo** (weather) | Free API for non-commercial use. Data CC BY 4.0, so attribution is required. JARVIS shows "Weather data by Open-Meteo.com (CC BY 4.0)" with weather answers in the Control Centre and the terminal. |
-| **Wikipedia** (look-ups) | Text CC BY-SA 4.0. JARVIS names the source when it reads a summary. |
+| **Wikipedia** (look-ups) | Text CC BY-SA 4.0. JARVIS names the source when it reads a summary. When the local AI model uses a summary as reference material, the answer is the model's own words and the Control Centre shows which article it read. |
 | **DuckDuckGo** Instant Answer API | JARVIS names the source it reports. |
 | **RSS news feeds** | Headlines and short summaries are read aloud with the source named, for personal use. JARVIS doesn't store or republish articles. |
 | **Radio Browser** | Community directory of station streams. Each station's own terms apply to its stream. |

@@ -46,7 +46,12 @@ async def model_reset(ctx: SkillContext) -> Reply:
 async def model_query(ctx: SkillContext) -> Reply:
     ai = ctx.rt.ai
     ok, reason = ai.available()
+    local_ok, _ = ctx.rt.local_ai.available()
+    local = f"my local model, {ctx.rt.local_ai.display_name()}, which runs on this computer"
     if not ok:
+        if local_ok:
+            return Reply(f"Everyday questions are answered by {local}. Claude isn't connected, so bigger jobs like "
+                         "essays and plans aren't available.")
         return Reply(f"I'm only using my built-in skills at the moment. {reason}")
     cur = ctx.conversation.model_override
     default = ai.default_model()
@@ -56,6 +61,9 @@ async def model_query(ctx: SkillContext) -> Reply:
     extra = ""
     if last and last.level > 2:
         extra = f" Your last question used {last.model.display_name} because you asked for it."
+    if local_ok:
+        return Reply(f"Everyday questions are answered by {local}, and bigger jobs go to {default.display_name}. "
+                     f"Simple commands are handled by my built-in skills.{extra}")
     return Reply(f"I'm using {default.display_name} by default, and simple commands are handled locally "
                  f"without Claude.{extra}")
 

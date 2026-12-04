@@ -96,3 +96,36 @@ class Recorder:
 
     def topics(self) -> list[str]:
         return [e.topic for e in self.events]
+
+
+class FakeLocalModel:
+    """A stand-in for the local llama.cpp model: replies are scripted, prompts are recorded.
+    Each reply is streamed in small pieces, the way the real model streams tokens."""
+
+    def __init__(self, replies: list[str] | None = None, finish_reason: str = "stop"):
+        self.replies = list(replies or [])
+        self.finish_reason = finish_reason
+        self.prompts: list[list[dict]] = []
+        self.loaded = False
+        self.load_seconds = 0.01
+        self.path = None
+
+    def __call__(self, path, threads, context_tokens):  # used as LocalAI.model_factory
+        self.path = path
+        return self
+
+    def load(self) -> None:
+        self.loaded = True
+
+    def unload(self) -> None:
+        self.loaded = False
+
+    def generate(self, messages, max_tokens, temperature, on_piece=None, cancel=None):
+        self.load()
+        self.prompts.append(messages)
+        text = self.replies.pop(0) if self.replies else "A scripted local answer."
+        for i in range(0, len(text), 7):
+            if on_piece:
+                on_piece(text[i:i + 7])
+        return {"text": text, "finish_reason": self.finish_reason, "prompt_tokens": 50,
+                "answer_tokens": len(text.split()), "seconds": 0.01, "first_piece_seconds": 0.001}

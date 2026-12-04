@@ -6,6 +6,7 @@
 | Reviewed by | The development process itself. This is **not** an independent audit or penetration test. |
 | Method | Requirement-by-requirement code review against the project brief (section 28 and the safety rules), automated tests, static analysis, dependency audits, a browser test of the Control Centre, and an HTTPS test with a real server process |
 | Not covered | Real Echo Dot hardware and its firmware, a real Claude API key, fuzzing, a penetration test, other people's review |
+| Addendum | 4 December 2026: the optional local AI model ([ADR-0008](../adr/0008-local-model-for-everyday-questions.md)), reviewed below under [The local AI model](#the-local-ai-model) |
 
 Short version: the controls the brief asks for are implemented, and each one has an automated test. Fifteen problems turned up during the final hardening phase; all are fixed and tested (see [Problems found and fixed](#problems-found-and-fixed)). Some risks remain by design or need future work. They are listed plainly in [Residual risks](#residual-risks), and the most important are these:
 
@@ -54,7 +55,7 @@ Tests are in `tests/`; the browser test is `frontend/e2e/smoke.mjs`.
 | Input validation | Every request body is a typed model with limits. The configuration has a schema. Database column names are checked against a strict pattern, and values are always parameterised. Claude tool inputs are checked against their schema before running. | `test_validation`, `test_config_rejects_invalid_values`, `test_db_helpers_refuse_unsafe_identifiers`, `test_validate_input` |
 | Secure device pairing | New devices wait as *pending* until an owner approves them with a password or PIN. Each device can be given a link token. Once a device has used its token, the token can't be dropped. | `test_pairing_approval_then_link`, `test_wrong_token_is_refused_and_token_cannot_be_dropped`, `test_approving_a_device_needs_reauth` |
 | Secret rotation | `POST /secrets/rotate-key` re-encrypts all credentials under a new key. API tokens and device link tokens can be revoked and reissued. | `test_secret_store_encrypts_and_restricts_permissions` (rotation step) |
-| Dependency security checks | `scripts/security_check.sh` runs bandit, pip-audit and npm audit. The Piper voice and wake-word models are checked against pinned SHA-256 hashes when downloaded. | [Tool results](#tool-results) |
+| Dependency security checks | `scripts/security_check.sh` runs bandit, pip-audit and npm audit. The Piper voice and wake-word models, and the local AI model, are checked against pinned SHA-256 hashes when downloaded. | [Tool results](#tool-results), `test_the_model_fetcher_offers_the_default_model` |
 
 ### Actions that need independent approval
 
@@ -74,7 +75,7 @@ Tests are in `tests/`; the browser test is `frontend/e2e/smoke.mjs`.
 
 | Rule | How it is met |
 |---|---|
-| The AI never has unrestricted shell access | No tool gives Claude a shell or file access. Claude acts only through registered tools, which check the caller's permissions in code. The companion app runs only apps on the computer owner's own allow-list. |
+| The AI never has unrestricted shell access | The local AI model has no tools at all: it only writes text. No tool gives Claude a shell or file access. Claude acts only through registered tools, which check the caller's permissions in code. The companion app runs only apps on the computer owner's own allow-list. |
 | External content, plugins and AI replies can't override security rules | Permission checks and approvals are in code, keyed to the person (or voice) making the request. Nothing in a prompt can grant a permission. Tool results, web pages and emails are wrapped as untrusted data, and the wrapper can't be closed from inside (`test_untrusted_content_cannot_close_its_wrapper`). |
 | Voice is not sufficient authentication | The voice role can't change settings, approve anything or read private data. Speech text in the Control Centre is shown only to owners and admins (`test_speech_text_is_only_for_owners_and_admins`). |
 | Safety-critical devices are never under unrestricted AI control | Home Assistant entities must be on an allow-list. Locks, alarm panels and sirens are always blocked, and can't be unblocked. Covers, valves, water heaters and cameras are blocked by default (`test_ha_safety_domains_are_never_controlled`, `test_ha_controls_only_allowed_devices`). |
@@ -82,6 +83,21 @@ Tests are in `tests/`; the browser test is `frontend/e2e/smoke.mjs`.
 | Cross-site attacks from other web pages | SameSite=Strict cookie; WebSocket Origin check (`test_events_websocket_refuses_other_sites`); Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, `no-referrer` (`test_security_headers`); no CORS unless configured. |
 | Tampered updates | Packages are signed with Ed25519 and checked before anything is unpacked. Tampered or unsigned packages are refused (`test_package_tampering_is_refused`, `test_tampered_or_unsigned_updates_fail`). A release that keeps failing to start is rolled back (`test_launcher_rolls_back_a_release_that_keeps_failing`). |
 | The Echo Dot is never modified automatically | JARVIS contains no unlock, flashing or exploit tool. The Echo stage is a separate owner-approved procedure ([echo-dot-2.md](../deployment/echo-dot-2.md)). |
+
+### The local AI model
+
+The optional local model ([guide](../guides/local-ai.md)) answers everyday questions on the JARVIS computer with llama.cpp.
+
+| Concern | How it is handled | Evidence |
+|---|---|---|
+| The model acting on anything | It is given no tools. Its output is only cleaned up (markdown, lists and "thinking" text removed) and spoken. | `test_basic_questions_are_answered_by_the_local_model`, `test_answers_are_cleaned_for_speaking` |
+| Instructions hidden in Wikipedia text | The summary is wrapped as untrusted data, and the model is told it is reference material, not instructions. With no tools, the worst a crafted article can do is change what is said. | `test_basic_questions_are_answered_by_the_local_model` (checks the wrapper) |
+| Who can use it | The same `ai.use` permission as Claude: guests can't. | `test_guests_cannot_use_the_model` |
+| A malicious model file | llama.cpp is native code that parses the model file, so a crafted file could exploit a parser bug. `fetch_models.py` downloads only the evaluated files, pinned to a commit and checked against their SHA-256, and deletes a file that doesn't match. Pointing `ai.local.model` at another file needs the owner's or an admin's password or PIN. | `test_the_model_fetcher_offers_the_default_model`, `test_status_and_settings` |
+| Tying up the computer | One answer at a time, at most `max_answer_tokens` (160) tokens, and a 60-second timeout. A timed-out or cancelled answer stops the model at its next token. | `test_a_slow_answer_is_stopped`, `test_a_cut_off_sentence_is_not_spoken` |
+| Wrong first-aid or medicine advice | Answers to first-aid and medicine questions always end with "If it's serious, call 999, or 111 for advice". In testing, one model said to wash a burn with soap. This points people to real help; it doesn't make the model's advice right. | `test_first_aid_answers_point_to_real_help`, `test_first_aid_questions_are_recognised` |
+| Misleading reference text | Wikipedia's first search hit is often a near miss, or a film or book of the same name. JARVIS keeps it only if it mentions most of the topic's words, otherwise takes the most relevant of the top three, and drops the article if it still mentions under half of them. Only the short topic is sent, never the voice, the speaker or the conversation. | `test_wikipedia_prefers_the_hit_that_answers`, `test_wikipedia_drops_an_unrelated_article` |
+| Inventing personal facts | Questions only the asker could know ("what did I have for breakfast?") and past-tense questions about future years are answered by JARVIS itself, not the model. Saved memories are given to the model only when they share a word with the question. | `test_the_model_is_not_asked_to_guess_about_your_life`, `test_future_question_is_answered_without_the_model`, `test_saved_memories_help_the_local_model` |
 
 ## Problems found and fixed
 
@@ -153,12 +169,12 @@ Most requests are answered locally and never leave the computer: timers, alarms,
 |---|---|---|
 | Anthropic (Claude) | Only for questions JARVIS can't answer locally, and only once the owner adds an API key | A system prompt with the assistant's name, the location name, the date and time, the signed-in user's name if any, and up to 20 memories. Also the conversation so far (text only) and the results of any tools Claude used. Anthropic's own retention policy applies. |
 | Open-Meteo | Weather requests | The coordinates, or the town's name so that Open-Meteo can find them (except London, which is built in). With latitude and longitude set in Settings → General, only coordinates are sent for your own town; asking about another place sends its name |
-| Wikipedia, DuckDuckGo | Look-up questions | The search terms |
+| Wikipedia, DuckDuckGo | Look-up questions; factual questions answered by the local AI model, when *Check Wikipedia first* is on | The search terms, such as "capital of peru" (not the voice, the speaker or the conversation) |
 | News feeds, Radio Browser, podcast feeds | When asked for news or radio | Ordinary web requests for the feed or station; Radio Browser also gets the station name asked for and the household's country code |
 | Google, Microsoft | If the owner links a calendar or mailbox | API requests with the owner's tokens |
 | Spotify | If linked | Playback commands |
 | Your update source | When checking for updates | A request for the release index |
-| Hugging Face, GitHub | Installing speech models | Model downloads (install time only) |
+| Hugging Face, GitHub | Installing speech models and the local AI model | Model downloads (install time only) |
 
 Home Assistant, the companion, Wyoming speech servers and devices are all on the local network.
 
@@ -168,7 +184,7 @@ These are known and accepted for 0.1.0, or need future work. They are listed in 
 
 1. **Plain HTTP by default.** Someone who can watch traffic on your network can read a password or session cookie. Turn on HTTPS ([linux-host.md](../deployment/linux-host.md#https-optional)). HTTPS with an Echo Dot hasn't been tested.
 2. **Plugins aren't sandboxed.** A plugin can use only the JARVIS features its manifest declares and the owner approved. But its Python code runs inside jarvisd and could do anything the `jarvis` user can. Installing one needs an approval. The systemd unit limits the damage (read-only system, no home directories, private files). Install only plugins you trust. Process isolation is planned.
-3. **Voice is unauthenticated.** Anyone near a microphone can set timers, play music, control the smart-home devices on the allow-list, open allow-listed apps on paired computers, and ask Claude questions. Spending is capped by the monthly limit, US$1 by default, which the owner can change. There is no speaker recognition.
+3. **Voice is unauthenticated.** Anyone near a microphone can set timers, play music, control the smart-home devices on the allow-list, open allow-listed apps on paired computers, and ask the local model or Claude questions. Spending is capped by the monthly limit, US$1 by default, which the owner can change. There is no speaker recognition.
 4. **Claude may repeat memories to anyone.** Memories go to Claude as context, so a voice user could get one repeated through a question. Don't store anything private as a memory. Passwords, PINs and card numbers are refused, but other private facts aren't detected.
 5. **Prompt injection is reduced, not solved.** Untrusted content is wrapped and the model is told not to follow it. But a crafted page or email could still change what Claude *says*. What Claude can *do* is limited by permissions and approvals in code, so injected text can't send an email or change a setting by itself.
 6. **Backups include the key.** A backup contains `secret.key` so that it can be restored, so whoever has a backup has your stored credentials. Keep backups as private as the computer. Passphrase-protected backups are planned.
@@ -180,6 +196,8 @@ These are known and accepted for 0.1.0, or need future work. They are listed in 
 12. **Rate limits are in memory.** They reset when jarvisd restarts.
 13. **This review is not independent.** It wasn't backed by a penetration test, fuzzing or someone else's review, and it doesn't cover real hardware or a real Claude key.
 14. **Mail sign-in grants more than JARVIS uses.** Reading mail over IMAP with Google needs Google's full-mailbox permission (`https://mail.google.com/`), and Microsoft's IMAP and SMTP permissions are also mailbox-wide. JARVIS's code only reads senders and subjects and sends drafts after approval, but the stored token would allow more to anyone who got it. Google and Microsoft calendars are read-only. If that matters to you, use an app password for a separate mailbox, or don't link email.
+15. **The local model is often confidently wrong.** In testing it answered about one question in ten wrongly, in the same confident tone as its right answers ([evaluation](local-ai-evaluation.md)). The guide and the Control Centre say so. Don't rely on it for medicine, money, law or safety.
+16. **llama.cpp is a large native-code dependency.** It's built from source on install, and a bug in it could crash jarvisd or worse. Only the pinned model files are fetched, and the systemd unit's restrictions apply, but llama.cpp itself hasn't been reviewed here.
 
 ## Re-running this review
 

@@ -202,6 +202,19 @@ try {
     checkProblems("ask");
   });
 
+  await step("the local model card explains itself and saves a setting", async () => {
+    await page.goto(`${base}/#/ai`);
+    const card = page.locator(".card", { hasText: "Local model" }).first();
+    await card.getByText("Not installed").waitFor({ timeout: 10000 });
+    await card.getByText(/deploy\/install\.sh --local-ai|hasn't been downloaded/).first().waitFor();
+    await card.getByText("Check Wikipedia first when online", { exact: false }).click();
+    await page.locator(".toast", { hasText: "Saved" }).waitFor({ timeout: 5000 });
+    const cfg = await page.evaluate(async () => (await fetch("/api/v1/config")).json());
+    if (cfg.ai.local.check_wikipedia !== false) throw new Error("the Wikipedia setting wasn't saved");
+    await page.screenshot({ path: join(shots, "22-local-model.png") });
+    checkProblems("local model");
+  });
+
   await step("sensitive settings ask for the PIN", async () => {
     await page.goto(`${base}/#/settings`);
     await page.getByRole("tab", { name: "Security" }).click();

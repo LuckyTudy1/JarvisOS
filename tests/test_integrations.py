@@ -111,6 +111,63 @@ async def test_search_attribution(runtime, monkeypatch):
     assert res["licence"] == "CC BY-SA 4.0"
 
 
+def test_search_relevance():
+    assert search_mod.relevance("capital of peru", "Lima: Lima is the capital and largest city of Peru.") == 1
+    assert search_mod.relevance("bones in adult human body", "List of bones of the human skeleton: an adult has...") \
+        == 0.75  # "bones" finds "bone"; "body" isn't there
+    assert search_mod.relevance("longest river in uk", "Severn: the longest river in the United Kingdom") == 1
+    assert search_mod.relevance("longest river in uk", "West Midlands (region): a region of England") == 0
+    assert search_mod.relevance("who was ada lovelace", "Ada Lovelace: an English mathematician") == 1
+    assert search_mod.relevance("the of", "anything") == 0
+
+
+async def test_wikipedia_prefers_the_hit_that_answers(runtime, monkeypatch):
+    fetched = []
+
+    async def fake_get_json(url, params=None, timeout=10, headers=None):
+        if "api.php" in url:
+            assert params["srlimit"] == 3
+            return {"query": {"search": [
+                {"title": "A Walk on the Moon", "snippet": "a 1999 American <span class=\"searchmatch\">film</span>"},
+                {"title": "Neil Armstrong", "snippet": "the <span>first</span> person to walk on the Moon"},
+                {"title": "Apollo 11", "snippet": "the first crewed Moon landing"}]}}
+        fetched.append(url)
+        return {"title": "Neil Armstrong", "type": "standard", "extract": "Neil Armstrong was the first person to walk "
+                "on the Moon."}
+
+    monkeypatch.setattr(search_mod, "get_json", fake_get_json)
+    found = await search_mod.SearchService(runtime).wikipedia("first person to walk on moon")
+    assert found["title"] == "Neil Armstrong" and fetched[0].endswith("/Neil_Armstrong")
+
+
+async def test_wikipedia_keeps_a_good_first_hit_and_passes_on_the_matching_passage(runtime, monkeypatch):
+    async def fake_get_json(url, params=None, timeout=10, headers=None):
+        if "api.php" in url:
+            return {"query": {"search": [
+                {"title": "World War II", "snippet": "the <span>Second</span> World War (1 September 1939 – 2 "
+                 "September 1945)"},
+                {"title": "The Second World War (book)", "snippet": "covers the entire Second World War. It ends"},
+                {"title": "End of World War II in Europe", "snippet": "World War II ended in Europe in May 1945"}]}}
+        assert url.endswith("/World_War_II")
+        return {"title": "World War II", "type": "standard", "extract": "World War II was a global conflict."}
+
+    monkeypatch.setattr(search_mod, "get_json", fake_get_json)
+    found = await search_mod.SearchService(runtime).wikipedia("second world war end")
+    assert found["title"] == "World War II"  # not the book, though its snippet mentions every word
+    assert found["excerpt"] == "the Second World War (1 September 1939 – 2 September 1945)"
+
+
+async def test_wikipedia_drops_an_unrelated_article(runtime, monkeypatch):
+    async def fake_get_json(url, params=None, timeout=10, headers=None):
+        if "api.php" in url:
+            return {"query": {"search": [{"title": "West Midlands (region)", "snippet": "a region"}]}}
+        return {"title": "West Midlands (region)", "type": "standard", "extract": "The West Midlands is a region of "
+                "England."}
+
+    monkeypatch.setattr(search_mod, "get_json", fake_get_json)
+    assert await search_mod.SearchService(runtime).wikipedia("longest river in uk") is None
+
+
 async def test_radio_station_lookup(monkeypatch):
     async def fake_get_json(url, params=None, timeout=10, headers=None):
         assert params["name"] == "bbc radio 4"

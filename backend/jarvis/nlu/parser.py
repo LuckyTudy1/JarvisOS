@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Any
 from collections.abc import Callable
 
+from .maths import parse_sum
 from .numbers import parse_duration, parse_recurrence, parse_time, strip_time_phrases, words_to_number
 
 
@@ -331,7 +332,19 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
     r(r"^(?:put on|start playing|listen to) (?P<q>.+)$", music_play)
 
     # ---- weather
+    # Questions *about* weather words, not about today's weather: these are for the local model or Claude.
+    not_forecast = re.compile(
+        r"\b(?:difference between|what causes|what is (?:a |an )?(?:weather|forecast|humidity)\b|why (?:does|do|is|are)\b"
+        r"|how (?:does|do|is|are) (?:a |an |the )?(?:rain|snow|weather|forecast|rainbow|sunset|sunrise)\b|made of|formed\b"
+        r"|explain|temperature (?:should|does|do|of|for|to)\b|what temperature (?:should|does|do|to)\b"
+        r"|how (?:hot|cold|warm) (?:is|are|does|do|should|can) (?!it\b))")
+    forecast_context = re.compile(
+        r"\b(?:outside|today|tomorrow|tonight|this weekend|this week|right now|later|this (?:morning|afternoon|evening)"
+        r"|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b")
+
     def weather(m, t, n):
+        if not_forecast.search(t) and not forecast_context.search(t):
+            return None
         day = "today"
         for word in ("tomorrow", "this weekend", "weekend", "tonight", "right now", "now", "this week", "today"):
             if word in t:
@@ -420,6 +433,19 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
       lambda m, t, n: _i("email.draft", to=m.group("to"), body=m.group("body")))
     r(r"^(?:send|write) (?:an )?e-?mail to (?P<to>\S+) (?P<body>.+)$",
       lambda m, t, n: _i("email.draft", to=m.group("to"), body=m.group("body")))
+
+    # ---- arithmetic (worked out exactly, never by a language model)
+    def maths(m, t, n):
+        expr = parse_sum(t)
+        return _i("maths.calculate", expression=expr) if expr else None
+
+    r(r"^(?:what is|what does|how much is|calculate|work out|compute|what are) ", maths)
+
+    # ---- spelling (letter by letter, exactly: small language models are poor at this)
+    r(r"^(?:how (?:do|does|would|should|can) (?:you|i|one|we) spell|spell)(?: the word)? (?P<word>[a-z][a-z'-]{0,39})$",
+      lambda m, t, n: _i("words.spell", word=m.group("word")))
+    r(r"^how (?:is|do you write|do you spell) (?:the word )?(?P<word>[a-z][a-z'-]{0,39}) (?:spelt|spelled|spelt out)$",
+      lambda m, t, n: _i("words.spell", word=m.group("word")))
 
     # ---- search (explicit)
     r(r"^(?:search|look up|search the web|search wikipedia|google|find information) (?:for |about |on )?(?P<q>.+)$",

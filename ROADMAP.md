@@ -17,12 +17,16 @@ Everything here is implemented and covered by automated tests. "Live" means it w
 - **Deployment:** an installer for Debian-family Linux (host, device-only, no-voice), systemd units, a Docker image. Tested in containers.
 - **Documents:** architecture, decisions, research, user guides, deployment guides, benchmarks, a security and privacy review, a hardware acceptance checklist.
 
+## Completed since 0.1.0 (unreleased)
+
+- **Local AI model** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md)): everyday questions answered on the JARVIS computer by a small Apache-2.0 model through llama.cpp, with Wikipedia as a reference when online; exact sums and spellings; honesty guards for personal and future questions; a 999/111 note on first-aid answers; Claude kept for big jobs. Four models evaluated on 81 questions, 30 of them held out ([evaluation](docs/reports/local-ai-evaluation.md)). Tested on the 4-core development machine only.
+
 ## Under development
 
 Nothing is being changed right now. The next work is checking 0.1.0 on real hardware:
 
 1. Part A of the [hardware acceptance checklist](docs/testing/hardware-acceptance-checklist.md): a Linux computer with a USB microphone and a speaker.
-2. The installer and benchmarks on a Raspberry Pi 4 or 5 (64-bit).
+2. The installer and benchmarks on a Raspberry Pi 4 or 5 (64-bit), including the local AI model (checklist A12–A15): build time, speed, memory, and whether timers and music keep working while it thinks.
 3. Claude with a real API key: answers, streaming, tool use, model discovery and cost.
 4. Part B of the checklist on an Echo Dot, if its owner chooses to carry out the [Echo stage](docs/deployment/echo-dot-2.md).
 
@@ -42,6 +46,8 @@ Roughly in order of value.
 - **Creating and editing routines by voice**, not just listing, running and switching them on and off.
 - **Continuous integration** that runs the tests, lint, type checks and the browser test on every push, including on ARM.
 - **More music and smart-home sources** as plugins: another streaming service, MQTT, Zigbee2MQTT.
+- **More local models evaluated**, such as Phi-4-mini (MIT) and IBM Granite (Apache 2.0), and a bigger held-out question set, so the default model is chosen on more than 81 questions.
+- **An offline reference** for the local model (a compact Wikipedia extract), so facts are checked without the internet too.
 - **Claude services** (research, coding, projects, existing chats) through `jarvis.ai.services`, if and when Anthropic offers a supported way for an app like JARVIS to use them.
 
 ## Known limitations
@@ -49,7 +55,8 @@ Roughly in order of value.
 These come from the [security and privacy review](docs/reports/security-privacy-review.md#residual-risks) and the [final report](docs/reports/final-implementation-report.md#partly-done).
 
 - **Not tested on real hardware:** no Echo Dot, no microphone, no ARM computer, no booted systemd.
-- **Claude needs a paid API key.** No legitimate free route exists for a third-party app.
+- **Claude needs a paid API key.** No legitimate free route exists for a third-party app. The local AI model covers everyday questions for free.
+- **The local AI model is often confidently wrong** about details, like any small model. Check anything that matters; first-aid answers point to 999 and 111.
 - **The Control Centre uses plain HTTP** unless you add a certificate. HTTPS with an Echo Dot is untested.
 - **Plugins aren't sandboxed.** Install only plugins you trust; installing one needs an approval.
 - **Voice is not authentication.** Anyone near a microphone can use the voice-level features, including asking Claude questions up to the spending cap.
@@ -73,6 +80,7 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 - **The Control Centre's built files are committed** (`backend/jarvis/static`), so a Python-only install needs no Node. They must be rebuilt with `scripts/build_frontend.sh` whenever the frontend changes.
 - **The live-event history is in memory** (the last 500 events) and is lost on restart. That's deliberate for privacy, but it limits troubleshooting.
 - **No continuous integration.** The tests are run by hand.
+- **The local model's look-up rules are hand-written** (`lookup_query`, `classify`, the honesty guards in `ai/local.py`), like the intent parser. They were tuned on the 51 evaluation questions; the 30 held-out questions are the check that they generalise.
 
 ## Potential improvements
 
@@ -88,7 +96,7 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 | Hardware | Today | Plan |
 |---|---|---|
 | Echo Dot (2nd Gen, RS03QR) | Link implemented and tested against a simulated EchoMuse device; never run on a unit | Checklist part B with an owner who chooses the Echo stage; then on-device wake word |
-| Raspberry Pi 4 / 5 (64-bit) | Expected to work (Debian-family, aarch64 wheels exist for the speech engines); not run | Install, benchmark, and record in the benchmark report |
+| Raspberry Pi 4 / 5 (64-bit) | Expected to work (Debian-family, aarch64 wheels exist for the speech engines; llama.cpp builds on ARM); not run | Install with `--local-ai`, benchmark, and record in the benchmark and evaluation reports |
 | 32-bit Raspberry Pi OS | Only with `--no-voice` (no 32-bit speech-engine builds) | No plan; use the 64-bit image |
 | x86_64 mini PCs and laptops | Tested in Debian 12 and Docker containers | Run on a real machine with systemd |
 | USB microphones and speakers | Supported by `jarvis-device` through PortAudio; not tried | Checklist part A |

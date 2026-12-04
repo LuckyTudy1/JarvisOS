@@ -1,4 +1,4 @@
-"""Claude configuration endpoints: status, models, default model, credential and usage."""
+"""AI endpoints: Claude and local-model status, Claude models, default model, credential and usage."""
 
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
 
 @router.get("/status")
 def status(rt: JarvisRuntime = Depends(get_runtime), _: Principal = Depends(require("system.read"))):
-    return rt.ai.status_summary() | {"retention_notice": rt.config.ai.data_retention_notice_url}
+    return rt.ai.status_summary() | {"retention_notice": rt.config.ai.data_retention_notice_url,
+                                     "local": rt.local_ai.status()}
 
 
 @router.get("/models")

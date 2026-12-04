@@ -6,7 +6,7 @@ Credentials (API keys, tokens, app passwords, pairing secrets) are typed into th
 
 ## Claude
 
-Claude is the only language model JARVIS uses. Until you add a key, JARVIS says so when a question needs Claude, and everything else keeps working.
+Claude is optional. Everyday questions can be answered by the free [local AI model](local-ai.md) on the JARVIS computer; Claude takes the big jobs (essays, letters, plans, code) and anything you ask it for by name. Until you add a key, JARVIS says so when a request needs Claude, and everything else keeps working.
 
 ### Adding the key
 
@@ -20,8 +20,8 @@ JARVIS never buys credits or changes your Anthropic account. **This has not yet 
 
 | Level | Model | Used for |
 |---|---|---|
-| 1 Local | none | Everyday commands, answered on the JARVIS computer. Nothing leaves the house |
-| 2 Default | the newest Haiku | Open questions and conversation |
+| 1 Local | built-in skills and the local AI model | Everyday commands, sums and spelling, and everyday questions, answered on the JARVIS computer. Only a Wikipedia look-up leaves the house |
+| 2 Default | the newest Haiku | Big jobs, and every open question if the local model isn't installed |
 | 3 Advanced | Sonnet | Only when you ask: "use Sonnet for this: plan a week of dinners" |
 | 4 Deep | Opus | Only when you ask: "use Opus for this…" or "think hard about…" |
 

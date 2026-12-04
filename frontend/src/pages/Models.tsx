@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
-import { AiStatus, api, Model, setConfig } from "../api";
+import { AiStatus, api, LocalAiStatus, Model, setConfig } from "../api";
 import { fmtUsd, useAction, useApi, useSession } from "../hooks";
-import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Note, PageHeader } from "../components/ui";
+import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Note, PageHeader, Toggle } from "../components/ui";
 
 interface Models {
   default: string;
@@ -32,7 +32,15 @@ export default function ModelsPage() {
   const models = useApi<Models>("/ai/models", { topics: ["ai."] });
   const usage = useApi<Usage>("/ai/usage");
   const tools = useApi<ToolInfo[]>("/ai/tools");
-  const config = useApi<{ ai: { monthly_spend_limit_usd: number; allow_tools: boolean; discover_models: boolean; enabled: boolean } }>(
+  const config = useApi<{
+    ai: {
+      monthly_spend_limit_usd: number;
+      allow_tools: boolean;
+      discover_models: boolean;
+      enabled: boolean;
+      local: { enabled: boolean; check_wikipedia: boolean; answer_big_questions: boolean };
+    };
+  }>(
     can("config.read") ? "/config" : null,
   );
   const { run, busy } = useAction();
@@ -44,10 +52,17 @@ export default function ModelsPage() {
     <>
       <PageHeader
         title="AI models"
-        subtitle="Claude is the only language model JARVIS uses. Everyday commands are handled locally; Claude is used only for open questions, and the bigger models only when you ask for them."
+        subtitle="Everyday questions are answered by a small open model running on this computer, at no cost. Claude is optional: if you connect it, it takes the big jobs, and the bigger Claude models are used only when you ask for them."
       />
       <div className="grid grid-2">
-        <Card title="Claude connection">
+        <LocalModelCard
+          status={s?.local}
+          settings={config.data?.ai.local}
+          canEdit={!!config.data && can("config.write")}
+          onChange={() => Promise.all([status.reload(), config.reload()]).then(() => undefined)}
+        />
+
+        <Card title="Claude connection (optional)">
           {!s ? (
             <Loading />
           ) : (
@@ -77,8 +92,12 @@ export default function ModelsPage() {
         <Card title="Routing">
           <div className="stack">
             <div className="list">
-              <RouteLevel n={1} name="Local" detail="Timers, alarms, weather, music, smart home, calendar… answered on this machine. No data leaves the house." />
-              <RouteLevel n={2} name="Default" detail={`${models.data?.default ?? "newest Haiku"} · open questions and conversation`} />
+              <RouteLevel
+                n={1}
+                name="Local"
+                detail="Built-in skills (timers, weather, music, smart home, sums, spelling…) and everyday questions, answered on this machine by the local model. Only a Wikipedia look-up leaves the house."
+              />
+              <RouteLevel n={2} name="Default" detail={`${models.data?.default ?? "newest Haiku"} · big jobs (essays, plans, code), and everything else if the local model isn't installed`} />
               <RouteLevel n={3} name="Advanced" detail="Sonnet · only when you ask: “use Sonnet for this…”" />
               <RouteLevel n={4} name="Deep" detail="Opus · only when you ask: “use Opus…” or “think hard about…”" />
             </div>
@@ -281,9 +300,81 @@ function Credential(props: { connected: boolean; onChange: () => Promise<void> }
           onClose={() => setConfirm(false)}
           onConfirm={() => run(() => api.del("/ai/credential"), "API key removed").then(props.onChange)}
         >
-          JARVIS will keep working for local commands; open questions will say Claude isn't connected.
+          JARVIS keeps working for local commands, and the local model still answers everyday questions if it's installed. Big jobs will say
+          Claude isn't connected.
         </Confirm>
       )}
     </form>
+  );
+}
+
+function LocalModelCard(props: {
+  status?: LocalAiStatus;
+  settings?: { enabled: boolean; check_wikipedia: boolean; answer_big_questions: boolean };
+  canEdit: boolean;
+  onChange: () => Promise<void>;
+}) {
+  const { run, busy } = useAction();
+  const st = props.status;
+  const set = (path: string, value: boolean, done: string) => void run(() => setConfig(`ai.local.${path}`, value), done).then(props.onChange);
+  const last = st?.last;
+  return (
+    <Card title="Local model">
+      {!st ? (
+        <Loading />
+      ) : (
+        <div className="stack">
+          <div className="row gap">
+            <Badge tone={st.available ? "ok" : st.enabled ? "warn" : undefined}>
+              {st.available ? (st.loaded ? "Ready" : "Installed") : st.enabled ? "Not installed" : "Switched off"}
+            </Badge>
+            <span className="mono muted small">{st.model}</span>
+          </div>
+          {!st.available && st.enabled && <Note tone="warn">{st.reason}</Note>}
+          <KeyValue
+            items={[
+              ["Model", `${st.display_name}${st.model_size_mb ? ` · ${(st.model_size_mb / 1024).toFixed(1)} GB` : ""}`],
+              ["Loaded", st.loaded ? `yes${st.load_seconds != null ? `, in ${st.load_seconds} s` : ""} · ${st.threads} threads` : "no"],
+              [
+                "Last answer",
+                last
+                  ? `${(last.latency_ms / 1000).toFixed(1)} s` +
+                    (last.first_words_ms != null ? ` (first words after ${(last.first_words_ms / 1000).toFixed(1)} s)` : "") +
+                    ` · ${last.answer_tokens} tokens${last.used_wikipedia ? " · used Wikipedia" : ""}`
+                  : "–",
+              ],
+            ]}
+          />
+          {props.canEdit && props.settings && (
+            <div className="stack">
+              <Toggle checked={props.settings.enabled} disabled={busy} onChange={(v) => set("enabled", v, v ? "Local model on" : "Local model off")} label="Answer everyday questions with the local model" />
+              <Toggle
+                checked={props.settings.check_wikipedia}
+                disabled={busy}
+                onChange={(v) => set("check_wikipedia", v, "Saved")}
+                label="Check Wikipedia first when online (more accurate facts; the question's topic is sent to Wikipedia)"
+              />
+              <Toggle
+                checked={props.settings.answer_big_questions}
+                disabled={busy}
+                onChange={(v) => set("answer_big_questions", v, "Saved")}
+                label="Let it try big jobs when Claude isn't connected (answers will be rough)"
+              />
+            </div>
+          )}
+          <p className="muted small">
+            A free, openly licensed model (Apache 2.0) run by llama.cpp on this computer: no account, no bill, and your question stays in the
+            house. It's good at facts, everyday help and homework, but small models can get details wrong, so check anything important. Sums
+            and spellings are worked out exactly, not by the model.
+            {!st.library_installed && (
+              <>
+                {" "}
+                To install it on a Raspberry Pi 5 or similar (8 GB recommended), run <code>sudo deploy/install.sh --local-ai</code>.
+              </>
+            )}
+          </p>
+        </div>
+      )}
+    </Card>
   );
 }

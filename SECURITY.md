@@ -22,7 +22,7 @@ Don't include real passwords, API keys, recordings or anyone's personal data in 
 - **People, not voices, are trusted.** Five roles (owner, admin, member, child, guest) decide what each person can do. A voice is never proof of who is speaking: anyone near a microphone gets a limited set of permissions, with no private data, settings or approvals.
 - **Sensitive actions need your password or PIN**, entered in the Control Centre or on the command line: sending email, reading someone's calendar or mailbox, installing plugins, changing users or permissions, updating, restoring backups, deleting data, approving new devices.
 - **Credentials are encrypted** (Fernet) and never shown again after you enter them. Logs mask passwords, tokens and keys.
-- **The AI has no shell.** Claude can act only through JARVIS's own tools, which check permissions in code. Web pages, emails and plugin output are passed to Claude as untrusted data, and nothing they say can grant a permission.
+- **The AI has no shell.** The local AI model has no tools at all: it only writes text. Claude can act only through JARVIS's own tools, which check permissions in code. Web pages, emails and plugin output are passed to either model as untrusted data, and nothing they say can grant a permission.
 - **Dangerous devices are off limits.** Home Assistant devices must be on your allow-list. Locks, alarm panels and sirens can never be controlled.
 - **Updates are signed** (Ed25519) and checked before anything is unpacked. A release that keeps failing to start is rolled back.
 - **The Echo Dot is never changed by JARVIS.** It contains no unlock, flashing or exploit tool.
@@ -35,11 +35,12 @@ Don't include real passwords, API keys, recordings or anyone's personal data in 
 4. **Install only plugins you trust.** Plugins are limited to the features they declare, but they aren't sandboxed.
 5. **Don't store secrets as memories.** Memories are shared with the household and sent to Claude. JARVIS refuses passwords, PINs and card numbers, but can't spot every private fact.
 6. **Keep the computer updated**, and JARVIS too.
-7. **Set a Claude spending limit** you're comfortable with (US$1 a month by default), because anyone near a microphone can ask Claude questions.
+7. **Set a Claude spending limit** you're comfortable with (US$1 a month by default), because anyone near a microphone can ask Claude questions. The local AI model costs nothing to use.
+8. **Don't trust the local AI model on anything important.** It is small, and is sometimes confidently wrong.
 
 ## Known limitations
 
-No two-factor sign-in; plugins run inside JARVIS; plain HTTP unless you add a certificate; the Echo Dot's link is unencrypted without HTTPS, and its kernel is old; Wyoming speech servers have no authentication. The full list, with plans, is in the [security review](docs/reports/security-privacy-review.md#residual-risks) and [ROADMAP.md](ROADMAP.md#known-limitations).
+No two-factor sign-in; plugins run inside JARVIS; the local AI model is sometimes wrong, and runs llama.cpp (native code); plain HTTP unless you add a certificate; the Echo Dot's link is unencrypted without HTTPS, and its kernel is old; Wyoming speech servers have no authentication. The full list, with plans, is in the [security review](docs/reports/security-privacy-review.md#residual-risks) and [ROADMAP.md](ROADMAP.md#known-limitations).
 
 The review was carried out as part of development. It is not an independent audit or penetration test, and doesn't cover real Echo Dot hardware or a real Claude key.
 

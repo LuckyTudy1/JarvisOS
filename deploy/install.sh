@@ -6,6 +6,8 @@
 #   sudo deploy/install.sh --device      # also run this machine's mic/speaker as a JARVIS device
 #   sudo deploy/install.sh --device-only # only the mic/speaker agent, for a second room (no jarvisd)
 #   sudo deploy/install.sh --no-voice    # no local speech engines (e.g. use a Wyoming server)
+#   sudo deploy/install.sh --local-ai    # also the local AI model for everyday questions (~1.3 GB
+#                                          download, and a build of llama.cpp: minutes on a PC, longer on a Pi)
 #   sudo deploy/install.sh --yes         # don't ask before installing system packages
 #
 # What it does, all of it reversible with deploy/uninstall.sh:
@@ -14,6 +16,8 @@
 #   * installs JARVIS into a virtual environment in /opt/jarvis
 #   * keeps all data in /var/lib/jarvis (mode 0750)
 #   * downloads the default speech models into /var/lib/jarvis/models
+#   * with --local-ai: installs cmake and a compiler, builds llama-cpp-python, and downloads the
+#     local AI model (checked against the SHA-256 of the evaluated file)
 #   * installs and starts the jarvisd systemd service
 # It does NOT open firewall ports, change SSH or other security settings, touch an Echo Dot, or
 # store any account or API key. Running it again upgrades the installed version in place.
@@ -27,7 +31,7 @@ DATA=/var/lib/jarvis
 ETC=/etc/jarvis
 PORT=8780
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DRY=0 YES=0 VOICE=1 DEVICE=0 START=1 HOST=1
+DRY=0 YES=0 VOICE=1 DEVICE=0 START=1 HOST=1 LOCAL_AI=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -37,6 +41,7 @@ for arg in "$@"; do
     --device) DEVICE=1 ;;
     --device-only) DEVICE=1 HOST=0 VOICE=0 ;;
     --no-start) START=0 ;;
+    --local-ai) LOCAL_AI=1 ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
@@ -66,7 +71,13 @@ case "$(uname -m)" in
 esac
 mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 [[ $VOICE == 0 ]] || (( mem_mb >= 1800 )) || warn "Only ${mem_mb} MB of RAM. Local speech recognition wants 2 GB or more; consider --no-voice."
+if [[ $LOCAL_AI == 1 ]]; then
+  [[ $HOST == 1 ]] || die "--local-ai is for the JARVIS computer, not --device-only."
+  [[ "$(uname -m)" != armv* ]] || die "The local AI model needs a 64-bit system."
+  (( mem_mb >= 5500 )) || warn "Only ${mem_mb} MB of RAM. The local AI model uses about 2.5 GB on top of JARVIS; 8 GB is recommended."
+fi
 need_mb=2500; [[ $VOICE == 0 ]] && need_mb=600
+[[ $LOCAL_AI == 1 ]] && need_mb=$((need_mb + 2000))
 free_mb=$(df -Pm "$(dirname "$PREFIX")" | awk 'NR==2 {print $4}')
 (( free_mb >= need_mb )) || die "Need about $need_mb MB free in $(dirname "$PREFIX"); only ${free_mb} MB available."
 SYSTEMD=1
@@ -76,6 +87,7 @@ SYSTEMD=1
 PKGS=(python3-venv ca-certificates)
 [[ $HOST == 1 ]] && PKGS+=(ffmpeg)
 [[ $DEVICE == 1 ]] && PKGS+=(libportaudio2)
+[[ $LOCAL_AI == 1 ]] && PKGS+=(cmake build-essential python3-dev libgomp1)
 missing=()
 for p in "${PKGS[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if (( ${#missing[@]} )); then
@@ -104,6 +116,10 @@ say "Installing JARVIS into $PREFIX/venv"
 run "$PREFIX/venv/bin/pip" install --quiet --upgrade pip
 extras="" ; [[ $VOICE == 1 ]] && extras="voice-local"
 [[ $DEVICE == 1 ]] && extras="${extras:+$extras,}device-audio"
+if [[ $LOCAL_AI == 1 ]]; then
+  extras="${extras:+$extras,}local-ai"
+  say "Building llama.cpp for the local AI model (the slow part: 3 minutes on a 4-core PC, longer on a Raspberry Pi)"
+fi
 run "$PREFIX/venv/bin/pip" install --quiet --upgrade "$SRC${extras:+[$extras]}"
 [[ $HOST == 1 ]] && run install -m 0755 "$SRC/scripts/fetch_models.py" "$PREFIX/bin/fetch_models.py"
 run install -m 0644 "$SRC/README.md" "$PREFIX/README.md"
@@ -122,6 +138,13 @@ elif [[ $VOICE == 1 ]]; then
   fi
 else
   say "Skipping local speech engines: set voice engines to 'wyoming' or 'disabled' in the Control Centre."
+fi
+if [[ $LOCAL_AI == 1 ]]; then
+  say "Fetching the local AI model (about 1.3 GB)"
+  if ! run runuser -u jarvis -- env JARVIS_DATA_DIR="$DATA" HOME="$DATA" "$PREFIX/venv/bin/python" "$PREFIX/bin/fetch_models.py" --local-ai --no-speech; then
+    warn "The local AI model didn't download. JARVIS still starts; run this later as the jarvis user:"
+    warn "  sudo -u jarvis JARVIS_DATA_DIR=$DATA $PREFIX/venv/bin/python $PREFIX/bin/fetch_models.py --local-ai --no-speech"
+  fi
 fi
 
 # ------------------------------------------------------------------ service

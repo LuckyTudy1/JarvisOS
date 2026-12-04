@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import anyio
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 from ..config import ConfigError, is_sensitive_setting
@@ -338,25 +339,33 @@ async def events_ws(ws: WebSocket):
         except asyncio.QueueFull:
             pass
 
-    async def send_events() -> None:
-        while True:
-            item = await queue.get()
-            await ws.send_text(json.dumps(redact(item), default=str))
-
-    async def wait_for_close() -> None:
-        # The dashboard never sends anything. Listening still matters: it is how a closed tab or a
-        # server shutdown is noticed while no events are flowing. Without it the handler waits on
-        # the queue forever and uvicorn can't finish shutting down.
-        while (await ws.receive())["type"] != "websocket.disconnect":
-            pass
-
     unsubscribe = rt.events.subscribe("*", on_event)
-    tasks = [asyncio.create_task(send_events()), asyncio.create_task(wait_for_close())]
     try:
-        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        # A task group (not bare asyncio tasks) so that cancellation from the server, or from the
+        # test client, is handled cleanly whichever half is running when it arrives.
+        async with anyio.create_task_group() as tg:
+
+            async def send_events() -> None:
+                try:
+                    while True:
+                        item = await queue.get()
+                        await ws.send_text(json.dumps(redact(item), default=str))
+                except (WebSocketDisconnect, RuntimeError, OSError):
+                    pass  # the socket closed while sending
+                tg.cancel_scope.cancel()
+
+            async def wait_for_close() -> None:
+                # The dashboard never sends anything. Listening still matters: it is how a closed tab or
+                # a server shutdown is noticed while no events are flowing. Without it the handler waits
+                # on the queue forever and uvicorn can't finish shutting down.
+                try:
+                    while (await ws.receive())["type"] != "websocket.disconnect":
+                        pass
+                except (WebSocketDisconnect, RuntimeError):
+                    pass
+                tg.cancel_scope.cancel()
+
+            tg.start_soon(send_events)
+            tg.start_soon(wait_for_close)
     finally:
         unsubscribe()
-        for t in tasks:
-            t.cancel()
-        # also collects WebSocketDisconnect/RuntimeError from a send to a closed socket
-        await asyncio.gather(*tasks, return_exceptions=True)

@@ -4,6 +4,28 @@ Every release of JARVIS OS is listed here, newest first. Versions follow [semant
 
 An update never needs a reinstall. Your settings, users, data and credentials are kept, and the database is migrated automatically. See [updating JARVIS](docs/guides/updates.md).
 
+## Unreleased
+
+### Added
+
+- **A local AI model for everyday questions** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), [guide](docs/guides/local-ai.md)). Facts, everyday help and homework are answered on the JARVIS computer by a small openly licensed model (Qwen3.5-2B, Apache-2.0) run by llama.cpp: free, no account, and the question stays in the house. Factual questions are checked against a Wikipedia summary first when online. Answers are spoken sentence by sentence. It's optional: install it with `sudo deploy/install.sh --local-ai`, or `--build-arg LOCAL_AI=1` for Docker.
+- **First-aid and medicine answers from the local model end with "If it's serious, call 999, or 111 for advice."** In testing, one model said to wash a burn with soap.
+- **Exact sums and spelling**: "what's 23 times 17", "what's 15 percent of 80", "how do you spell necessary" are worked out by JARVIS, not by any model.
+- `fetch_models.py --local-ai [MODEL]` and `--no-speech`: fetches one of four evaluated models, pinned by commit and SHA-256.
+- `scripts/eval_local_ai.py`, with 51 test questions, to compare local models on your own computer.
+- The AI models page has a **Local model** card with its status and settings; the top bar shows *Local AI ready*.
+
+### Changed
+
+- **Questions JARVIS can't answer with a built-in skill now go to the local model first**, if it's installed. Claude, if connected, gets big jobs (essays, letters, plans, code, "in detail", anything over about 40 words) and anything you ask it for by name ("use Sonnet for this…"). Without the local model, nothing changes. Without Claude, big jobs get "That's a bigger job than my local AI model can do well".
+- "What model are you using" names the local model too.
+- `ai.local.model` is a sensitive setting: changing it needs a password or PIN, because llama.cpp parses the file in native code.
+- **Wikipedia look-ups check that the article is about what was asked.** JARVIS passes over a first search hit that mentions little of the question (or is a film or book of the same name) for a better one in the top three, and drops an article that mentions under half of it. Before, "what's the longest river in the UK" could read out an article about the West Midlands. The local model also gets the search passage that matched, which often holds the answer.
+
+### Fixed
+
+- The Control Centre's live-events connection could end with an error when it closed at the same moment an event was being sent (seen as an intermittent test failure).
+
 ## 0.1.0 (4 December 2026)
 
 The first release. It is **not yet a stable release**: it has been tested as software, with simulated devices, against simulated Claude and account services, and live against the free internet services. It has not been run on an Echo Dot, with a real microphone, or with a real Claude API key. The [final implementation report](docs/reports/final-implementation-report.md) has the details. It becomes stable once the [hardware acceptance checklist](docs/testing/hardware-acceptance-checklist.md) passes on real hardware.

@@ -153,3 +153,16 @@ def test_plugin_rules(parser):
     assert i.name == "units.convert" and i.source == "unit_converter" and i.slots["src"] == "miles"
     parser.remove_rules("unit_converter")
     assert parser.parse("convert 5 miles to kilometres") is None
+
+
+@pytest.mark.parametrize("text,is_weather", [
+    ("what's the weather like", True), ("will it rain tomorrow", True), ("what's the temperature outside", True),
+    ("how hot is it today", True), ("how cold will it be tonight", True), ("what's the temperature in Leeds", True),
+    ("is it going to snow on Saturday", True), ("do I need an umbrella", True),
+    ("what temperature should a fridge be", False), ("what's the difference between weather and climate", False),
+    ("what is the temperature of the sun", False), ("how hot is the sun", False), ("why does it rain", False),
+    ("what causes snow", False), ("how is rain formed", False), ("what temperature does water boil at", False),
+])
+def test_questions_about_weather_words_are_not_forecasts(parser, text, is_weather):
+    intent = parser.parse(text)
+    assert (intent is not None and intent.name == "weather.query") is is_weather

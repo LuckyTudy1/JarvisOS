@@ -5,8 +5,8 @@
 1. **Wake word.** openWakeWord listens for "Jarvis" on each device's microphone stream. The stock `hey_jarvis` model is used. In testing with synthetic speech it fired on "Jarvis" alone as well as on "Hey Jarvis" ([speech engine research](../research/speech-engines.md)), but how well it works in a real room hasn't been measured. A chime plays and the light ring shows *listening*.
 2. **Listening.** Voice activity detection decides when you've stopped speaking (at most 12 seconds).
 3. **Recognition.** faster-whisper turns the speech into text on the JARVIS computer. Audio is never written to disk, unless you turn on *Save voice training recordings*.
-4. **Understanding.** A built-in parser handles everyday commands with no internet and no Claude. Anything else is a question for Claude, if you've connected it ([integrations](integrations.md#claude)).
-5. **Reply.** Piper speaks in a British voice (`en_GB-alan-medium`). Long Claude answers are spoken sentence by sentence as they arrive.
+4. **Understanding.** A built-in parser handles everyday commands, sums and spellings with no internet and no Claude. Other questions go to the [local AI model](local-ai.md) on the JARVIS computer, if it's installed, and big jobs (essays, plans, code) to Claude, if you've connected it ([integrations](integrations.md#claude)).
+5. **Reply.** Piper speaks in a British voice (`en_GB-alan-medium`). Answers from the local model or Claude are spoken sentence by sentence as they're written.
 
 Say "Jarvis" again, or press the action button, while it's speaking to interrupt it. The microphone mute button on an Echo Dot or `jarvis-device` is respected: while muted, JARVIS ignores the wake word and the light ring shows the muted colour.
 
@@ -24,13 +24,16 @@ These work without Claude or the internet unless marked.
 | Time and date | "what time is it", "what's the date" |
 | Weather (internet) | "what's the weather like tomorrow", "will it rain today" |
 | News (internet) | "what's the news", "technology headlines" |
-| Look-ups (internet) | "look up the Battle of Hastings"; without Claude, also "who was Ada Lovelace", "what is a quasar" |
+| Sums and spelling | "what's 23 times 17", "what's 15 percent of 80", "how do you spell necessary" |
+| Look-ups (internet) | "look up the Battle of Hastings"; without Claude or the local model, also "who was Ada Lovelace", "what is a quasar" |
+| Everyday questions (local AI model) | "what's the capital of Peru", "how do I get red wine out of a carpet", "explain photosynthesis simply"; facts are checked on Wikipedia when online ([local AI](local-ai.md)) |
 | Music | "play Radio 4" (internet), "play some jazz" (internet radio by default, or your own music files), "stop the music", "volume 5" |
 | Smart home (Home Assistant) | "turn off the kitchen lights" |
 | Your routines | whatever phrase you gave a routine, such as "good night"; "what routines do I have", "turn off the movie time routine", "turn it back on" with "turn on the movie time routine" |
 | Quiet mode | "quiet mode", "turn off quiet mode", "is quiet mode on". Until 07:00 (`voice.quiet_until`): no chimes, softer speech, no routine announcements. Alarms and timers still ring. "Goodnight" turns it on too |
 | Conversations | "forget this conversation", "remember that the spare key is under the plant pot", "what have you saved" |
-| Claude (needs a key) | any other question; "use Sonnet for this: plan a week of dinners"; "think hard about…"; "what model are you using" |
+| Claude (needs a key) | big jobs such as "write a letter to the council about the bins"; any question if the local model isn't installed; "use Sonnet for this: plan a week of dinners"; "think hard about…" |
+| Which model | "what model are you using" |
 | Training | "start voice training", "stop voice training" |
 
 JARVIS never asks for a password, and won't remember passwords, PINs or card numbers.

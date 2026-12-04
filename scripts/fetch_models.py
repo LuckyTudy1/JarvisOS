@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Download the local speech models JARVIS uses, into <data>/models.
+"""Download the local speech models JARVIS uses, and optionally its local AI model, into <data>/models.
 
     python scripts/fetch_models.py                    # defaults from config: Piper voice + Whisper model
     python scripts/fetch_models.py --voice en_GB-northern_english_male-medium --whisper small.en
+    python scripts/fetch_models.py --local-ai         # also the local AI model for everyday questions
+    python scripts/fetch_models.py --local-ai SmolLM2 --no-speech   # another evaluated model, on its own
     python scripts/fetch_models.py --check            # report what's present, download nothing
 
 What it fetches, and from where:
@@ -10,6 +12,9 @@ What it fetches, and from where:
     The default British voice is checked against a known SHA-256; other voices are reported
     with their hash so you can verify them yourself.
   * faster-whisper model (speech recognition): Systran/faster-whisper-<size> on Hugging Face.
+  * Local AI model (--local-ai, ADR-0008): a GGUF file from Hugging Face, pinned to the commit
+    that was evaluated (docs/reports/local-ai-evaluation.md) and checked against its SHA-256.
+    Only models in LLM_MODELS below can be fetched; all are Apache-2.0.
   * openWakeWord "hey_jarvis": bundled inside openwakeword 0.4 (Python 3.12+). openwakeword 0.5+
     (Python 3.11, e.g. Raspberry Pi OS Bookworm) downloads it and its feature models from the
     openWakeWord GitHub releases with its own helper; this script puts them in <data>/models/oww
@@ -25,6 +30,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -48,6 +54,28 @@ OWW_SHA256 = {
     "silero_vad.onnx": {"a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"},
 }
 MAX_BYTES = 400 * 1024 * 1024
+
+# Local AI models that have been evaluated (scripts/eval_local_ai.py). Each is pinned to a commit
+# and to the SHA-256 of the exact file that was tested; anything else is refused.
+LLM_DEFAULT = "Qwen3.5-2B-Q4_K_M.gguf"  # keep in step with jarvis.ai.local.DEFAULT_MODEL
+LLM_MODELS = {
+    "Qwen3.5-2B-Q4_K_M.gguf": {
+        "repo": "unsloth/Qwen3.5-2B-GGUF", "commit": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", "size": 1280835840,
+        "base": "Qwen/Qwen3.5-2B", "licence": "Apache-2.0"},
+    "smollm2-1.7b-instruct-q4_k_m.gguf": {
+        "repo": "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF", "commit": "2d4a76a30b4af41ecd395c35725ac11688d4cfe4",
+        "sha256": "decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33", "size": 1055609536,
+        "base": "HuggingFaceTB/SmolLM2-1.7B-Instruct", "licence": "Apache-2.0"},
+    "SmolLM3-Q4_K_M.gguf": {
+        "repo": "ggml-org/SmolLM3-3B-GGUF", "commit": "4965cb60b150737b68a0408c36aeefb65078f894",
+        "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e", "size": 1915305312,
+        "base": "HuggingFaceTB/SmolLM3-3B", "licence": "Apache-2.0"},
+    "Qwen3.5-0.8B-Q8_0.gguf": {
+        "repo": "ggml-org/Qwen3.5-0.8B-GGUF", "commit": "1c0b5292de5ccd62235595d1557c0d70d46c3d9d",
+        "sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30", "size": 833590240,
+        "base": "Qwen/Qwen3.5-0.8B", "licence": "Apache-2.0"},
+}
 
 
 def default_data_dir() -> Path:
@@ -82,18 +110,25 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def download(url: str, target: Path) -> None:
+def download(url: str, target: Path, max_bytes: int = MAX_BYTES, progress: bool = False) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": "jarvis-os-fetch-models"})
     with urllib.request.urlopen(req, timeout=60) as r, tempfile.NamedTemporaryFile(
         dir=target.parent, delete=False, prefix=".part-"
     ) as tmp:
-        size = 0
-        while chunk := r.read(1 << 20):
-            size += len(chunk)
-            if size > MAX_BYTES:
-                raise RuntimeError(f"{url} is larger than {MAX_BYTES // 2**20} MB; refusing")
-            tmp.write(chunk)
+        size, shown = 0, 0
+        try:
+            while chunk := r.read(1 << 20):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise RuntimeError(f"{url} is larger than {max_bytes // 2**20} MB; refusing")
+                tmp.write(chunk)
+                if progress and size - shown >= 100 * 2**20:
+                    shown = size
+                    print(f"           {size // 2**20} MB", flush=True)
+        except BaseException:
+            Path(tmp.name).unlink(missing_ok=True)
+            raise
     os.replace(tmp.name, target)
 
 
@@ -196,11 +231,48 @@ def fetch_wake(models: Path, name: str, check: bool) -> bool:
     return ok
 
 
+def llm_choice(name: str) -> str:
+    """A file name from LLM_MODELS, matched case-insensitively by any unambiguous part ("smollm2")."""
+    if name in ("", "default"):
+        return LLM_DEFAULT
+    hits = [m for m in LLM_MODELS if name.lower() in m.lower()]
+    if len(hits) != 1:
+        raise SystemExit(f"'{name}' isn't one local AI model JARVIS can fetch. Choose from: {', '.join(LLM_MODELS)}")
+    return hits[0]
+
+
+def fetch_llm(models: Path, name: str, check: bool) -> bool:
+    info = LLM_MODELS[name]
+    target = models / "llm" / name
+    if not target.exists():
+        if check:
+            print(f"  missing  llm/{name}")
+            return False
+        target.parent.mkdir(parents=True, exist_ok=True)
+        free = shutil.disk_usage(target.parent).free
+        if free < info["size"] * 1.1:
+            print(f"  FAILED   llm/{name}: needs {info['size'] // 2**20} MB, only {free // 2**20} MB free")
+            return False
+        print(f"  fetching llm/{name} ({info['size'] // 2**20} MB, {info['licence']}, from {info['repo']})")
+        url = f"https://huggingface.co/{info['repo']}/resolve/{info['commit']}/{name}"
+        download(url, target, max_bytes=info["size"] + 2**20, progress=True)
+    digest = sha256(target)
+    if digest != info["sha256"]:
+        target.unlink()
+        print(f"  BAD      llm/{name}: SHA-256 {digest} doesn't match the evaluated file; deleted")
+        return False
+    print(f"  ok       llm/{name} (verified)")
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--data-dir", type=Path, default=None)
     p.add_argument("--voice", help="Piper voice, e.g. en_GB-alan-medium")
     p.add_argument("--whisper", help="faster-whisper size, e.g. tiny.en, base.en, small.en")
+    p.add_argument("--local-ai", nargs="?", const="default", metavar="MODEL",
+                   help=f"also fetch a local AI model (default {LLM_DEFAULT}; or one of: {', '.join(LLM_MODELS)})")
+    p.add_argument("--no-speech", action="store_true", help="skip the speech models")
     p.add_argument("--check", action="store_true", help="only report what's present")
     args = p.parse_args(argv)
     data = (args.data_dir or default_data_dir()).expanduser()
@@ -208,10 +280,14 @@ def main(argv: list[str] | None = None) -> int:
     voice, whisper = args.voice or voice, args.whisper or whisper
     models = data / "models"
     print(f"models directory: {models}")
-    results = [fetch_piper(models, voice, args.check), fetch_whisper(models, whisper, args.check),
-               fetch_wake(models, wake, args.check)]
+    results = []
+    if not args.no_speech:
+        results += [fetch_piper(models, voice, args.check), fetch_whisper(models, whisper, args.check),
+                    fetch_wake(models, wake, args.check)]
+    if args.local_ai:
+        results.append(fetch_llm(models, llm_choice(args.local_ai), args.check))
     if all(results):
-        print("all speech models present" if args.check else "done")
+        print("all models present" if args.check else "done")
         return 0
     print("some models are missing" if args.check else "some downloads failed")
     return 1

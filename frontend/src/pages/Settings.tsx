@@ -590,8 +590,10 @@ function Privacy() {
       <Card title="What JARVIS keeps" className="span-all">
         <ul className="stack" style={{ margin: 0, paddingLeft: 18 }}>
           <li>Voice audio is processed in memory and thrown away. It is kept only if you turn on saving training audio on the Voice page.</li>
-          <li>Conversations with Claude are temporary: they're forgotten after two minutes of silence (adjustable in config), or when you say “Jarvis, forget this conversation”.</li>
-          <li>When Claude is used, your question, the conversation so far and the results of any tools it calls go to Anthropic. Questions JARVIS answers locally never leave this machine. Anthropic's own retention policy applies to what it receives.</li>
+          <li>Conversations (with the local model or with Claude) are temporary: they're forgotten after two minutes of silence (adjustable in config), or when you say “Jarvis, forget this conversation”.</li>
+          <li>When Claude is used, your question, the conversation so far and the results of any tools it calls go to Anthropic. Questions JARVIS answers locally, including those the local model answers, never leave this machine, except that for a
+            factual question the local model first looks the topic up on Wikipedia (for example “capital of Peru”); you can turn that off on
+            the AI models page. Anthropic's own retention policy applies to what it receives.</li>
           <li>Everything else (settings, routines, memories you asked for) stays on this machine.</li>
         </ul>
       </Card>

@@ -16,6 +16,7 @@
  │  Device links      Echo Link (EchoMuse contract) · JARVIS device protocol · simulator    │
  │  Voice engine      wake word → VAD → ASR → training/corrections → TTS → device           │
  │  JARVIS Core       intents · router · conversations · tasks · tools · permissions         │
+ │  Local AI          small open model (llama.cpp) · Wikipedia grounding · optional        │
  │  Claude layer      model registry · provider (disabled until credential) · temp sessions │
  │  Features          scheduler · weather · news · music · smart home · calendar · email    │
  │  Automation        routines (triggers/conditions/actions) · event bus                    │
@@ -41,7 +42,8 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 | VAD | `voice.vad.VoiceActivityDetector` | energy VAD, Silero (optional) |
 | ASR | `voice.providers.base.SpeechToText` | faster-whisper (local), Wyoming, Vosk |
 | TTS | `voice.providers.base.TextToSpeech` | Piper (local), Wyoming, tone-only fallback |
-| Language model | `ai.providers.base.LanguageModelProvider` | Claude (Anthropic SDK). A clearly-labelled mock exists **only** in the test suite |
+| Language model (cloud) | `ai.providers.base.LanguageModelProvider` | Claude (Anthropic SDK). A clearly-labelled mock exists **only** in the test suite |
+| Language model (local) | `ai.local.LocalAI`, which loads a GGUF file through `ai.local.LocalModel` (`load`, `unload`, `generate`); tests substitute `model_factory` | llama.cpp via llama-cpp-python, optional; Qwen3.5-2B by default ([ADR-0008](adr/0008-local-model-for-everyday-questions.md)) |
 | Skills | An async function decorated with `@skill("intent.name", permission=...)` from `skills.base`, taking a `SkillContext` and returning a `Reply` | time, timers/alarms/reminders, volume, weather, news, music, smart home, routines, models, memory, system, tasks, training |
 | Integrations | A convention rather than a base class: a service class in `integrations/` with a `status()` method and an error class whose message can be spoken, using the size- and time-limited helpers in `integrations/http.py`, created in `assembly.py` | Open-Meteo, RSS news, Wikipedia search, local music, internet radio, podcasts, Spotify, Home Assistant, ICS/Google/Microsoft calendars, IMAP/Gmail/Outlook mail, computer companion |
 | Plugins | `jarvis_sdk.PluginContext` (permission-gated; implemented in `plugins/manager.py`) | loaded from `plugins/` and the data directory |
@@ -59,12 +61,18 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 5. **ASR** transcribes, biased by the training vocabulary; **correction mappings** learnt in
    training are applied (`"jarvis set a timer for tin minutes" → "ten minutes"`).
 6. The **intent parser** (deterministic, British English) tries local skills first
-   (Level 1). Model-switch phrases ("use Sonnet for this…") set a *per-request* override.
-7. If no local skill matches, the **router** sends the request with the **temporary
+   (Level 1), including exact sums and spelling. Model-switch phrases ("use Sonnet for
+   this…") set a *per-request* override.
+7. If no local skill matches, `ai.local.classify` decides whether it's a basic question or a
+   big job. A basic question goes to the **local AI model** (still Level 1), if installed: for
+   a factual question it first fetches a Wikipedia summary as untrusted reference text, then
+   streams a short answer. Questions only the asker could know, and "who won" questions about
+   future years, are answered without the model. A big job, a question asked of Claude by
+   name, or any question when the local model isn't installed, goes with the **temporary
    session**'s short context to Claude (Level 2 default Haiku; 3/4 only when asked). If
-   Claude is not connected, JARVIS says so. Claude may call JARVIS **tools**; sensitive tools
-   need separate confirmation.
-8. The reply is spoken by **TTS** sentence by sentence; the ring animates cyan; music is
+   neither can answer, JARVIS says why. Claude may call JARVIS **tools**; sensitive tools need
+   separate confirmation. The local model has no tools.
+8. The reply is spoken by **TTS** sentence by sentence, as either model writes it; the ring animates cyan; music is
    restored to its previous volume afterwards.
 9. The session expires after `conversation.timeout_seconds` (default 120 s). Nothing is
    written to disk unless the user says "save this".
@@ -85,8 +93,8 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 - Secrets are encrypted at rest (Fernet) with a separately-stored key.
 - Plugins declare permissions; untrusted plugins never get raw microphone, credential or
   shell access. The AI never gets a shell.
-- External content (web pages, RSS, email bodies) is passed to Claude as quoted data with an
-  explicit instruction that it is untrusted.
+- External content (web pages, RSS, email bodies, Wikipedia summaries) is passed to Claude or
+  the local model as quoted data with an explicit instruction that it is untrusted.
 
 ## 6. Repository map
 

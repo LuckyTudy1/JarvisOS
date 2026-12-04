@@ -16,6 +16,8 @@ import time
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .ai.local import LocalModelError
+from .ai.local import classify as classify_question
 from .ai.providers.base import ProviderError
 from .ai.service import AIUnavailable
 from .db import utcnow
@@ -172,16 +174,41 @@ class Assistant:
 
     # ------------------------------------------------------------------ Claude
     async def ask_ai(self, ctx: SkillContext, question: str, family: str | None = None, deep: bool = False) -> Reply:
+        """A question the built-in skills can't answer.
+
+        Basic questions go to the local AI model on this computer. Big jobs (essays, plans, code),
+        and anything the person explicitly asks Claude for ("use Sonnet for this", "think hard
+        about…"), go to Claude if it is connected. See ADR-0008.
+        """
         ai = self.rt.ai
+        local = self.rt.local_ai
+        can_ask = ctx.principal.can("ai.use")
+        kind, why = classify_question(question)
+        asked_for_claude = family is not None or deep
+        local_ok, local_reason = local.available()
         ok, reason = ai.available()
-        if not ok:
+        local_error = None
+        if can_ask and local_ok and not asked_for_claude and (kind == "basic" or not ok):
+            if kind == "basic" or self.rt.config.ai.local.answer_big_questions:
+                reply, local_error = await self._ask_local(ctx, question, big=kind == "big")
+                if reply is not None:
+                    return reply
+            else:
+                return Reply("That's a bigger job than my local AI model can do well, and Claude isn't connected. "
+                             "Try asking it as a shorter question.", intent="ai.ask",
+                             data={"question_kind": kind, "why": why, "ai_unavailable": reason})
+        if not ok or not can_ask:
             found = await self._look_up_instead(question)
             if found is not None:
                 return found
+            if not can_ask:
+                return Reply("Sorry, you're not allowed to ask me questions like that.", error=True, intent="ai.ask")
+            if asked_for_claude:
+                return Reply("Claude isn't available. " + reason, intent="ai.ask", data={"ai_unavailable": reason})
+            if local_error:  # the local model was tried and failed: say why, not that Claude is missing
+                return Reply(local_error, error=True, intent="ai.local", data={"ai_unavailable": reason})
             return Reply("I can't answer that with my built-in skills, and Claude isn't available. " + reason,
-                         intent="ai.ask", data={"ai_unavailable": reason})
-        if not ctx.principal.can("ai.use"):
-            return Reply("Sorry, you're not allowed to ask Claude questions.", error=True, intent="ai.ask")
+                         intent="ai.ask", data={"ai_unavailable": reason, "local_ai": local_reason})
         history = ctx.conversation.history(self.rt.config.conversation.max_turns)
         try:
             resp, route = await ai.ask(question, history=history, family=family, deep=deep, principal=ctx.principal,
@@ -200,6 +227,27 @@ class Assistant:
         return Reply(text, intent="ai.ask", level=route.level, model=resp.model,
                      data={"route": route.to_dict(), "tokens": {"input": resp.input_tokens, "output": resp.output_tokens},
                            "refused": resp.refused, "tools": resp.tool_calls})
+
+    async def _ask_local(self, ctx: SkillContext, question: str, big: bool = False) -> tuple[Reply | None, str | None]:
+        """Answer with the local model: (reply, None), or (None, a spoken error) if it failed, so the
+        caller can try Claude instead."""
+        history = ctx.conversation.history(self.rt.config.conversation.max_turns)
+        speaker = ctx.principal.username if ctx.principal.kind == "user" else None
+        try:
+            ans = await self.rt.local_ai.answer(question, history=history, voice=ctx.source == "voice",
+                                                speaker=speaker, on_text=ctx.on_text)
+        except LocalModelError as exc:
+            log.warning("local AI couldn't answer: %s", exc)
+            return None, str(exc)
+        text = ans.text or "Sorry, I don't have an answer to that."
+        if big:
+            text = "That's a big question for my local model, so treat this as a rough answer. " + text
+        data = {"local_model": ans.model, "latency_ms": ans.latency_ms, "first_words_ms": ans.first_words_ms,
+                "tokens": {"input": ans.prompt_tokens, "output": ans.answer_tokens}, "truncated": ans.truncated}
+        if ans.reference:
+            data["reference"] = ans.reference
+            data["attribution"] = f"read {ans.reference.get('source') or 'Wikipedia'}: {ans.reference.get('title')}"
+        return Reply(text, intent="ai.local", level=1, model=ans.model, data=data), None
 
     async def _look_up_instead(self, question: str) -> Reply | None:
         """Without Claude, a plain "who was / what is" question is looked up (Wikipedia, then

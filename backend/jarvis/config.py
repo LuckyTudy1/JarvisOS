@@ -156,8 +156,26 @@ class LedConfig(_Section):
 
 
 # --------------------------------------------------------------------------- AI
+class LocalAIConfig(_Section):
+    """The small language model that runs on the JARVIS computer for everyday questions (ADR-0008)."""
+    enabled: bool = True  # still inactive until the model file and llama-cpp-python are installed
+    # A file name in <data>/models/llm/, or a full path to a GGUF file. Empty: the default model.
+    model: str = ""
+    threads: int = Field(0, ge=0, le=64)  # 0: one per CPU core, at most 4
+    context_tokens: int = Field(2048, ge=512, le=32768)
+    max_answer_tokens: int = Field(160, ge=16, le=1024)
+    temperature: float = Field(0.2, ge=0, le=1.5)
+    check_wikipedia: bool = True  # look facts up first when online, and give the model the summary
+    # Questions that look like big jobs (essays, plans, code) go to Claude. With this on they are
+    # tried locally when Claude isn't available, with a warning that the answer may be weak.
+    answer_big_questions: bool = False
+    timeout_seconds: float = Field(60.0, ge=5, le=600)
+    load_at_start: bool = True  # load the model in the background at start-up, not on the first question
+
+
 class AIConfig(_Section):
-    provider: Literal["claude"] = "claude"  # Claude is the only intended LLM provider.
+    provider: Literal["claude"] = "claude"  # Claude is the only cloud LLM provider.
+    local: LocalAIConfig = Field(default_factory=LocalAIConfig)
     enabled: bool = True  # still inactive until an owner-supplied credential exists
     models_file: str | None = None  # override for config/models.yaml
     discover_models: bool = True
@@ -392,7 +410,9 @@ class ConfigError(ValueError):
 # (and only owners and admins may change them). Shared by the API and the terminal.
 SENSITIVE_SETTINGS = ("security", "server", "plugins", "devices", "updates.source", "updates.channel",
                       # which smart-home devices voice and Claude may control (a permission change)
-                      "integrations.homeassistant.allowed_entities", "integrations.homeassistant.blocked_domains")
+                      "integrations.homeassistant.allowed_entities", "integrations.homeassistant.blocked_domains",
+                      # which file the local model loads: native code parses it
+                      "ai.local.model")
 
 
 def is_sensitive_setting(path: str) -> bool:

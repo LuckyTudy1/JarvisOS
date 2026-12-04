@@ -5,6 +5,7 @@
 | [Control Centre](control-centre.md) | The web dashboard: first sign-in, every page, roles |
 | [Voice](voice.md) | Talking to JARVIS, voice training, voice settings |
 | [Devices and rooms](devices.md) | Adding microphones and speakers, rooms, approval, the light ring |
+| [Local AI model](local-ai.md) | Everyday questions answered on the JARVIS computer, free and without Claude |
 | [Integrations](integrations.md) | Claude, weather, news, music and Spotify, Home Assistant, calendars, email, paired computers |
 | [Routines](automations.md) | Building automations with the routine builder |
 | [Terminal](terminal.md) | The restricted command line and the `jarvis` command |

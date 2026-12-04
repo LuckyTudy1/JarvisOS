@@ -41,6 +41,37 @@ docker exec jarvis fetch_models.py
 docker restart jarvis
 ```
 
+### With the local AI model
+
+The [local AI model](../guides/local-ai.md) needs llama.cpp, which is compiled while the image
+is built (about 6 minutes on the 4-core x86_64 test machine; much longer on a Raspberry Pi). It
+adds about 120 MB to the image (1.99 GB, measured, x86_64):
+
+```bash
+docker build -f deploy/docker/Dockerfile --build-arg LOCAL_AI=1 -t jarvis-os:latest .
+```
+
+Then download the model (about 1.3 GB, checked against its SHA-256) into the data volume, and
+restart:
+
+```bash
+docker exec jarvis fetch_models.py --local-ai --no-speech
+```
+
+```bash
+docker restart jarvis
+```
+
+llama.cpp is built for any processor of the build machine's architecture, not just the build
+machine's own, so the image can be copied to another computer of the same kind. That costs some
+speed; for the best speed on one computer, use the [Linux installer](linux-host.md) instead,
+which builds llama.cpp for that processor.
+
+> **Tested** on 4 December 2026 (x86_64): the image built, the model check passed inside the
+> container, the model loaded in 2.2 s, and through the API it answered "What is the capital of
+> France?" with "The capital of France is Paris.", spelt "necessary" with the spelling skill, and
+> refused an essay because Claude wasn't connected. Not tested: arm64.
+
 ## First run
 
 Open `http://<docker-host>:8780` and create the owner account. From another computer you'll

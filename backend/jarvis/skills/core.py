@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from ..nlu import maths
 from ..nlu.numbers import speak_time
 from .base import Reply, SkillContext, skill
 
@@ -124,3 +125,30 @@ async def status(ctx: SkillContext) -> Reply:
     if nxt:
         parts.append(f"Your next alarm is at {speak_time(nxt.local_due(), ctx.now())}.")
     return Reply(" ".join(parts), data={"services": services, "ai_available": ok, "ai_reason": reason})
+
+
+@skill("maths.calculate")
+async def calculate(ctx: SkillContext) -> Reply:
+    return Reply(maths.answer(ctx.intent.slots["expression"]), intent="maths.calculate")
+
+
+def spell_out(word: str) -> str:
+    """'necessary' -> 'N, E, C, E, double S, A, R, Y', the way it's said in Britain."""
+    names = {"'": "apostrophe", "-": "hyphen"}
+    out: list[str] = []
+    i = 0
+    while i < len(word):
+        ch = word[i]
+        if ch.isalpha() and i + 1 < len(word) and word[i + 1] == ch:
+            out.append(f"double {ch.upper()}")
+            i += 2
+            continue
+        out.append(names.get(ch, ch.upper()))
+        i += 1
+    return ", ".join(out)
+
+
+@skill("words.spell")
+async def spell(ctx: SkillContext) -> Reply:
+    word = ctx.intent.slots["word"]
+    return Reply(f"{word.capitalize()} is spelt {spell_out(word)}.", intent="words.spell", data={"word": word})

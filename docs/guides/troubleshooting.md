@@ -62,7 +62,11 @@ The Control Centre's top bar and the AI models page say why Claude isn't availab
 | The monthly Claude spending limit is set to zero | Set a limit above 0 |
 | JARVIS says a routine "needs Claude" | Routines don't use Claude unless you allow it for that action ([routines](automations.md#what-routines-are-allowed-to-do)) |
 
-Everyday commands (timers, weather, music, smart home) never need Claude.
+Everyday commands (timers, weather, music, smart home) never need Claude, and everyday questions don't either if the local AI model is installed.
+
+## The local AI model
+
+See [the local AI guide](local-ai.md#when-somethings-wrong) for its messages. In short: *not installed* means run `sudo deploy/install.sh --local-ai`; *hasn't been downloaded* means run `fetch_models.py --local-ai --no-speech`; *couldn't be loaded* usually means too little memory or a damaged file.
 
 ## Integrations
 

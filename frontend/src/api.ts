@@ -120,6 +120,7 @@ export interface Status {
   pending_approvals: number;
   scheduler?: { timers: number; alarms: number; reminders: number; ringing: number; next_alarm?: string | null };
   ai?: AiStatus;
+  local_ai?: LocalAiStatus;
   [key: string]: unknown;
 }
 
@@ -133,6 +134,24 @@ export interface AiStatus {
   monthly_limit_usd: number;
   last_route: Record<string, unknown> | null;
   retention_notice?: string;
+  local?: LocalAiStatus;
+}
+
+export interface LocalAiStatus {
+  available: boolean;
+  reason: string;
+  enabled: boolean;
+  model: string;
+  display_name: string;
+  default_model: string;
+  model_size_mb: number | null;
+  library_installed: boolean;
+  loaded: boolean;
+  load_seconds: number | null;
+  threads: number;
+  check_wikipedia: boolean;
+  answer_big_questions: boolean;
+  last: { latency_ms: number; first_words_ms: number | null; prompt_tokens: number; answer_tokens: number; used_wikipedia: boolean } | null;
 }
 
 export interface Model {
