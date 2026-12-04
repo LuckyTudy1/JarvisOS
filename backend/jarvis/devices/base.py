@@ -35,6 +35,7 @@ class DeviceConnection(ABC):
         self.connected_at = time.time()
         self.last_seen = time.time()
         self.led_state = "standby"
+        self.status_text = ""  # "Thinking…" while JARVIS works out an answer; shown by devices with a display
         self.hardware: dict[str, Any] = {}
         self.software_version: str | None = None
         # set by the device manager
@@ -45,7 +46,7 @@ class DeviceConnection(ABC):
         self.on_listen_end: Callable[[bool], Any] | None = None
         self.presented_token: str | None = None
 
-    # capabilities (strings): mic, speaker, leds, wake_on_device, buttons, music_channel, volume
+    # capabilities (strings): mic, speaker, leds, wake_on_device, buttons, music_channel, volume, display
     def has(self, cap: str) -> bool:
         return cap in self.capabilities
 
@@ -60,6 +61,10 @@ class DeviceConnection(ABC):
     @abstractmethod
     async def set_led(self, anim: LedAnimation) -> None:
         ...
+
+    async def show_status(self, text: str) -> None:
+        """Short status text ("Thinking…", or "" to clear). Links send it on to devices with a display."""
+        self.status_text = text
 
     async def end_stream(self, channel: str = "music") -> None:
         """Marks the end of a continuous stream (music) on links that need it."""
@@ -86,5 +91,6 @@ class DeviceConnection(ABC):
     def info(self) -> dict[str, Any]:
         return {"id": self.id, "name": self.name, "room": self.room, "link": self.link, "online": self.online,
                 "capabilities": sorted(self.capabilities), "volume": self.volume, "muted": self.muted,
-                "listening": self.listening, "led_state": self.led_state, "connected_at": self.connected_at,
+                "listening": self.listening, "led_state": self.led_state, "status_text": self.status_text,
+                "connected_at": self.connected_at,
                 "last_seen": self.last_seen, "hardware": self.hardware, "software_version": self.software_version}

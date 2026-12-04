@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { api, Device, LiveDevice, Reply } from "../api";
 import { fmtTime, useAction, useApi, useSession } from "../hooks";
-import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Modal, Note, PageHeader, ReauthDialog, StateBadge, Toggle } from "../components/ui";
+import { Badge, Button, Card, Confirm, Empty, ErrorNote, Field, KeyValue, Loading, Modal, Note, PageHeader, ReauthDialog, StateBadge, Thinking, Toggle, voiceStateLabel } from "../components/ui";
 
 const LINK_LABELS: Record<string, string> = {
   echomuse: "Echo Dot (EchoMuse)",
@@ -157,7 +157,8 @@ function DeviceBody({ device }: { device: Device }) {
         <StateBadge state={device.online ? "online" : "offline"} />
         {live && <Badge tone="info">LED: {live.led_state}</Badge>}
         {live?.muted && <Badge tone="bad">microphones off</Badge>}
-        {device.voice && <Badge>{device.voice.state}</Badge>}
+        {device.voice &&
+          (device.voice.state === "processing" ? <Thinking /> : <Badge>{voiceStateLabel(device.voice.state)}</Badge>)}
       </div>
       <KeyValue
         items={[
@@ -298,7 +299,7 @@ function Simulator() {
         <div className="grid grid-2">
           <div className="row gap-lg wrap">
             <div className={`ring ring-${sim.data!.muted ? "muted" : sim.data!.led_state}`} aria-label={`LED ring: ${sim.data!.led_state}`}>
-              <span className="mono small muted">{sim.data!.led_state}</span>
+              <span className="mono small muted">{sim.data!.status_text || sim.data!.led_state}</span>
             </div>
             <div className="stack">
               <div className="row gap wrap">

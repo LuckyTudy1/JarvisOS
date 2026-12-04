@@ -13,7 +13,7 @@ JARVIS OS is built and works as software. It runs on an ordinary Linux computer,
 
 Three things stop it being a finished product:
 
-1. **It has never run on an Echo Dot.** No physical Echo Dot was available during development. The connection to the Dot was tested only against a simulated device that follows the EchoMuse protocol. Getting a Dot to run without Alexa needs an unlocking step that only the device's owner may choose to carry out ([echo-dot-2.md](../deployment/echo-dot-2.md)). It has not been carried out.
+1. **It has never run on an Echo Dot.** No physical Echo Dot was available during development. The connection to the Dot was tested only against a simulated device that follows the EchoMuse protocol. Getting a Dot to run without Alexa needs an unlocking step that only the device's owner may choose to carry out ([echo-dot-2.md](../deployment/echo-dot-2.md)). It has not been carried out. The owner's own Dot has since turned out to be a 3rd Gen with Clock, for which no way to run other software is known ([details](../research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)).
 2. **Claude has never been called for real.** JARVIS needs an Anthropic API key, which costs money; there is no legitimate free route ([claude-access.md](../research/claude-access.md)). Everything about Claude was tested against a simulated API. Without a key, JARVIS answers everyday requests itself, looks up simple factual questions on Wikipedia, and says plainly that it can't answer anything else.
 3. **It has never heard a real voice.** No microphone was attached to the development computer. Speech recognition and the wake word were tested with synthetic speech made by the speech synthesiser.
 

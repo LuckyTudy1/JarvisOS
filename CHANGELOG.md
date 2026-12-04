@@ -17,6 +17,7 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 
 ### Changed
 
+- **The light ring pulses purple while JARVIS is thinking** (working out an answer), and *Thinking…* appears in the Control Centre's top bar, on the device's card, in the chat box and on `jarvis-device`'s terminal. Voice training, which used purple, now pulses slowly in white. If you set your own `leds.colours`, yours are kept. Devices that declare the new `display` capability are sent the text; an Echo Dot never is.
 - **Questions JARVIS can't answer with a built-in skill now go to the local model first**, if it's installed. Claude, if connected, gets big jobs (essays, letters, plans, code, "in detail", anything over about 40 words) and anything you ask it for by name ("use Sonnet for this…"). Without the local model, nothing changes. Without Claude, big jobs get "That's a bigger job than my local AI model can do well".
 - "What model are you using" names the local model too.
 - `ai.local.model` is a sensitive setting: changing it needs a password or PIN, because llama.cpp parses the file in native code.

@@ -48,7 +48,7 @@ Training does **not** retrain the speech model. Nothing that small can, and JARV
 
 ### Training by voice
 
-A new installation starts in training mode: every device's light ring is purple, and the first time you say "Jarvis" it explains what to do. Once someone finishes or stops training, it never starts by itself again. To train later, say "Jarvis, start voice training".
+A new installation starts in training mode: every device's light ring pulses slowly in white, and the first time you say "Jarvis" it explains what to do. Once someone finishes or stops training, it never starts by itself again. To train later, say "Jarvis, start voice training".
 
 1. Say **"Jarvis"**, then a sentence. The Voice page's **Test phrases** card has ones that cover numbers, times and common commands.
 2. JARVIS reads back what it heard: *"Did you say: …?"* Nothing you say during training is carried out.

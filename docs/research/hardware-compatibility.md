@@ -39,6 +39,42 @@ The Dot therefore behaves as an independent JARVIS device (its own wake word, LE
 voice) while the heavy processing runs on an existing computer on the same network. This is
 the split the brief allows when the hardware cannot handle a task.
 
+## Other Echo Dots, including the owner's 3rd Gen with Clock
+
+Added 4 December 2026. The owner's own Echo Dot turned out to be an **Echo Dot (3rd Gen) with
+Clock**, not a 2nd Gen. Everything above is about the 2nd Gen only. What's publicly known about
+the 3rd Gen family, from the two projects that have looked at it most closely:
+
+| Model | Model number, codename | Can other software run on it? | JARVIS |
+|---|---|---|---|
+| Echo Dot (2nd Gen, 2016) | RS03QR, `biscuit` | Yes: the unlock goes over micro-USB, with no soldering | The device this project was built for. Untested on a real unit |
+| Echo Dot (3rd Gen, 2018) | D9N29T, `donut` | Yes, by opening the case and connecting wires to test pads on the board (echo-dot-assist, using R0rt1z2's MediaTek exploits); it can brick the Dot | Not supported: JARVIS's Echo link speaks EchoMuse, which hasn't been ported to it. A possible future target |
+| Echo Dot (3rd Gen, 2019–2020) | C78MP8 | No known way: echo-dot-assist calls it "another model, and not supported" | Not possible |
+| **Echo Dot (3rd Gen) with Clock** | **36EBT3**, `doebrite` (MediaTek MT8167, Fire OS 6) | **No known way.** It has no USB port. Its bootloader only starts software signed by Amazon, and a security study found "no user firmware can be installed on this device through its network interfaces". No exploit has been published | **Not possible.** JARVIS can't drive its light ring, its clock display, its microphones or its speaker |
+
+Sources: [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) (supported models
+table) and [echo-dot-3-doebrite-research](https://github.com/cgarrot/echo-dot-3-doebrite-research)
+(the 3rd Gen with Clock), both read on 4 December 2026. Neither was tried here: no Echo of any
+kind was available.
+
+The model number is printed in small type on the base of the Dot. The 2nd Gen is hard plastic
+with buttons on top; every 3rd Gen is covered in fabric.
+
+**What the owner of a 3rd Gen with Clock can do instead**, without opening or modifying it:
+
+1. **Use JARVIS with a microphone and speaker on the JARVIS computer** (`jarvis-device`), and
+   keep the Dot as it is. This is the route the rest of the documentation already covers.
+2. **Keep Alexa on the Dot and use it as a Bluetooth speaker** for the JARVIS computer (Alexa
+   can pair as a speaker for another device). JARVIS's voice would come out of the Dot, but the
+   Dot's microphones, ring and clock stay Alexa's, so you'd still need a microphone on the
+   JARVIS computer. This should work through the computer's normal sound output, but it
+   **hasn't been tried**.
+3. **Use a 2nd Gen Dot** (RS03QR) for the Echo stage, if you can get one, since it's the model
+   this project targets.
+
+JARVIS will not attempt anything on a 3rd Gen with Clock: there is no supported or published
+route, and guessing at one risks bricking the device.
+
 ## Real-device acceptance
 
 See [`docs/testing/hardware-acceptance-checklist.md`](../testing/hardware-acceptance-checklist.md).

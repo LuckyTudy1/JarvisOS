@@ -148,6 +148,9 @@ async def test_end_to_end_voice_turn_over_the_wire(server, tmp_path):
         conn = rt.devices.get("agent-test")
         assert conn.mic_frames > 5 and conn.mic_gaps == 0
         await wait_for(lambda: agent.playback.speech_streams >= 2)  # activation cue + reply
+        # The agent declares a display, so it was told "Thinking…" while JARVIS worked, then cleared.
+        assert {"type": "display", "text": "Thinking…"} in agent.received
+        await wait_for(lambda: agent.display_text == "")
     finally:
         await stop_agent(task)
 
@@ -233,6 +236,9 @@ async def test_connection_frames_and_messages(runtime):
     # LEDs
     await conn.set_led(animation_for("listening", runtime.config.leds.colours))
     assert ctl.text[-1]["type"] == "led_anim" and ctl.text[-1]["anim"]["pattern"] == "spin"
+    # Status text is only sent to devices with a display: EchoMuse doesn't declare one
+    await conn.show_status("Thinking…")
+    assert conn.status_text == "Thinking…" and ctl.text[-1]["type"] == "led_anim" and "display" not in conn.capabilities
     await conn.set_led(animation_for("updating", runtime.config.leds.colours, progress=0.5))
     assert ctl.text[-1]["type"] == "leds" and sum(1 for led in ctl.text[-1]["leds"] if led["b"]) == 6
     # inbound: mic frames with a sequence gap, VAD end, button press/release, unknown messages

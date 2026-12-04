@@ -211,7 +211,7 @@ function TrainingPanel() {
           />
           {s.initial_training && (
             <Note tone="info">
-              First-run training is on: devices start in training mode (purple light ring). Say “Jarvis”, then any sentence, and JARVIS reads back
+              First-run training is on: devices start in training mode (a slow white pulse on the light ring). Say “Jarvis”, then any sentence, and JARVIS reads back
               what it heard. Say “Jarvis, stop voice training” to finish; it won't start by itself again.
             </Note>
           )}

@@ -5,6 +5,12 @@
 > implemented and tested only against a simulated device that follows the EchoMuse wire
 > contract. Treat this page as a plan for the owner to carry out, not a tested procedure.
 
+> **Only for the Echo Dot 2nd Gen (RS03QR)**: hard plastic, buttons on top, no clock. If your
+> Dot is covered in fabric, or shows the time, it's a 3rd Gen, and **this page doesn't apply**.
+> No way is known to run other software on the 3rd Gen with Clock; see
+> [other Echo Dots](../research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)
+> for what you can do instead.
+
 JARVIS never changes an Echo Dot by itself. It contains no unlock tool, flashing tool or
 exploit, and it doesn't run one for you. Putting JARVIS on an Echo Dot is a separate stage
 that only the device's owner can decide on and carry out, using the upstream projects' own

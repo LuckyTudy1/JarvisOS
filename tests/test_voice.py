@@ -95,6 +95,11 @@ def test_led_states_map_to_echomuse():
     progress = animation_for("updating", {}, progress=0.5).to_echomuse()
     lit = [led for led in progress["leds"] if led["r"] or led["g"] or led["b"]]
     assert progress["type"] == "leds" and len(progress["leds"]) == 12 and len(lit) == 6
+    thinking = animation_for("processing", {}, brightness=1.0)
+    assert thinking.pattern == "pulse" and thinking.colours == [(0xa0, 0x20, 0xf0)]  # a purple pulse
+    assert animation_for("training", {}, brightness=1.0).colours != thinking.colours  # training looks different
+    own = animation_for("processing", {"processing": "#00ff00"}, brightness=1.0)
+    assert own.colours == [(0, 255, 0)]  # the owner's own colour wins
     assert animation_for("standby", {}).pattern == "off"
     assert animation_for("error", {}).ttl_seconds > 0
 
@@ -252,6 +257,7 @@ async def test_pipeline_wake_to_reply(voice_rig):
     assert pipe.state == "idle" and dev.led_history[-1] == "standby" and ("duck", False) in dev.events
     assert "processing" in dev.led_history and "speaking" in dev.led_history
     assert len(rt.scheduler.list("timer")) == 1
+    assert dev.status_history == ["Thinking…", ""] and dev.status_text == ""  # shown while working it out
     assert any(a["channel"] == "speech" for a in dev.audio_log)
 
 
@@ -486,7 +492,7 @@ async def test_a_new_installation_starts_in_voice_training(tmp_path):
         pipe, pipe2 = await rt.devices.attach(dev), await rt.devices.attach(other)
         assert pipe.training_mode and pipe2.training_mode
         await pipe.led("standby")
-        assert dev.led_history[-1] == "training"  # purple ring while waiting
+        assert dev.led_history[-1] == "training"  # soft white ring while waiting
         await dev.wake()
         assert rt.voice.tts.spoken[-1] == TRAINING_INTRO and pipe.state == "listening"
         await utter(dev, pipe, "turn on the kitchen lights")

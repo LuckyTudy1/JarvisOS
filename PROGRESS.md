@@ -88,6 +88,7 @@ Later decisions, recorded in the code and docs:
 ## External blockers
 
 - **No physical Echo Dot.** Every Echo criterion is unproven.
+- **The owner's Echo Dot is a 3rd Gen with Clock** (found 4 December 2026), not a 2nd Gen. No way is known to run other software on it, so the Echo stage can't be done with it. The owner can use `jarvis-device` with a microphone and speaker, the Dot as a Bluetooth speaker (untried), or a 2nd Gen Dot ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)).
 - **No Claude API key.** It costs money; there is no legitimate free route. JARVIS will never buy credits.
 - **The Echo unlock is the owner's decision** (firebreak/amonet, upstream tools). JARVIS will never automate it.
 - **No microphone, speaker, ARM computer or booted systemd** in the development environment.

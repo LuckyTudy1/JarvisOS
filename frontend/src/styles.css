@@ -15,6 +15,7 @@
   --warn: #fbbf24;
   --bad: #f87171;
   --info: #60a5fa;
+  --thinking: #b45cff;
   --radius: 10px;
   --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
   font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Ubuntu, sans-serif;
@@ -203,6 +204,9 @@ tr:last-child td { border-bottom: 0; }
 .dot-bad { background: var(--bad); }
 .dot-dim { background: var(--line-2); }
 .dot-warn { background: var(--warn); }
+.dot-thinking { background: var(--thinking); box-shadow: 0 0 8px var(--thinking); animation: pulse 0.7s infinite alternate; }
+.badge-thinking { color: #d9b8ff; background: rgba(180, 92, 255, 0.14); border-color: rgba(180, 92, 255, 0.45); }
+.thinking { display: inline-flex; align-items: center; gap: 8px; color: #d9b8ff; }
 
 /* ---------------------------------------------------------------- modal & toasts */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 12, 0.72); display: grid; place-items: center; z-index: 50; padding: 16px; }
@@ -240,7 +244,7 @@ tr:last-child td { border-bottom: 0; }
 .ring { width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; border: 10px solid #1e293b; transition: border-color 0.2s, box-shadow 0.2s; position: relative; background: radial-gradient(circle, #111827 55%, #0b1220); }
 .ring-standby { border-color: #1e293b; }
 .ring-listening, .ring-wake { border-color: var(--cyan); box-shadow: 0 0 28px rgba(34, 211, 238, 0.7); }
-.ring-processing { border-color: #0891b2; box-shadow: 0 0 20px rgba(8, 145, 178, 0.6); animation: pulse 1s infinite alternate; }
+.ring-processing { border-color: var(--thinking); box-shadow: 0 0 24px rgba(180, 92, 255, 0.7); animation: pulse 0.7s infinite alternate; }
 .ring-speaking { border-color: var(--cyan-2); box-shadow: 0 0 24px rgba(103, 232, 249, 0.6); }
 .ring-muted { border-color: #b91c1c; box-shadow: 0 0 18px rgba(185, 28, 28, 0.6); }
 .ring-error { border-color: #ea580c; }
@@ -248,11 +252,11 @@ tr:last-child td { border-bottom: 0; }
 .ring-notification { border-color: #eab308; }
 .ring-music { border-color: #0e7490; }
 .ring-success { border-color: var(--ok); box-shadow: 0 0 18px rgba(52, 211, 153, 0.5); }
-.ring-training { border-color: #a78bfa; box-shadow: 0 0 18px rgba(167, 139, 250, 0.5); }
+.ring-training { border-color: #c8d2ff; box-shadow: 0 0 18px rgba(200, 210, 255, 0.45); animation: pulse 1.8s infinite alternate; }
 .ring-setup, .ring-offline, .ring-updating { border-color: #7c3aed; }
 .ring-volume { border-color: #e5e7eb; }
 @keyframes pulse { from { filter: brightness(0.75); } to { filter: brightness(1.2); } }
-@media (prefers-reduced-motion: reduce) { .ring { animation: none !important; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ring, .dot-thinking { animation: none !important; transition: none; } }
 
 /* ---------------------------------------------------------------- routine builder */
 .builder-block { border: 1px solid var(--line-2); border-radius: 8px; padding: 10px; background: var(--bg-2); }

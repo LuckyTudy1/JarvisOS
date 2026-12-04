@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..quiet import QUIET_GAIN_DB
 from .audio import SPEAKER_RATE, AudioClip, apply_gain_db
-from .leds import animation_for
+from .leds import STATUS_TEXT, animation_for
 from .providers.base import ProviderUnavailable
 from .sounds import cue
 
@@ -83,7 +83,10 @@ class VoicePipeline:
         try:
             await self.device.set_led(animation_for(state, leds.colours, leds.brightness, progress,
                                                     leds.music_animation))
-        except Exception as exc:  # noqa: BLE001 - LEDs are cosmetic
+            text = STATUS_TEXT.get(state, "")
+            if text != self.device.status_text:
+                await self.device.show_status(text)
+        except Exception as exc:  # noqa: BLE001 - LEDs and status text are cosmetic
             log.debug("LED update failed: %s", exc)
 
     async def play_cue(self, name: str) -> None:

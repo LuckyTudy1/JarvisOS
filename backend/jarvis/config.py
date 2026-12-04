@@ -148,10 +148,10 @@ class LedConfig(_Section):
     brightness: float = Field(0.7, ge=0.05, le=1.0)
     music_animation: bool = False
     colours: dict[str, str] = Field(default_factory=lambda: {
-        "wake": "#0050ff", "listening": "#00e5ff", "processing": "#0050ff",
+        "wake": "#0050ff", "listening": "#00e5ff", "processing": "#a020f0",
         "speaking": "#00e5ff", "music": "#103050", "notification": "#ffc400",
         "success": "#00c853", "error": "#ff1744", "muted": "#ff0000",
-        "updating": "#7c4dff", "training": "#9c27b0", "offline": "#ffab00",
+        "updating": "#7c4dff", "training": "#c8d2ff", "offline": "#ffab00",
     })
 
 

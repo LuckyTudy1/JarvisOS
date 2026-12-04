@@ -192,6 +192,7 @@ export interface LiveDevice {
   muted: boolean;
   listening: boolean;
   led_state: string;
+  status_text?: string;
   software_version?: string;
   hardware?: Record<string, unknown>;
   led_history?: string[];

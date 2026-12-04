@@ -100,5 +100,7 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 | 32-bit Raspberry Pi OS | Only with `--no-voice` (no 32-bit speech-engine builds) | No plan; use the 64-bit image |
 | x86_64 mini PCs and laptops | Tested in Debian 12 and Docker containers | Run on a real machine with systemd |
 | USB microphones and speakers | Supported by `jarvis-device` through PortAudio; not tried | Checklist part A |
+| Echo Dot (3rd Gen) with Clock (36EBT3) | **Not possible**: no USB port, a bootloader that only starts Amazon-signed software, and no published way in ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)) | None, unless a supported route is published. Use `jarvis-device` instead |
+| Echo Dot (3rd Gen, 2018, D9N29T) | Not supported. Others have unlocked it by opening the case | A possible future target, if EchoMuse or a compatible daemon runs on it and someone can test |
 | Other Echo models | Not supported | Only if EchoMuse supports them and someone can test |
 | Other smart speakers | Not supported | Possible through the native device protocol, which any small Linux device can speak |

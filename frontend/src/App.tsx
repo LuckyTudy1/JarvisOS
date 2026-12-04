@@ -179,6 +179,37 @@ function Shell() {
 }
 
 // Quiet mode ("Jarvis, quiet mode", or a bedtime routine): shown while it is on, with a way to end it.
+/** "Thinking…" in the top bar while any device's voice pipeline is working out an answer. */
+function ThinkingBadge() {
+  // device id -> when it started thinking (0: not thinking)
+  const [since, setSince] = useState<Record<string, number>>({});
+  const [, tick] = useState(0);
+  useEffect(() => {
+    // Straight from the event hub, not useEvents: its debounce would drop one device's update
+    // when two arrive together.
+    const unsub = events.subscribe((e) => {
+      if (e.topic !== "voice.state" || typeof e.data.device_id !== "string") return;
+      const id = e.data.device_id;
+      setSince((b) => ({ ...b, [id]: e.data.state === "processing" ? Date.now() : 0 }));
+    });
+    const timer = window.setInterval(() => tick((n) => n + 1), 10000);
+    return () => {
+      unsub();
+      window.clearInterval(timer);
+    };
+  }, []);
+  // Answers time out after a minute, so anything older is a missed event (a dropped connection).
+  if (!Object.values(since).some((t) => t > Date.now() - 120000)) return null;
+  return (
+    <Badge tone="thinking" title="JARVIS is working out an answer">
+      <span className="row gap">
+        <span className="dot dot-thinking" aria-hidden="true" />
+        Thinking…
+      </span>
+    </Badge>
+  );
+}
+
 function QuietBadge() {
   const quiet = useApi<{ on: boolean; until: string | null; ends_at: string }>("/assistant/quiet", { poll: 60000, topics: ["quiet."] });
   if (!quiet.data?.on) return null;
@@ -251,6 +282,7 @@ function SessionShell(props: {
             </Badge>
           </span>
           <QuietBadge />
+          <ThinkingBadge />
           <span className="spacer" />
           <Button variant={props.pendingCount ? "primary" : "ghost"} small onClick={props.onApprovals} aria-label="Approvals">
             <span className="row gap">

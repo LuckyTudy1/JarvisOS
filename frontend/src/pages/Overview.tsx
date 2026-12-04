@@ -1,7 +1,7 @@
 import { FormEvent, useRef, useState } from "react";
 import { api, Device, Reply, Status } from "../api";
 import { fmtBytes, fmtDuration, fmtTime, fmtUsd, useAction, useApi, useSession } from "../hooks";
-import { Badge, Button, Card, Empty, ErrorNote, Loading, Meter, PageHeader, StateBadge } from "../components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Loading, Meter, PageHeader, StateBadge, Thinking } from "../components/ui";
 
 interface ScheduleItem {
   id: number;
@@ -222,6 +222,11 @@ function AskBox() {
               </div>
             )}
             {x.error && <div className="bubble jarvis bad">{x.error}</div>}
+            {!x.reply && !x.error && busy && i === log.length - 1 && (
+              <div className="bubble jarvis">
+                <Thinking />
+              </div>
+            )}
           </div>
         ))}
         <div ref={end} />

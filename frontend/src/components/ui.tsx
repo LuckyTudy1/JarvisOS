@@ -35,12 +35,27 @@ export function Button({ variant = "default", small, className, ...rest }: BtnPr
   return <button type="button" className={`btn btn-${variant} ${small ? "btn-sm" : ""} ${className ?? ""}`} {...rest} />;
 }
 
-export function Badge(props: { tone?: "ok" | "warn" | "bad" | "info" | "dim"; children: ReactNode; title?: string }) {
+export function Badge(props: { tone?: "ok" | "warn" | "bad" | "info" | "dim" | "thinking"; children: ReactNode; title?: string }) {
   return (
     <span className={`badge badge-${props.tone ?? "dim"}`} title={props.title}>
       {props.children}
     </span>
   );
+}
+
+/** A purple pulsing dot and "Thinking…", matching the light ring while JARVIS works out an answer. */
+export function Thinking({ label = "Thinking…" }: { label?: string }) {
+  return (
+    <span className="thinking" role="status">
+      <span className="dot dot-thinking" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+/** Friendly names for a voice pipeline's state. */
+export function voiceStateLabel(state: string): string {
+  return { processing: "Thinking…", listening: "Listening", speaking: "Speaking", idle: "Idle" }[state] ?? state;
 }
 
 export function StateBadge({ state }: { state: string }) {

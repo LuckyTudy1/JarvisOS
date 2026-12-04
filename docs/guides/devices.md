@@ -123,15 +123,15 @@ The **Announce** card on the Devices page speaks a message ("Dinner is ready") o
 |---|---|
 | Blue | Heard the wake word |
 | Spinning cyan | Listening |
-| Pulsing blue | Thinking |
+| Pulsing purple | Thinking. The Control Centre's top bar and the device's card show *Thinking…* too, and so does `jarvis-device`'s terminal |
 | Rotating cyan | Speaking |
 | Dim blue | Music playing |
 | Pulsing yellow | Notification; fast pulsing yellow is an alarm |
 | Green, briefly | Done |
 | Red, briefly | Something went wrong |
 | Solid red | Microphones off |
-| Purple bar | Updating |
-| Pulsing purple | Voice training |
+| Violet bar | Updating |
+| Slow pulsing white | Voice training |
 | Slow amber | No connection to JARVIS |
 
 Colours and brightness are in the configuration, for example `config set leds.colours.listening "#00ff88"` or `config set leds.brightness 0.5` in the [terminal](terminal.md).

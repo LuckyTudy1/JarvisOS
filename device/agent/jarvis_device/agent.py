@@ -38,7 +38,7 @@ class AgentConfig:
     def caps(self) -> list[str]:
         if self.capabilities:
             return self.capabilities
-        caps = ["leds", "led_anim", "buttons"]
+        caps = ["leds", "led_anim", "buttons", "display"]
         if self.mic:
             caps.append("mic")
         if self.speaker:
@@ -57,6 +57,7 @@ class DeviceAgent:
         self.volume = 50
         self.led: dict[str, Any] | None = None
         self.led_log: list[dict[str, Any]] = []
+        self.display_text = ""
         self.received: list[dict[str, Any]] = []
         self._control = None
         self._data = None
@@ -156,8 +157,10 @@ class DeviceAgent:
         elif kind in ("leds", "led_anim"):
             self.led = msg
             self.led_log.append(msg)
-            if self.cfg.show_leds:
-                print(f"\r[LED] {describe_led(msg)}    ", end="", flush=True)
+            self._show()
+        elif kind == "display":  # "Thinking…" while JARVIS works out an answer, "" when it's done
+            self.display_text = str(msg.get("text") or "")[:80]
+            self._show()
         elif kind == "mic_start":
             self.mic_on = True
         elif kind == "mic_stop":
@@ -174,6 +177,11 @@ class DeviceAgent:
             print("\n[JARVIS] identify: this is", self.cfg.name, flush=True)
         elif kind == "ping":
             await self.send({"type": "pong", "id": msg.get("id")})
+
+    def _show(self) -> None:
+        """One status line on the terminal: the light ring, then any status text."""
+        if self.cfg.show_leds and self.led is not None:
+            print(f"\r[LED] {describe_led(self.led)} {self.display_text:<12}    ", end="", flush=True)
 
     async def send(self, msg: dict[str, Any]) -> None:
         if self._control is not None:

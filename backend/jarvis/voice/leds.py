@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+# Short text for devices with a display ("display" capability), by LED state. Others show nothing.
+STATUS_TEXT = {"processing": "Thinking…"}
+
 STATES = ("standby", "wake", "listening", "processing", "speaking", "music", "notification", "alarm", "success",
           "error", "muted", "updating", "training", "offline")
 
@@ -52,10 +55,10 @@ def animation_for(state: str, colours: dict[str, str], brightness: float = 0.7,
         return LedAnimation(state, "solid", [c("wake", "#0050ff")], ttl_seconds=8)
     if state == "listening":
         return LedAnimation(state, "spin", [c("listening", "#00e5ff"), c("wake", "#0050ff")], period_ms=900)
-    if state == "processing":
-        return LedAnimation(state, "pulse", [c("processing", "#0050ff")], period_ms=700)
+    if state == "processing":  # "Thinking…": a purple pulse
+        return LedAnimation(state, "pulse", [c("processing", "#a020f0")], period_ms=700)
     if state == "speaking":
-        return LedAnimation(state, "rotate", [c("speaking", "#00e5ff"), c("processing", "#0050ff")], period_ms=1400)
+        return LedAnimation(state, "rotate", [c("speaking", "#00e5ff"), c("wake", "#0050ff")], period_ms=1400)
     if state == "music":
         # "meter" makes brightness follow the music on EchoMuse; otherwise a slow dim pulse
         return LedAnimation(state, "meter" if music_animation else "pulse", [c("music", "#103050")], period_ms=3000)
@@ -72,7 +75,7 @@ def animation_for(state: str, colours: dict[str, str], brightness: float = 0.7,
     if state == "updating":
         return LedAnimation(state, "progress", [c("updating", "#7c4dff")], progress=progress or 0.0)
     if state == "training":
-        return LedAnimation(state, "pulse", [c("training", "#9c27b0")], period_ms=1800)
+        return LedAnimation(state, "pulse", [c("training", "#c8d2ff")], period_ms=1800)  # soft white: purple is thinking
     if state == "offline":
         return LedAnimation(state, "pulse", [c("offline", "#ffab00")], period_ms=2500)
     raise ValueError(f"unknown LED state {state}")

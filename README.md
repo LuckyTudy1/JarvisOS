@@ -60,7 +60,7 @@ sudo deploy/install.sh --device
 
 Add `--local-ai` to that command to install the local AI model as well (best with 8 GB of memory). Then open the address it prints and create the owner account. The full guide is [linux-host.md](docs/deployment/linux-host.md). There is also [Docker](docs/deployment/docker.md).
 
-Putting JARVIS on an Echo Dot means unlocking the Dot, which can't be undone and stops Alexa working. JARVIS never does this for you. Read [echo-dot-2.md](docs/deployment/echo-dot-2.md) first, and try JARVIS with `jarvis-device` before you decide.
+**Which Echo Dot?** Only the **2nd Gen** (RS03QR: hard plastic, buttons on top) can be used. No way is known to run other software on the **3rd Gen with Clock**, so JARVIS can't use one; see [other Echo Dots](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock) for what you can do instead. Putting JARVIS on a 2nd Gen Dot means unlocking the Dot, which can't be undone and stops Alexa working. JARVIS never does this for you. Read [echo-dot-2.md](docs/deployment/echo-dot-2.md) first, and try JARVIS with `jarvis-device` before you decide.
 
 ## Documentation
 

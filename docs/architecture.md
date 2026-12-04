@@ -37,7 +37,7 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 
 | Layer | Interface | Implementations in v0.1 |
 |---|---|---|
-| Device link | `devices.base.DeviceConnection` (`play_audio`, `set_led_state`, `start_listening`, `stop_listening`, `set_volume`, `duck`, `flush`) | `devices.echolink` (the EchoMuse wire contract; `jarvis-device` speaks the same protocol and is told apart by its `board` field), `devices.simulated` |
+| Device link | `devices.base.DeviceConnection` (`play_audio`, `set_led`, `show_status`, `start_listening`, `stop_listening`, `set_volume`, `duck`, `flush`) | `devices.echolink` (the EchoMuse wire contract; `jarvis-device` speaks the same protocol and is told apart by its `board` field). One addition EchoMuse never sees: a device that declares the `display` capability gets `{"type": "display", "text": "Thinking…"}` while JARVIS works out an answer, and an empty text afterwards (`show_status`). `devices.simulated` |
 | Wake word | `voice.providers.base.WakeWordProvider` | openWakeWord (local), Wyoming, device-reported |
 | VAD | `voice.vad.VoiceActivityDetector` | energy VAD, Silero (optional) |
 | ASR | `voice.providers.base.SpeechToText` | faster-whisper (local), Wyoming, Vosk |

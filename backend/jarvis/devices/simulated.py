@@ -23,6 +23,7 @@ class SimulatedDevice(DeviceConnection):
         super().__init__(device_id, name, room,
                          capabilities or {"mic", "speaker", "leds", "buttons", "volume", "music_channel"})
         self.led_history: list[str] = []
+        self.status_history: list[str] = []
         self.audio_log: list[dict[str, Any]] = []
         self.events: list[tuple[str, Any]] = []
         self.software_version = "simulated"
@@ -37,6 +38,10 @@ class SimulatedDevice(DeviceConnection):
     async def set_led(self, anim: LedAnimation) -> None:
         self.led_state = anim.state
         self.led_history.append(anim.state)
+
+    async def show_status(self, text: str) -> None:
+        await super().show_status(text)
+        self.status_history.append(text)
 
     async def start_listening(self) -> None:
         await super().start_listening()

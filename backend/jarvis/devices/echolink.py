@@ -123,6 +123,8 @@ class EchoLinkConnection(DeviceConnection):
             caps.add("leds")
         if "buttons" in raw:
             caps.add("buttons")
+        if "display" in raw:  # jarvis-device's terminal, or a screen; EchoMuse doesn't declare it
+            caps.add("display")
         if "audio_mix" in raw:
             caps.add("music_channel")
         if "aec_hw_ref" in raw:
@@ -254,6 +256,11 @@ class EchoLinkConnection(DeviceConnection):
         self.led_state = anim.state
         if "leds" in self.capabilities:
             await self.send(anim.to_echomuse(listening=self.listening))
+
+    async def show_status(self, text: str) -> None:
+        await super().show_status(text)
+        if "display" in self.capabilities:
+            await self.send({"type": "display", "text": text})
 
     async def start_listening(self) -> None:
         await super().start_listening()
