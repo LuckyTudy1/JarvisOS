@@ -12,7 +12,7 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 - **First-aid and medicine answers from the local model end with "If it's serious, call 999, or 111 for advice."** In testing, one model said to wash a burn with soap.
 - **Exact sums and spelling**: "what's 23 times 17", "what's 15 percent of 80", "how do you spell necessary" are worked out by JARVIS, not by any model.
 - `fetch_models.py --local-ai [MODEL]` and `--no-speech`: fetches one of four evaluated models, pinned by commit and SHA-256.
-- `scripts/eval_local_ai.py`, with 51 test questions, to compare local models on your own computer.
+- `scripts/eval_local_ai.py`, with 81 test questions in two sets, to compare local models on your own computer.
 - The AI models page has a **Local model** card with its status and settings; the top bar shows *Local AI ready*.
 
 ### Changed

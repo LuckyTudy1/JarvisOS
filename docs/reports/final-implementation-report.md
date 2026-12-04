@@ -14,7 +14,7 @@ JARVIS OS is built and works as software. It runs on an ordinary Linux computer,
 Three things stop it being a finished product:
 
 1. **It has never run on an Echo Dot.** No physical Echo Dot was available during development. The connection to the Dot was tested only against a simulated device that follows the EchoMuse protocol. Getting a Dot to run without Alexa needs an unlocking step that only the device's owner may choose to carry out ([echo-dot-2.md](../deployment/echo-dot-2.md)). It has not been carried out. The owner's own Dot has since turned out to be a 3rd Gen with Clock, for which no way to run other software is known ([details](../research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)).
-2. **Claude has never been called for real.** JARVIS needs an Anthropic API key, which costs money; there is no legitimate free route ([claude-access.md](../research/claude-access.md)). Everything about Claude was tested against a simulated API. Without a key, JARVIS answers everyday requests itself, looks up simple factual questions on Wikipedia, and says plainly that it can't answer anything else.
+2. **Claude has never been called for real.** JARVIS needs an Anthropic API key, which costs money; there is no legitimate free route ([claude-access.md](../research/claude-access.md)). Everything about Claude was tested against a simulated API. Without a key, JARVIS answers everyday requests itself, and, since 0.1.0, everyday questions with an optional local AI model ([below](#since-010)). It says plainly when a job is too big for it.
 3. **It has never heard a real voice.** No microphone was attached to the development computer. Speech recognition and the wake word were tested with synthetic speech made by the speech synthesiser.
 
 So 0.1.0 is ready to try on a Linux computer with a USB microphone and a speaker. **It is not a stable release.** The brief's last step, "prepare the first stable release", should wait until at least part A of the [hardware acceptance checklist](../testing/hardware-acceptance-checklist.md) passes on real hardware.
@@ -34,7 +34,7 @@ The brief says: "Do not mark a requirement as completed unless there is sufficie
 
 ## Test results
 
-Run on 4 December 2026 at the head of the development branch.
+Run on 4 December 2026 for 0.1.0. Results for the later changes are under [Since 0.1.0](#since-010).
 
 | Check | Result |
 |---|---|
@@ -120,7 +120,7 @@ All in the development environment described above.
 | Training can be completed and revisited | **Met** | Test (`test_training_dialogue` starts, stops and restarts training; `test_a_new_installation_starts_in_voice_training`) | |
 | Ordinary commands need no repeated confirmations | **Met** | Test (`test_low_confidence_asks_for_confirmation`: JARVIS asks only below a confidence threshold) | Real recognition confidence values |
 | Basic voice commands work without Claude | **Met** | Test (33 phrases from the brief in `test_brief_phrases`; `test_without_claude_is_honest`), Live (100 of 100 benchmark requests handled locally) | |
-| Claude is the only language model provider | **Met** | Code: one provider (`ai/providers/claude.py`) and one LLM dependency (`anthropic`); [ADR-0004](../adr/0004-claude-only-llm.md) | |
+| Claude is the only language model provider | **Met in 0.1.0; changed since at the owner's request** | 0.1.0, code: one provider (`ai/providers/claude.py`) and one LLM dependency (`anthropic`); [ADR-0004](../adr/0004-claude-only-llm.md). Since then the owner asked for a free model that runs at home, so an optional local model answers everyday questions and Claude is kept for big jobs ([ADR-0008](../adr/0008-local-model-for-everyday-questions.md)). | |
 | Claude models selectable once connected | **Implemented; simulated API only** | Test (`test_routing_levels`, `test_registry_discovers_new_models`, `test_change_default_model_needs_confirmation`) | A real API key |
 | Haiku is the default model | **Met** | Default `latest:haiku`; `test_routing_levels` checks it | |
 | Temporary conversations leave no unnecessary history | **Met** | Test (`test_conversations_are_temporary`) | |
