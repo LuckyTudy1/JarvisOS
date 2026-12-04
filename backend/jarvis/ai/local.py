@@ -38,7 +38,7 @@ from .tools import wrap_untrusted
 log = logging.getLogger("jarvis.ai.local")
 
 # Chosen by scripts/eval_local_ai.py; see docs/reports/local-ai-evaluation.md.
-DEFAULT_MODEL = "Qwen3.5-2B-Q4_K_M.gguf"
+DEFAULT_MODEL = "SmolLM3-Q4_K_M.gguf"
 MODEL_DIR = "llm"
 
 # --------------------------------------------------------------------------- what counts as big
@@ -188,6 +188,43 @@ def _complete_sentences(text: str) -> str:
     return text[:cut + 1] if cut > 0 else text
 
 
+def repetition_start(text: str, max_unit: int = 120) -> tuple[int, int] | None:
+    """If ``text`` ends with the same stretch of text over and over (a small model stuck in a loop, as
+    in "a mashed chopped raisin, a mashed chopped raisin, …"), return where the looping begins and
+    where its first copy ends. A stretch under 20 characters must come four times, a longer one three."""
+    n = len(text)
+    for unit in range(4, max_unit + 1):
+        times = 3 if unit >= 20 else 4
+        if unit * times > n:
+            break
+        tail = text[n - unit:]
+        if all(text[n - (k + 1) * unit:n - k * unit] == tail for k in range(1, times)):
+            start = n - unit * times
+            while start > 0 and text[start - 1] == text[start - 1 + unit]:
+                start -= 1
+            return start, start + unit
+    return None
+
+
+def cut_repetition(text: str) -> str:
+    """A looping answer, kept up to the end of the loop's first copy and ended at a natural break.
+    Text that doesn't loop is returned unchanged."""
+    found = repetition_start(text)
+    if found is None:
+        return text
+    start, end = found
+    kept = text[:end]
+    if end < len(text) and text[end] not in ",;.!?":  # the first copy may end mid-phrase: go back to a break
+        brk = max(kept.rfind(c) for c in ",;.!?")
+        space = kept.rfind(" ")
+        if brk > start:
+            kept = kept[:brk + 1]
+        elif text[end] != " " and space > 0:  # mid-word
+            kept = kept[:space]
+    kept = re.sub(r"(?:[\s,;:]+(?:and|or))?[\s,;:]+$", "", kept.rstrip() + " ")
+    return kept if not kept or re.search(r"[.!?]$", kept) else kept + "."
+
+
 # --------------------------------------------------------------------------- the model
 class LocalModelError(Exception):
     """Raised with a message that can be spoken."""
@@ -269,6 +306,9 @@ class LocalModel:
                     pieces.append(piece)
                     if on_piece:
                         on_piece(piece)
+                    if repetition_start("".join(pieces)[-600:]) is not None:
+                        finish = "repetition"  # stuck in a loop: stop now rather than at the length limit
+                        break
                 finish = choice.get("finish_reason") or finish
             text = "".join(pieces)
             prompt_tokens = len(self._llm.tokenize(
@@ -346,7 +386,7 @@ class LocalAI:
                 "last": self.last}
 
     def display_name(self) -> str:
-        """'Qwen3.5-2B-Q4_K_M.gguf' -> 'Qwen3.5-2B'."""
+        """'SmolLM3-Q4_K_M.gguf' -> 'SmolLM3', 'Qwen3.5-2B-Q4_K_M.gguf' -> 'Qwen3.5-2B'."""
         return re.sub(r"[-_.](?:i?q\d[\w]*|f16|bf16|f32|gguf)$", "", self.model_path().stem, flags=re.I) or \
             self.model_path().stem
 
@@ -481,10 +521,14 @@ class LocalAI:
                     await streamer.finish(abandon=True)
                 raise
         truncated = result["finish_reason"] == "length"
-        if streamer:
-            await streamer.finish(flush=not truncated)  # never speak a sentence the length limit cut off
+        looped = result["finish_reason"] == "repetition"
+        if streamer:  # never speak a sentence the length limit cut off, or a loop
+            await streamer.finish(flush=not (truncated or looped), looped=looped)
         text = clean_for_speech(result["text"])
-        if truncated:
+        if looped:
+            cut = cut_repetition(text)
+            text = cut if cut != text else _complete_sentences(text)
+        elif truncated:
             text = _complete_sentences(text)
         if about_health(question) and not re.search(r"\b(?:999|111)\b", text):
             text = f"{text} {HEALTH_NOTE}".strip()
@@ -498,7 +542,7 @@ class LocalAI:
             first_words_ms=int((result["first_piece_seconds"] + (time.monotonic() - started - result["seconds"]))
                                * 1000) if result["first_piece_seconds"] is not None else None,
             reference={k: reference.get(k) for k in ("title", "url", "source")} if reference else None,
-            truncated=truncated)
+            truncated=truncated, data={"looped": True} if looped else {})
         self.last = {"latency_ms": answer.latency_ms, "first_words_ms": answer.first_words_ms,
                      "prompt_tokens": answer.prompt_tokens, "answer_tokens": answer.answer_tokens,
                      "used_wikipedia": bool(reference)}
@@ -575,10 +619,16 @@ class _SpeechStreamer:
             if done:
                 return
 
-    async def finish(self, flush: bool = True, abandon: bool = False) -> None:
-        """Deliver what is left. ``flush``: also speak the unfinished last sentence. ``abandon``: stop
-        now and drop anything not yet spoken (the answer failed or was cancelled)."""
-        if flush and not abandon and self.buf.strip() and not self.in_think:
+    async def finish(self, flush: bool = True, abandon: bool = False, looped: bool = False) -> None:
+        """Deliver what is left. ``flush``: also speak the unfinished last sentence. ``looped``: the model
+        got stuck repeating itself, so speak the unfinished sentence only up to where the loop began.
+        ``abandon``: stop now and drop anything not yet spoken (the answer failed or was cancelled)."""
+        if looped and not abandon and not self.in_think:
+            rest = clean_for_speech(self.buf)
+            cut = cut_repetition(rest)
+            if cut != rest:  # the loop is in this sentence (a loop of whole sentences was cut short already)
+                self._add(cut, "", from_thread=False)
+        elif flush and not abandon and self.buf.strip() and not self.in_think:
             self._add(clean_for_speech(self.buf), "", from_thread=False)
         with self._lock:
             self._closed = True

@@ -2,7 +2,7 @@
 
 JARVIS can answer everyday questions with a small language model that runs on the JARVIS computer itself. It's free, needs no account, and your question stays in the house. Claude stays available as an optional extra for big jobs ([integrations](integrations.md#claude)).
 
-The model runs on the **JARVIS computer** (a Raspberry Pi 5 or 4 with 8 GB, or a PC), not on the Echo Dot: the Dot has 512 MB of memory, and the model alone needs about 2.5 GB.
+The model runs on the **JARVIS computer** (a Raspberry Pi 5 or 4 with 8 GB, or a PC), not on the Echo Dot: the Dot has 512 MB of memory, and the model alone needs about 4 GB.
 
 ## What it's for
 
@@ -25,9 +25,11 @@ Answers about **first aid and medicines** ("what should I do if I burn my hand",
 
 ## How good is it?
 
-Small models get details wrong. In testing, the default model answered roughly nine questions in ten correctly, and its mistakes were stated as confidently as its right answers. For example, it said the Thames is the UK's longest river (it's the Severn). **Check anything that matters**: medicine doses, legal or money questions, anything safety-related. The measured results, including every wrong answer, are in the [evaluation report](../reports/local-ai-evaluation.md).
+Small models get details wrong. In testing, the default model, SmolLM3-3B, was asked 81 questions twice, with and without Wikipedia, and got 154 of the 162 answers right (95%). On the 30 questions written after JARVIS had been tuned, it got 55 of 60 right. Its mistakes sounded as confident as its right answers. For example, it said Nauru is the smallest country in the world (it's Vatican City), and that cooked rice keeps in the fridge for up to five days (the NHS says one). **Check anything that matters**: medicine doses, legal or money questions, anything safety-related. The measured results, including every wrong answer, are in the [evaluation report](../reports/local-ai-evaluation.md).
 
-When the JARVIS computer is online, JARVIS looks the topic of a factual question up on Wikipedia first and gives the model the article summary to read from. That fixes many of its factual mistakes. Only the topic is sent (for example "capital of peru"), not your voice, your name or the rest of the conversation. Offline, the model answers from what it learnt in training.
+When the JARVIS computer is online, JARVIS looks the topic of a factual question up on Wikipedia first and gives the model the article summary to read from. Only the topic is sent (for example "capital of peru"), not your voice, your name or the rest of the conversation. Offline, the model answers from what it learnt in training.
+
+In testing, the Wikipedia look-up fixed about as many answers as it broke. It fixed some mistakes (the smallest country, for one), but when the search found the wrong article it misled the model: one model said Mercury is the Red Planet after being given the article on Mercury. For the default model it made no difference to the score overall, and it made answers start one to two seconds later on the test PC (probably longer on a Raspberry Pi, which hasn't been measured). It's on by default. If answers are slow to start, try turning it off (below).
 
 ## Installing it
 
@@ -37,7 +39,7 @@ On the JARVIS computer, from the JARVIS source folder:
 sudo deploy/install.sh --local-ai
 ```
 
-This installs a compiler, builds llama.cpp (the engine that runs the model), and downloads the model (about 1.3 GB). The download is checked against the exact file that was tested; if the check fails, the file is deleted. You need about 2 GB of free disk and, ideally, 8 GB of memory. The build took 3 minutes on a 4-core PC; a Raspberry Pi is slower and hasn't been timed yet, so allow half an hour.
+This installs a compiler, builds llama.cpp (the engine that runs the model), and downloads the model (about 1.9 GB). The download is checked against the exact file that was tested; if the check fails, the file is deleted. You need about 3 GB of free disk for it and, ideally, 8 GB of memory. The build took 3 minutes on a 4-core PC; a Raspberry Pi is slower and hasn't been timed yet, so allow half an hour.
 
 If JARVIS is already installed, running the installer again with `--local-ai` adds the model and keeps your settings. To download only the model file:
 
@@ -75,10 +77,18 @@ These are in `config.yaml` under `ai.local` too, along with:
 
 ### Other models
 
-`fetch_models.py --local-ai NAME` can also fetch the other models that were evaluated: `smollm2` (SmolLM2-1.7B: faster, but invents more), `smollm3` (SmolLM3-3B: larger and slower) and `qwen3.5-0.8b` (smallest and fastest, weakest at everyday help). All are Apache 2.0. Set `ai.local.model` to the file name afterwards. To compare models on your own computer, run this from the JARVIS source folder (it takes a few minutes per model, and is slower while JARVIS is busy):
+`fetch_models.py --local-ai NAME` can also fetch the other models that were evaluated. All are Apache 2.0. Set `ai.local.model` to the file name afterwards.
+
+| Name | Model | In testing |
+|---|---|---|
+| `smollm2` | SmolLM2-1.7B | Nearly as accurate as the default (152 of 162), 1.5 to 1.8 times as fast, and uses about 1.5 GB less memory. Some answers are long lists, and twice it got stuck repeating itself (JARVIS now cuts that short). **Try it if the default is too slow**, on a Raspberry Pi 4 for example. |
+| `qwen3.5-2b` | Qwen3.5-2B | 147 of 162. Without Wikipedia, the slowest of the four to start answering. The first default, before the evaluation. |
+| `qwen3.5-0.8b` | Qwen3.5-0.8B | Smallest and fastest, but wrong about one answer in six, sometimes unsafely (it said to wash a burn with soap). |
+
+To compare models on your own computer, run this from the JARVIS source folder (it takes a few minutes per model, and is slower while JARVIS is busy):
 
 ```bash
-sudo /opt/jarvis/venv/bin/python scripts/eval_local_ai.py /var/lib/jarvis/models/llm/Qwen3.5-2B-Q4_K_M.gguf /var/lib/jarvis/models/llm/smollm2-1.7b-instruct-q4_k_m.gguf
+sudo /opt/jarvis/venv/bin/python scripts/eval_local_ai.py /var/lib/jarvis/models/llm/SmolLM3-Q4_K_M.gguf /var/lib/jarvis/models/llm/smollm2-1.7b-instruct-q4_k_m.gguf
 ```
 
 Any other GGUF chat model can be used by putting it in `<data>/models/llm/` and setting `ai.local.model`, but only the evaluated ones are known to work with JARVIS's prompts. Check its licence first.
@@ -99,6 +109,7 @@ Any other GGUF chat model can be used by putting it in `<data>/models/llm/` and 
 | "The local AI model file … hasn't been downloaded" | Run `fetch_models.py --local-ai --no-speech` (above) |
 | "The local AI model couldn't be loaded" | Usually not enough memory, or a damaged file. Delete the file in `<data>/models/llm/` and fetch it again; check `free -h` |
 | "Sorry, that took too long to work out" | The computer is busy or slow. Try a shorter question, set **Answer length** on the Voice page to *concise*, or raise `ai.local.timeout_seconds` |
-| Answers are wrong about facts | Make sure *Check Wikipedia first* is on and the computer is online. Some questions still go wrong; Claude, if connected, is more reliable ("use Haiku for this: …") |
+| Answers are slow to start | Turn off *Check Wikipedia first*, set **Answer length** to *concise*, or try `smollm2` ([other models](#other-models)) |
+| Answers are wrong about facts | Small models get things wrong; *Check Wikipedia first* fixes some mistakes and causes others. Claude, if connected, is more reliable ("use Haiku for this: …") |
 
 `diagnostics` in the [terminal](terminal.md) includes a *local AI model* check, and `status` shows whether it's ready.

@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """Measure how well local AI models answer everyday questions, through JARVIS's own code path.
 
-    .venv/bin/python scripts/eval_local_ai.py ~/models/Qwen3.5-2B-Q4_K_M.gguf
+    .venv/bin/python scripts/eval_local_ai.py ~/models/SmolLM3-Q4_K_M.gguf
     .venv/bin/python scripts/eval_local_ai.py a.gguf b.gguf --wikipedia both --json results.json
 
-Each question in scripts/local_ai_questions.json is asked exactly as JARVIS would ask it by
+Each question in scripts/local_ai_questions.json (or another set given with --questions, such as
+scripts/local_ai_holdout.json) is asked exactly as JARVIS would ask it by
 voice (same system prompt, same Wikipedia look-up, same clean-up of the answer), and the answer is
 marked right if it matches every expected pattern. Wikipedia summaries are fetched once and cached
 (--cache), so every model sees the same reference text. Questions JARVIS answers itself (sums,
 spellings) go through its skills, as they would by voice, and are marked as such.
 
-The marking is automatic and strict about wording, so read the wrong answers it prints: some
-will be right in a way the pattern didn't expect. Run it on the computer you'll use, because
-speed depends heavily on the processor, and give it one model at a time for clean memory figures.
+The marking is automatic, so read the answers it prints (-v prints them all): some marked wrong
+are right in a way the pattern didn't expect, and some marked right are wrong (the right year with
+the wrong day, say). docs/reports/local-ai-evaluation.md marks every answer by hand as well.
+Run it on the computer you'll use, because speed depends heavily on the processor, and give it
+one model at a time for clean memory figures.
 """
 
 from __future__ import annotations

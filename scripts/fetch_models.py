@@ -57,7 +57,7 @@ MAX_BYTES = 400 * 1024 * 1024
 
 # Local AI models that have been evaluated (scripts/eval_local_ai.py). Each is pinned to a commit
 # and to the SHA-256 of the exact file that was tested; anything else is refused.
-LLM_DEFAULT = "Qwen3.5-2B-Q4_K_M.gguf"  # keep in step with jarvis.ai.local.DEFAULT_MODEL
+LLM_DEFAULT = "SmolLM3-Q4_K_M.gguf"  # keep in step with jarvis.ai.local.DEFAULT_MODEL
 LLM_MODELS = {
     "Qwen3.5-2B-Q4_K_M.gguf": {
         "repo": "unsloth/Qwen3.5-2B-GGUF", "commit": "f6d5376be1edb4d416d56da11e5397a961aca8ae",

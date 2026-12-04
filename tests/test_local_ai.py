@@ -226,6 +226,48 @@ async def test_a_cut_off_sentence_is_not_spoken(runtime, monkeypatch):
     assert spoken == ["The Nile is very long. "]
 
 
+LOOPING = ("You can use a mashed banana, a mashed apple, a mashed raisin, a mashed chopped banana, a mashed "
+           "chopped apple" + ", a mashed chopped raisin" * 12 + ", a mashed")  # SmolLM2's answer in the evaluation
+
+
+def test_a_looping_answer_is_cut_where_the_loop_starts():
+    assert local_mod.cut_repetition(LOOPING) == ("You can use a mashed banana, a mashed apple, a mashed raisin, a "
+                                                 "mashed chopped banana, a mashed chopped apple, a mashed chopped "
+                                                 "raisin.")
+    assert local_mod.cut_repetition("Yes. " * 8) == "Yes."
+    for fine in ("23 times 17 is 391.", "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12", "N, E, C, E, double S, A, R, Y.",
+                 "It was very, very cold.", "Ha ha ha!"):
+        assert local_mod.repetition_start(fine) is None and local_mod.cut_repetition(fine) == fine
+
+
+def test_generation_stops_when_the_model_loops(tmp_path):
+    class LoopingLlama:
+        pieces = 0
+
+        def create_chat_completion(self, **kw):
+            for piece in ["You can use a mashed banana", ", a mashed apple"] + [", a mashed", " chopped raisin"] * 500:
+                LoopingLlama.pieces += 1
+                yield {"choices": [{"delta": {"content": piece}, "finish_reason": None}]}
+
+        def tokenize(self, data, add_bos=False, special=False):
+            return data.split()
+
+    model = local_mod.LocalModel(tmp_path / "m.gguf", threads=1, context_tokens=512)
+    model._llm = LoopingLlama()
+    result = model.generate([{"role": "user", "content": "eggs?"}], max_tokens=2000, temperature=0.2)
+    assert result["finish_reason"] == "repetition" and LoopingLlama.pieces < 12  # stopped at the third copy
+
+
+async def test_a_looping_answer_is_spoken_only_up_to_the_loop(runtime, monkeypatch):
+    fake = FakeLocalModel(["Eggs bind the mixture. " + LOOPING], finish_reason="repetition")
+    _install_fake(runtime, monkeypatch, fake)
+    spoken = []
+    r = await runtime.assistant.handle("What can I use instead of eggs in baking?", on_text=spoken.append)
+    assert r.speech.startswith("Eggs bind the mixture. You can use a mashed banana")
+    assert r.speech.endswith("a mashed chopped raisin.") and r.speech.count("chopped raisin") == 1
+    assert "".join(spoken).strip() == r.speech
+
+
 async def test_local_model_problems_fall_back_honestly(runtime, monkeypatch):
     class Broken(FakeLocalModel):
         def generate(self, *a, **k):
@@ -308,13 +350,13 @@ async def test_future_question_is_answered_without_the_model(runtime, monkeypatc
 
 async def test_jarvis_says_which_models_it_uses(runtime, monkeypatch):
     _install_fake(runtime, monkeypatch, FakeLocalModel())
-    assert runtime.local_ai.display_name() == "Qwen3.5-2B"
+    assert runtime.local_ai.display_name() == "SmolLM3"
     runtime.ai.provider = ScriptedProvider(available=False)
     r = await runtime.assistant.handle("What model are you using?")
-    assert "my local model, Qwen3.5-2B" in r.speech and "Claude isn't connected" in r.speech
+    assert "my local model, SmolLM3" in r.speech and "Claude isn't connected" in r.speech
     runtime.ai.provider = ScriptedProvider()
     r = await runtime.assistant.handle("What model are you using?")
-    assert "my local model, Qwen3.5-2B" in r.speech and "bigger jobs go to" in r.speech
+    assert "my local model, SmolLM3" in r.speech and "bigger jobs go to" in r.speech
 
 
 def test_status_and_settings(runtime, owner_client):

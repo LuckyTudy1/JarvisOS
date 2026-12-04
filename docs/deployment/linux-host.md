@@ -18,8 +18,8 @@ network.
 | Computer | 64-bit Linux: Raspberry Pi 4/5, a mini PC, or an old laptop | Something that is on all the time anyway |
 | Operating system | Debian 12, Raspberry Pi OS Bookworm **64-bit**, or Ubuntu 22.04+ | |
 | Python | 3.11 | 3.11–3.13 |
-| Memory | 1 GB with `--no-voice` | 2 GB or more for local speech recognition |
-| Disk | 2.5 GB free in `/opt` | |
+| Memory | 1 GB with `--no-voice` | 2 GB or more for local speech recognition; 8 GB with the [local AI model](../guides/local-ai.md) |
+| Disk | 2.5 GB free in `/opt` | About 5 GB with the local AI model |
 | Network | Same home network as your devices | Wired Ethernet |
 
 32-bit Raspberry Pi OS can run JARVIS only with `--no-voice`, because the speech engines

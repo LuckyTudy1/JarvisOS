@@ -51,7 +51,7 @@ adds about 120 MB to the image (1.99 GB, measured, x86_64):
 docker build -f deploy/docker/Dockerfile --build-arg LOCAL_AI=1 -t jarvis-os:latest .
 ```
 
-Then download the model (about 1.3 GB, checked against its SHA-256) into the data volume, and
+Then download the model (about 1.9 GB, checked against its SHA-256) into the data volume, and
 restart:
 
 ```bash

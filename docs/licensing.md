@@ -33,9 +33,9 @@ permissive model card and a wake-word model trained on suitably licensed data.
 
 | Model | Licence | Source (pinned commit and SHA-256 in `scripts/fetch_models.py`) |
 |---|---|---|
-| **Qwen3.5-2B**, Q4_K_M GGUF (default) | Apache-2.0 | `unsloth/Qwen3.5-2B-GGUF`, a quantised copy of `Qwen/Qwen3.5-2B` |
+| **SmolLM3-3B**, Q4_K_M GGUF (default) | Apache-2.0 | `ggml-org/SmolLM3-3B-GGUF`, a quantised copy of `HuggingFaceTB/SmolLM3-3B` |
 | SmolLM2-1.7B-Instruct, Q4_K_M GGUF | Apache-2.0 | `HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF` |
-| SmolLM3-3B, Q4_K_M GGUF | Apache-2.0 | `ggml-org/SmolLM3-3B-GGUF` |
+| Qwen3.5-2B, Q4_K_M GGUF | Apache-2.0 | `unsloth/Qwen3.5-2B-GGUF`, a quantised copy of `Qwen/Qwen3.5-2B` |
 | Qwen3.5-0.8B, Q8_0 GGUF | Apache-2.0 | `ggml-org/Qwen3.5-0.8B-GGUF` |
 
 The licences are as declared on each Hugging Face repository (licence tag and model card),
