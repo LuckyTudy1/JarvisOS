@@ -45,7 +45,9 @@ These commands assume the standard install on Linux ([linux-host.md](../deployme
 | *waiting for approval in the JARVIS Control Centre* | Approve it on the Devices page ([devices](devices.md#approving-a-device)) |
 | *JARVIS refused this device's credentials* | Its link token is wrong or missing. Issue a new one on the Devices page, put it in `/var/lib/jarvis-device/token`, and restart `jarvis-device` |
 | *link to … lost* | The network dropped or JARVIS restarted. The agent reconnects by itself, waiting up to 30 seconds between tries |
-| No sound, or the wrong microphone | Pick the sound card with `--input-device` / `--output-device` in `JARVIS_DEVICE_ARGS`. `arecord -l` and `aplay -l` list them. The `jarvis` user must be in the `audio` group (the installer does this) |
+| No sound, or the wrong microphone | `/opt/jarvis/venv/bin/jarvis-device --list-devices` lists the microphones and speakers it can use. Pick one with `--input-device` / `--output-device` in `JARVIS_DEVICE_ARGS`. The `jarvis` user must be in the `audio` group (the installer does this) |
+| *Couldn't open the speaker…* or *…the microphone…* | The device named in `--output-device` or `--input-device` isn't there, or is in use. Check it against `--list-devices`, or leave the option out to use the default |
+| JARVIS talks from the computer, not a Bluetooth speaker or Echo | The system-wide service can't use Bluetooth: install with `--device-desktop`. Then make the speaker the desktop's sound output and restart the agent. See [an Echo as JARVIS's speaker](echo-speaker.md#when-something-doesnt-work) |
 | A device shows *offline* | It hasn't been heard from for 60 seconds. Check it's powered and on the network. Alerts go to the other speakers meanwhile |
 
 Device logs: `sudo journalctl -u jarvis-device -f`.

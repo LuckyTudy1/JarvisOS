@@ -128,6 +128,61 @@ class NullAudio:
         self._stop.set()
 
 
+def device_error(what: str, device: str | int | None, exc: Exception) -> str:
+    """The message shown when the microphone or speaker can't be opened."""
+    which = f"the {what} {device!r}" if device is not None else f"this computer's default {what}"
+    return (f"Couldn't open {which}: {exc}\n"
+            "See this computer's sound devices with: jarvis-device --list-devices")
+
+
+def sound_device(value: str | None) -> str | int | None:
+    """--input-device / --output-device: a number from --list-devices, or part of a device's name."""
+    if value is None or not value.strip():
+        return None
+    value = value.strip()
+    return int(value) if value.isdigit() else value
+
+
+def describe_devices(devices: list[dict], hostapis: list[dict], default_in: int, default_out: int) -> str:
+    """The text ``jarvis-device --list-devices`` prints, from sounddevice's device list."""
+
+    def section(title: str, channels_key: str, default: int) -> list[str]:
+        lines = [title]
+        found = False
+        for i, d in enumerate(devices):
+            if d.get(channels_key, 0) <= 0:
+                continue
+            found = True
+            api = hostapis[d["hostapi"]]["name"] if 0 <= d.get("hostapi", -1) < len(hostapis) else ""
+            mark = "*" if i == default else " "
+            lines.append(f"  {mark} {i:>3}  {d['name']}" + (f"  ({api})" if api else ""))
+        if not found:
+            lines.append("      (none found)")
+        return lines
+
+    out = ["Sound devices on this computer. * marks the one jarvis-device uses unless you choose another.", ""]
+    out += section("Microphones (--input-device):", "max_input_channels", default_in)
+    out.append("")
+    out += section("Speakers (--output-device):", "max_output_channels", default_out)
+    out += ["",
+            "Choose one with its number or part of its name, for example --output-device 3.",
+            "A Bluetooth speaker, such as an Amazon Echo, is listed by name on Windows and macOS. On Linux",
+            "it usually isn't: connect it, make it the computer's sound output in the sound settings, and",
+            "leave --output-device out (the default follows the sound settings)."]
+    return "\n".join(out)
+
+
+def list_devices(sd=None) -> str:
+    """Describe the microphones and speakers sounddevice can see."""
+    if sd is None:
+        import sounddevice as sd
+    devices = [dict(d) for d in sd.query_devices()]
+    hostapis = [dict(h) for h in sd.query_hostapis()]
+    # PortAudio's default devices (-1 when there is none)
+    default_in, default_out = (x if isinstance(x, int) else -1 for x in sd.default.device)
+    return describe_devices(devices, hostapis, default_in, default_out)
+
+
 class SoundDeviceAudio:  # pragma: no cover - needs real audio hardware
     def __init__(self, input_device: str | int | None = None, output_device: str | int | None = None,
                  mic: bool = True, speaker: bool = True):
@@ -143,22 +198,32 @@ class SoundDeviceAudio:  # pragma: no cover - needs real audio hardware
     def start(self, on_mic: Callable[[bytes], None]) -> None:
         import sounddevice as sd
 
-        if self.mic:
-            def mic_cb(indata, frames, _t, status):
-                on_mic(bytes(indata))
+        def mic_cb(indata, frames, _t, status):
+            on_mic(bytes(indata))
 
-            s = sd.RawInputStream(samplerate=MIC_RATE, channels=1, dtype="int16", blocksize=MIC_FRAME_SAMPLES,
-                                  device=self.input_device, callback=mic_cb)
-            s.start()
-            self._streams.append(s)
-        if self.speaker:
-            def out_cb(outdata, frames, _t, status):
-                outdata[:] = self.playback.read(frames * 2)
+        def out_cb(outdata, frames, _t, status):
+            outdata[:] = self.playback.read(frames * 2)
 
-            o = sd.RawOutputStream(samplerate=SPEAKER_RATE, channels=1, dtype="int16", blocksize=2400,
-                                   device=self.output_device, callback=out_cb)
-            o.start()
-            self._streams.append(o)
+        opening = ""
+        try:
+            if self.mic:
+                opening = "microphone"
+                s = sd.RawInputStream(samplerate=MIC_RATE, channels=1, dtype="int16", blocksize=MIC_FRAME_SAMPLES,
+                                      device=self.input_device, callback=mic_cb)
+                s.start()
+                self._streams.append(s)
+            if self.speaker:
+                # The output stream runs all the time (silence when idle), which also keeps a
+                # Bluetooth speaker from dropping the start of each reply.
+                opening = "speaker"
+                o = sd.RawOutputStream(samplerate=SPEAKER_RATE, channels=1, dtype="int16", blocksize=2400,
+                                       device=self.output_device, callback=out_cb)
+                o.start()
+                self._streams.append(o)
+        except (ValueError, sd.PortAudioError) as exc:
+            self.stop()
+            raise SystemExit(device_error(opening, self.input_device if opening == "microphone" else self.output_device,
+                                          exc)) from exc
 
     def stop(self) -> None:
         for s in self._streams:

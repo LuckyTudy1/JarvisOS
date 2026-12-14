@@ -24,6 +24,22 @@ sudo deploy/install.sh --device
 
 This adds the `jarvis-device` service next to `jarvisd`. It finds JARVIS on the same computer and registers itself. Then approve it (below).
 
+### A Bluetooth speaker, such as an Amazon Echo
+
+The `jarvis-device` service above runs as a system service, which can't reach Bluetooth audio: on a desktop, that belongs to the person logged in. Install with `--device-desktop` instead, and the agent runs in your desktop session and uses whatever speaker and microphone the desktop uses:
+
+```bash
+sudo deploy/install.sh --device-desktop
+```
+
+Then, as yourself (no `sudo`):
+
+```bash
+systemctl --user enable --now jarvis-device
+```
+
+It runs while you're logged in. Its settings go in `~/.config/jarvis-device/env` (for example `JARVIS_DEVICE_ARGS=--input-device 2`), and its log is `journalctl --user -u jarvis-device -f`. Any Echo can be the speaker, with nothing changed on it and Alexa still working: [Using an Amazon Echo as JARVIS's speaker](echo-speaker.md) goes through it step by step. **No real Bluetooth speaker has been tested with JARVIS yet.**
+
 ### Another room
 
 On a second Linux computer (a Raspberry Pi 4 with a USB speakerphone works; see [hardware compatibility](../research/hardware-compatibility.md)), copy this repository and install only the device agent:
@@ -32,7 +48,7 @@ On a second Linux computer (a Raspberry Pi 4 with a USB speakerphone works; see 
 sudo deploy/install.sh --device-only
 ```
 
-This doesn't install `jarvisd`, the speech engines or the models, so it needs much less memory and disk (it took 191 MB in a clean Debian 12 container). The agent finds JARVIS with mDNS. If your network blocks mDNS, set the JARVIS computer's address in `/etc/jarvis/jarvis-device.env`:
+This doesn't install `jarvisd`, the speech engines or the models, so it needs much less memory and disk (it took 191 MB in a clean Debian 12 container). The agent finds JARVIS with mDNS (and, failing that, looks for JARVIS on the same computer). If your network blocks mDNS, set the JARVIS computer's address in `/etc/jarvis/jarvis-device.env`:
 
 ```bash
 JARVIS_DEVICE_ARGS="--controller ws://<jarvis-computer>:8780"
@@ -57,7 +73,8 @@ Put these in `JARVIS_DEVICE_ARGS`, or pass them when running `jarvis-device` by 
 | `--name "Kitchen"` | Name shown in the Control Centre (default: the computer's name) |
 | `--device-id` | A fixed ID (default: generated once and kept) |
 | `--token-file` | File holding the link token (the service uses `/var/lib/jarvis-device/token`) |
-| `--input-device`, `--output-device` | Which sound card to use, if not the default |
+| `--input-device`, `--output-device` | Which microphone or speaker to use, if not the system's default: a number from `--list-devices`, or part of its name |
+| `--list-devices` | List this computer's microphones and speakers, marking the defaults, and stop |
 | `--no-mic`, `--no-speaker` | A speaker-only or microphone-only device |
 | `--null-audio`, `--mic-wav file.wav` | No sound hardware, for testing |
 | `-v` | More detail in the log |

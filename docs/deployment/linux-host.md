@@ -22,6 +22,13 @@ network.
 | Disk | 2.5 GB free in `/opt` | |
 | Network | Same home network as your devices | Wired Ethernet |
 
+Ubuntu 22.04's own Python is 3.10, which is too old. Install Python 3.11 next to it first; the
+installer finds it and uses it:
+
+```bash
+sudo apt install python3.11 python3.11-venv
+```
+
 32-bit Raspberry Pi OS can run JARVIS only with `--no-voice`, because the speech engines
 publish no 32-bit ARM builds. Use the 64-bit image.
 
@@ -56,6 +63,7 @@ sudo deploy/install.sh
 | `--dry-run` | Print every command it would run, change nothing |
 | `--yes` | Don't ask before installing Debian packages |
 | `--device` | Also use this computer's microphone and speaker, as a JARVIS device |
+| `--device-desktop` | The same, but in your desktop session, so a Bluetooth speaker (such as an Amazon Echo) can be the speaker. See [an Echo as JARVIS's speaker](../guides/echo-speaker.md) |
 | `--device-only` | On a *second* machine (a spare Pi in another room): install only the microphone/speaker agent, no jarvisd. See [adding devices](../guides/devices.md) |
 | `--no-voice` | Leave out the local speech engines (use a Wyoming server, or text only) |
 | `--no-start` | Install, but don't start the service |
@@ -63,7 +71,7 @@ sudo deploy/install.sh
 The installer:
 
 - installs `python3-venv`, `ffmpeg` and `ca-certificates` (and `libportaudio2` with
-  `--device`), asking first;
+  `--device` or `--device-desktop`), asking first;
 - creates a `jarvis` system user with no login shell, in the `audio` group;
 - installs JARVIS into a virtual environment in `/opt/jarvis/venv`;
 - keeps all data in `/var/lib/jarvis`, readable only by `jarvis`;
@@ -104,7 +112,9 @@ sudo deploy/install.sh --device
 ```
 
 The `jarvis-device` service finds JARVIS on the network and appears in **Devices** as pending.
-Approve it there. To choose a particular sound card, edit `/etc/jarvis/jarvis-device.env`:
+Approve it there. For a Bluetooth speaker, use `--device-desktop` instead: see
+[an Echo as JARVIS's speaker](../guides/echo-speaker.md). To choose a particular sound card
+(`/opt/jarvis/venv/bin/jarvis-device --list-devices` lists them), edit `/etc/jarvis/jarvis-device.env`:
 
 ```bash
 sudo nano /etc/jarvis/jarvis-device.env

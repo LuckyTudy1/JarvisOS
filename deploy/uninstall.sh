@@ -18,6 +18,12 @@ if [[ -d /run/systemd/system ]]; then
   done
   systemctl daemon-reload
 fi
+desktop_unit=/etc/systemd/user/jarvis-device.service
+if [[ -e $desktop_unit ]]; then
+  rm -f "$desktop_unit"
+  echo "Removed the desktop jarvis-device service. If you turned it on, turn it off as yourself (no sudo):"
+  echo "  systemctl --user disable --now jarvis-device"
+fi
 rm -rf /opt/jarvis
 echo "Removed the JARVIS service and software."
 

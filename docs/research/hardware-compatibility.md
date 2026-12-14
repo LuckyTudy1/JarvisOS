@@ -65,15 +65,27 @@ with buttons on top; every 3rd Gen is covered in fabric.
 1. **Use JARVIS with a microphone and speaker on the JARVIS computer** (`jarvis-device`), and
    keep the Dot as it is. This is the route the rest of the documentation already covers.
 2. **Keep Alexa on the Dot and use it as a Bluetooth speaker** for the JARVIS computer (Alexa
-   can pair as a speaker for another device). JARVIS's voice would come out of the Dot, but the
-   Dot's microphones, ring and clock stay Alexa's, so you'd still need a microphone on the
-   JARVIS computer. This should work through the computer's normal sound output, but it
-   **hasn't been tried**.
+   can pair as a speaker for another device). JARVIS's voice comes out of the Dot, but the
+   Dot's microphones, ring and clock stay Alexa's, so you still need a microphone on the
+   JARVIS computer. Since 14 December 2026 this has its own installer option
+   (`--device-desktop`) and a step-by-step guide,
+   [an Echo as JARVIS's speaker](../guides/echo-speaker.md). It **hasn't been tried with a
+   real Echo yet**.
 3. **Use a 2nd Gen Dot** (RS03QR) for the Echo stage, if you can get one, since it's the model
    this project targets.
 
 JARVIS will not attempt anything on a 3rd Gen with Clock: there is no supported or published
 route, and guessing at one risks bricking the device.
+
+### The tall Echo (1st Gen)
+
+Added 14 December 2026: the owner also has an original Echo (1st Gen, the tall cylinder).
+JARVIS can't be installed on it. Amazon locks its software too, and this project doesn't get
+round a device's protections or modify its hardware (the brief rules out unsupported security
+bypasses and hazardous physical modifications). Like any Echo, it can be JARVIS's **speaker over
+Bluetooth**, with Alexa left as it is: see
+[an Echo as JARVIS's speaker](../guides/echo-speaker.md). Bluetooth carries sound to the Echo
+only, so its microphones and light ring stay Alexa's. Not yet tried with a real Echo.
 
 ## Real-device acceptance
 

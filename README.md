@@ -8,7 +8,7 @@ A private, local-first home assistant called JARVIS, built to replace Alexa on a
 
 | Works, with evidence | Not yet proven |
 |---|---|
-| The whole backend, the voice pipeline, timers, alarms, reminders, routines, the Control Centre, the terminal, plugins, signed updates with rollback, backups. 282 automated tests pass. | **Any physical Echo Dot.** No unit was available. The link to the Dot was tested against a simulated device. |
+| The whole backend, the voice pipeline, timers, alarms, reminders, routines, the Control Centre, the terminal, plugins, signed updates with rollback, backups. 291 automated tests pass. | **Any physical Echo Dot.** No unit was available. The link to the Dot was tested against a simulated device. |
 | Weather, news, Wikipedia look-ups and internet radio, against the real services | **Claude for real.** It needs your own API key, which costs money. It was tested against a simulated API. |
 | Speech recognition and the wake word, with synthetic speech | **A real voice and microphone** |
 | Installing on Debian 12 and in Docker (in containers) | Home Assistant, Google, Microsoft, Spotify and email with real accounts |
@@ -42,7 +42,7 @@ The Echo Dot's processor and memory are too small for speech recognition, so it 
 
 ## Getting started
 
-On a 64-bit Debian 12, Ubuntu 22.04+ or Raspberry Pi OS computer, with a USB microphone and a speaker:
+On a 64-bit Debian 12, Ubuntu 22.04+ or Raspberry Pi OS computer, with a USB microphone and a speaker (to use a Bluetooth speaker or an Amazon Echo as the speaker, follow [an Echo as JARVIS's speaker](docs/guides/echo-speaker.md) instead):
 
 ```bash
 git clone <repository URL> jarvis-os
@@ -60,11 +60,13 @@ Then open the address it prints and create the owner account. The full guide is 
 
 **Which Echo Dot?** Only the **2nd Gen** (RS03QR: hard plastic, buttons on top) can be used. No way is known to run other software on the **3rd Gen with Clock**, so JARVIS can't use one; see [other Echo Dots](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock) for what you can do instead. Putting JARVIS on a 2nd Gen Dot means unlocking the Dot, which can't be undone and stops Alexa working. JARVIS never does this for you. Read [echo-dot-2.md](docs/deployment/echo-dot-2.md) first, and try JARVIS with `jarvis-device` before you decide.
 
+**Any Echo can be JARVIS's speaker.** The tall Echo, the 3rd Gen with Clock or any other can play JARVIS's voice over Bluetooth, with nothing changed on it and Alexa still working. JARVIS listens through the computer's microphone. See [an Echo as JARVIS's speaker](docs/guides/echo-speaker.md) (not yet tried with a real Echo).
+
 ## Documentation
 
 | | |
 |---|---|
-| [User guides](docs/guides/README.md) | The Control Centre, voice and training, devices and rooms, integrations, routines, the terminal, plugins, updates and backups, troubleshooting |
+| [User guides](docs/guides/README.md) | The Control Centre, voice and training, devices and rooms, an Echo as JARVIS's speaker, integrations, routines, the terminal, plugins, updates and backups, troubleshooting |
 | [Deployment](docs/deployment/README.md) | Installing on Linux, Docker, the Echo Dot stage |
 | [Architecture](docs/architecture.md) and [decisions](docs/adr/) | How it is built, and why |
 | [Research](docs/research/) | Echo Dot hardware, the operating-system foundation, speech engines, Claude access |

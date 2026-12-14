@@ -29,7 +29,7 @@ Everything here is implemented and covered by automated tests. "Live" means it w
 Nothing is being changed right now. The next work is checking JARVIS for real:
 
 1. Claude with the owner's API key, paid for by their Claude Max plan's monthly API credit: answers, streaming, tool use, model discovery and cost.
-2. Part A of the [hardware acceptance checklist](docs/testing/hardware-acceptance-checklist.md): the owner's own Linux computer with a USB microphone and a speaker.
+2. Part A of the [hardware acceptance checklist](docs/testing/hardware-acceptance-checklist.md): the owner's own Linux computer with a microphone, and their tall Echo or Echo Dot with Clock as its speaker over Bluetooth ([guide](docs/guides/echo-speaker.md)). Alexa stays on the Echo.
 3. Part B of the checklist on an Echo Dot 2nd Gen, if the owner gets one and chooses to carry out the [Echo stage](docs/deployment/echo-dot-2.md). Their own Dot is a 3rd Gen with Clock, which can't be used.
 
 When 2 passes (and 3, for Echo use), 0.1.0 or its successor becomes the first stable release.
@@ -95,7 +95,8 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 |---|---|---|
 | Echo Dot (2nd Gen, RS03QR) | Link implemented and tested against a simulated EchoMuse device; never run on a unit | Checklist part B with an owner who chooses the Echo stage; then on-device wake word |
 | Raspberry Pi 4 / 5 (64-bit) | Expected to work (Debian-family, aarch64 wheels exist for the speech engines); not run | None: not a goal of this project since [ADR-0009](docs/adr/0009-claude-only-again.md). Results from anyone who tries are welcome in the benchmark report |
-| Echo Dot (3rd Gen) with Clock (36EBT3) | **Not possible**: no USB port, a bootloader that only starts Amazon-signed software, and no published way in ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)) | None, unless a supported route is published. Use `jarvis-device` instead |
+| Echo Dot (3rd Gen) with Clock (36EBT3) | **Not possible**: no USB port, a bootloader that only starts Amazon-signed software, and no published way in ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)) | None, unless a supported route is published. Use `jarvis-device` instead, with the Dot as a [Bluetooth speaker](docs/guides/echo-speaker.md) if you like |
+| Echo (1st Gen, the tall one) | **Not supported**: Amazon locks its software, and the project doesn't get round a device's protections or modify its hardware | Bluetooth speaker only ([guide](docs/guides/echo-speaker.md)), not yet tried |
 | Echo Dot (3rd Gen, 2018, D9N29T) | Not supported. Others have unlocked it by opening the case | A possible future target, if EchoMuse or a compatible daemon runs on it and someone can test |
 | 32-bit Raspberry Pi OS | Only with `--no-voice` (no 32-bit speech-engine builds) | No plan; use the 64-bit image |
 | x86_64 mini PCs and laptops | Tested in Debian 12 and Docker containers | Run on a real machine with systemd |

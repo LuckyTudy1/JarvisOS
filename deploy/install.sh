@@ -5,6 +5,8 @@
 #   sudo deploy/install.sh --dry-run     # show what would happen, change nothing
 #   sudo deploy/install.sh --device      # also run this machine's mic/speaker as a JARVIS device
 #   sudo deploy/install.sh --device-only # only the mic/speaker agent, for a second room (no jarvisd)
+#   sudo deploy/install.sh --device-desktop  # the mic/speaker agent in your desktop session instead,
+#                                        # so it can use a Bluetooth speaker such as an Amazon Echo
 #   sudo deploy/install.sh --no-voice    # no local speech engines (e.g. use a Wyoming server)
 #   sudo deploy/install.sh --yes         # don't ask before installing system packages
 #
@@ -27,7 +29,7 @@ DATA=/var/lib/jarvis
 ETC=/etc/jarvis
 PORT=8780
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DRY=0 YES=0 VOICE=1 DEVICE=0 START=1 HOST=1
+DRY=0 YES=0 VOICE=1 DEVICE=0 START=1 HOST=1 DESKTOP=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -36,6 +38,7 @@ for arg in "$@"; do
     --no-voice) VOICE=0 ;;
     --device) DEVICE=1 ;;
     --device-only) DEVICE=1 HOST=0 VOICE=0 ;;
+    --device-desktop) DEVICE=1 DESKTOP=1 ;;
     --no-start) START=0 ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
@@ -55,9 +58,18 @@ run() {
 [[ -f /etc/os-release ]] && . /etc/os-release
 say "JARVIS OS $(sed -n 's/^version = "\(.*\)"/\1/p' "$SRC/pyproject.toml" | head -1) on ${PRETTY_NAME:-unknown Linux} ($(uname -m))"
 command -v apt-get >/dev/null || die "This installer needs a Debian-based system (apt). See docs/deployment/ for Docker."
-PY=$(command -v python3 || true)
-[[ -n $PY ]] || die "python3 is missing: sudo apt install python3"
-"$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11))' || die "Python 3.11 or newer is needed (found $("$PY" -V))."
+# The system's python3 if it is new enough, otherwise a newer one installed alongside it.
+# (Ubuntu 22.04's python3 is 3.10: "sudo apt install python3.11 python3.11-venv" gives it one.)
+PY="" VENV_PKG=python3-venv
+for cand in python3 python3.13 python3.12 python3.11; do
+  p=$(command -v "$cand" || true)
+  if [[ -n $p ]] && "$p" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+    PY=$p
+    [[ $cand == python3 ]] || VENV_PKG="$cand-venv"
+    break
+  fi
+done
+[[ -n $PY ]] || die "Python 3.11 or newer is needed (found: $(python3 -V 2>/dev/null || echo 'no python3')). On Ubuntu 22.04: sudo apt install python3.11 python3.11-venv, then run this again."
 case "$(uname -m)" in
   x86_64|aarch64|arm64) ;;
   armv7l|armv6l)
@@ -73,11 +85,17 @@ SYSTEMD=1
 [[ -d /run/systemd/system ]] || { SYSTEMD=0; warn "systemd isn't running (container?): the service won't be installed or started."; }
 
 # ------------------------------------------------------------------ system packages
-PKGS=(python3-venv ca-certificates)
+PKGS=("$VENV_PKG" ca-certificates)
 [[ $HOST == 1 ]] && PKGS+=(ffmpeg)
 [[ $DEVICE == 1 ]] && PKGS+=(libportaudio2)
 missing=()
 for p in "${PKGS[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
+if [[ $DESKTOP == 1 ]] && ! ls /usr/share/alsa/alsa.conf.d /etc/alsa/conf.d 2>/dev/null | grep -qiE 'pipewire|pulse'; then
+  # PortAudio reaches the desktop's sound server (and so its Bluetooth speakers) through ALSA's
+  # "default" device, which only points there with the sound server's ALSA plug-in.
+  warn "ALSA doesn't seem to be routed to PipeWire or PulseAudio, so jarvis-device may not reach a"
+  warn "Bluetooth speaker. Install pipewire-alsa (PipeWire) or libasound2-plugins (PulseAudio)."
+fi
 if (( ${#missing[@]} )); then
   say "System packages to install: ${missing[*]}"
   if [[ $YES == 0 && $DRY == 0 ]]; then
@@ -128,19 +146,43 @@ fi
 if [[ $SYSTEMD == 1 ]]; then
   say "Installing the systemd service"
   [[ $HOST == 1 ]] && run install -m 0644 "$SRC/deploy/systemd/jarvisd.service" /etc/systemd/system/jarvisd.service
-  [[ $DEVICE == 1 ]] && run install -m 0644 "$SRC/deploy/systemd/jarvis-device.service" /etc/systemd/system/jarvis-device.service
+  if [[ $DESKTOP == 1 ]]; then
+    run install -d -m 0755 /etc/systemd/user
+    run install -m 0644 "$SRC/deploy/systemd/user/jarvis-device.service" /etc/systemd/user/jarvis-device.service
+    # A system-wide agent from an earlier --device install would compete for the microphone.
+    if systemctl is-enabled --quiet jarvis-device 2>/dev/null; then
+      say "Turning off the system-wide jarvis-device service: the desktop one replaces it"
+      run systemctl disable --now jarvis-device
+    fi
+  elif [[ $DEVICE == 1 ]]; then
+    run install -m 0644 "$SRC/deploy/systemd/jarvis-device.service" /etc/systemd/system/jarvis-device.service
+  fi
   run systemctl daemon-reload
   if [[ $START == 1 ]]; then
     if [[ $HOST == 1 ]]; then
       if systemctl is-active --quiet jarvisd; then run systemctl restart jarvisd; else run systemctl enable --now jarvisd; fi
     fi
-    if [[ $DEVICE == 1 ]]; then
+    if [[ $DEVICE == 1 && $DESKTOP == 0 ]]; then
       if systemctl is-active --quiet jarvis-device; then run systemctl restart jarvis-device; else run systemctl enable --now jarvis-device; fi
     fi
   fi
 fi
 
-[[ $DRY == 1 ]] && { say "Dry run finished; nothing was changed."; exit 0; }
+desktop_steps() {
+  [[ $DESKTOP == 1 ]] || return 0
+  cat <<EOF
+
+The microphone/speaker agent runs in your desktop session, so it can use a Bluetooth speaker:
+  1. Connect the speaker (an Echo: say "Alexa, pair", then choose it in Bluetooth settings) and
+     make it the sound output in Settings > Sound. Check the microphone (input) there too.
+  2. As yourself, not with sudo, turn the agent on:
+         systemctl --user enable --now jarvis-device
+     Its log:                   journalctl --user -u jarvis-device -f
+     Sound devices it can see:  /opt/jarvis/venv/bin/jarvis-device --list-devices
+  3. Approve it in the Control Centre, on the Devices page.
+EOF
+}
+[[ $DRY == 1 ]] && { desktop_steps; say "Dry run finished; nothing was changed."; exit 0; }
 if [[ $HOST == 0 ]]; then
   cat <<EOF
 
@@ -154,6 +196,7 @@ The JARVIS device agent is installed on $(hostname).
   Then approve "$(hostname)" in the Control Centre, on the Devices page, and give it a room.
   Logs: sudo journalctl -u jarvis-device -f
 EOF
+  desktop_steps
   exit 0
 fi
 if [[ $SYSTEMD == 1 && $START == 1 ]]; then
@@ -184,3 +227,4 @@ computer you'll be asked for the one-time setup code, which is in the log:
 Keep the Control Centre on your home network. For access from outside, use a VPN
 (WireGuard, Tailscale); don't forward a router port to it.
 EOF
+desktop_steps

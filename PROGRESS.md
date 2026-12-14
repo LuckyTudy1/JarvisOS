@@ -10,6 +10,8 @@ Phase 9 (hardware deployment) and phase 10 (the first stable release) are only p
 
 Since 0.1.0, at the owner's request (unreleased, in the [changelog](CHANGELOG.md#unreleased)): a purple pulsing ring with *Thinking…* while JARVIS works out an answer, exact sums and spellings, and better Wikipedia matching. A local AI model was also added (ADR-0008) and then removed on 14 December 2026, when the owner got Claude Max, whose monthly API credit pays for Claude (ADR-0009). The design is back to the original one: Claude, on the owner's existing computer, with no local model and no Raspberry Pi.
 
+Also on 14 December 2026: the owner has a tall Echo (1st Gen) too. JARVIS can't be installed on it (Amazon locks it, and the project doesn't bypass device protections), so any Echo can now be JARVIS's **speaker over Bluetooth** instead: `install.sh --device-desktop` runs `jarvis-device` in the desktop session where Bluetooth audio lives, `jarvis-device --list-devices` shows the sound devices, and [an Echo as JARVIS's speaker](docs/guides/echo-speaker.md) is the owner's step-by-step setup guide. Untried with a real Echo.
+
 ## Completed
 
 | Phase | What | Evidence |
@@ -36,7 +38,7 @@ Since 0.1.0, at the owner's request (unreleased, in the [changelog](CHANGELOG.md
 
 ## Files
 
-250 files are tracked. The main ones:
+253 files are tracked. The main ones:
 
 | Area | Where |
 |---|---|
@@ -46,7 +48,7 @@ Since 0.1.0, at the owner's request (unreleased, in the [changelog](CHANGELOG.md
 | Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
 | Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
 | Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
-| Tests | `tests/` (17 test files, `fakes.py`, `conftest.py`) |
+| Tests | `tests/` (18 test files, `fakes.py`, `conftest.py`) |
 | Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
 
 ## Key decisions
@@ -73,11 +75,12 @@ Later decisions, recorded in the code and docs:
 
 ## Test results (14 December 2026)
 
-- `pytest`: **282 passed**, 1 deselected (the network test). 242 passed for 0.1.0.
+- `pytest`: **291 passed**, 1 deselected (the network test), after the Bluetooth-speaker work. 242 passed for 0.1.0.
+- `install.sh --dry-run --device-desktop`: runs and prints the desktop steps. The new user service passes `systemd-analyze --user verify`.
 - Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
-- Browser test: **20 of 20 steps**. (0.1.0's docs said 21; that was a miscount.)
+- Browser test: **20 of 20 steps**, run again after the Bluetooth-speaker work. (0.1.0's docs said 21; that was a miscount.)
 - `ruff`: clean. `tsc --noEmit`: clean.
-- `scripts/security_check.sh` (14 December): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed), 32 low.
+- `scripts/security_check.sh` (14 December, again after the Bluetooth-speaker work): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed, unchanged).
 - Live checks, benchmarks and the real-process update: see the [final report](docs/reports/final-implementation-report.md#live-checks).
 
 ## Known bugs
@@ -90,7 +93,7 @@ Later decisions, recorded in the code and docs:
 
 - **No physical Echo Dot.** Every Echo criterion is unproven.
 - **No Claude API key yet.** The owner has Claude Max, whose monthly API credit can pay for one ([guide](docs/guides/integrations.md#adding-the-key)); the key goes into the Control Centre on their own computer, never into the repository. JARVIS will never buy credits.
-- **The owner's Echo Dot is a 3rd Gen with Clock** (found 4 December 2026), not a 2nd Gen. No way is known to run other software on it, so the Echo stage can't be done with it. The owner can use `jarvis-device` with a microphone and speaker, the Dot as a Bluetooth speaker (untried), or a 2nd Gen Dot ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)).
+- **The owner's Echo Dot is a 3rd Gen with Clock** (found 4 December 2026), not a 2nd Gen, and their other Echo is a tall 1st Gen (14 December). Neither can run JARVIS, so the Echo stage can't be done with them. Either can be JARVIS's speaker over Bluetooth ([guide](docs/guides/echo-speaker.md), untried); a 2nd Gen Dot is the only Echo JARVIS can take over ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)).
 - **The Echo unlock is the owner's decision** (firebreak/amonet, upstream tools). JARVIS will never automate it.
 - **No microphone, speaker, ARM computer or booted systemd** in the development environment.
 - **Owner accounts** are needed for Home Assistant, Google, Microsoft, email and Spotify.
@@ -98,7 +101,7 @@ Later decisions, recorded in the code and docs:
 ## Next steps
 
 1. The owner links a Claude Console organisation to their Max plan, creates an API key and adds it in the Control Centre. Then check Claude for real: answers, streaming, model discovery, tool use, cost.
-2. Install on the owner's Linux computer with a USB microphone and a speaker (`sudo deploy/install.sh --device`) and work through checklist part A. Fix what it finds.
+2. Install on the owner's Linux computer with a microphone, using their Echo as the speaker over Bluetooth (`sudo bash deploy/install.sh --device-desktop`, then [the guide](docs/guides/echo-speaker.md)), and work through checklist part A, including A12–A17. Fix what it finds.
 3. Link real accounts, Home Assistant first, and check each integration.
 4. If the owner gets an Echo Dot 2nd Gen and chooses to, carry out the Echo stage and checklist part B.
 5. Declare the first stable release in `CHANGELOG.md`.

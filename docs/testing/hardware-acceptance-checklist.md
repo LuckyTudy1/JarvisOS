@@ -20,7 +20,7 @@ Record the setup first:
 ```
 Date:                     Tester:
 JARVIS OS version:        JARVIS host (model, RAM, OS):
-Device:                   Echo Dot 2 (RS03QR) / jarvis-device on ______
+Device:                   Echo Dot 2 (RS03QR) / jarvis-device on ______ / Bluetooth speaker: ______
 emOS / EchoMuse versions (Echo only):
 Room (size, background noise):
 ```
@@ -42,6 +42,19 @@ Do this first. It checks JARVIS with real audio without touching an Echo.
 | A9 | Unplug the network cable for 1 minute | Device shows offline, then reconnects by itself | ☐ |
 | A10 | `sudo systemctl restart jarvisd` with an alarm set | Alarm still rings at its time; a missed one is announced, never silently dropped | ☐ |
 | A11 | Straight after a 3-second request, read `voice.metrics` (`asr_ms`, `total_ms`) for the device from `GET /api/v1/devices` | Record the figures in the benchmark report, with the host model | ☐ |
+
+### With an Echo (or another Bluetooth speaker) as the speaker
+
+From [an Echo as JARVIS's speaker](../guides/echo-speaker.md). Nothing here changes the Echo.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| A12 | `sudo bash deploy/install.sh --device-desktop`, then `systemctl --user enable --now jarvis-device` as the desktop user | `systemctl --user status jarvis-device` active; the device appears in Devices as pending | ☐ |
+| A13 | Pair the Echo ("Alexa, pair"), make it the sound output, say "Jarvis, what time is it?" | The chime and the reply come from the Echo, with the start of the reply not cut off. Note how much later sound starts than through the computer's own speakers | ☐ |
+| A14 | `jarvis-device --list-devices` | Lists the microphones and speakers, defaults marked with `*` | ☐ |
+| A15 | Press the Echo's microphone button (ring red), then ask JARVIS something | JARVIS's reply still plays from the Echo; Alexa doesn't respond to "Alexa" | ☐ |
+| A16 | Switch the Echo off for a minute, ask JARVIS something, switch it on and reconnect it | JARVIS answers from the computer's speakers meanwhile; back on the Echo after reconnecting (restart the agent if it isn't) | ☐ |
+| A17 | A long Claude answer and a radio station through the Echo for 10 minutes | No drop-outs; the Echo stays connected | ☐ |
 
 ## B. Echo Dot (2nd Gen), after the owner-approved stage
 

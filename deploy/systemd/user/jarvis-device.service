@@ -1,0 +1,26 @@
+# JARVIS device agent in your desktop session: uses the microphone and speaker your desktop
+# uses, including a Bluetooth speaker such as an Amazon Echo. The system-wide
+# jarvis-device.service can't reach Bluetooth audio, because on a desktop it belongs to the
+# person who is logged in (PipeWire or PulseAudio).
+#
+# Installed to /etc/systemd/user/ by: sudo deploy/install.sh --device-desktop
+# Turn it on, as yourself (no sudo):  systemctl --user enable --now jarvis-device
+# Its log:                            journalctl --user -u jarvis-device -f
+# It runs while you are logged in to the desktop. Approve it in the Control Centre (Devices).
+[Unit]
+Description=JARVIS device agent (this desktop's microphone and speaker)
+After=pipewire.service pipewire-pulse.service wireplumber.service pulseaudio.service
+
+[Service]
+Type=simple
+# Optional settings, one per line, such as JARVIS_DEVICE_ARGS=--name Lounge (see --help).
+# Options are split at spaces, so give names without spaces.
+EnvironmentFile=-%h/.config/jarvis-device/env
+ExecStart=/bin/sh -c 'exec /opt/jarvis/venv/bin/jarvis-device --token-file %h/.config/jarvis-device/token $JARVIS_DEVICE_ARGS'
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
