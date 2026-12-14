@@ -16,7 +16,7 @@ network.
 | | Minimum | Recommended |
 |---|---|---|
 | Computer | 64-bit Linux: Raspberry Pi 4/5, a mini PC, or an old laptop | Something that is on all the time anyway |
-| Operating system | Debian 12, Raspberry Pi OS Bookworm **64-bit**, or Ubuntu 22.04+ | |
+| Operating system | Debian 12 or 13, Raspberry Pi OS **64-bit** (Trixie or Bookworm), or Ubuntu 22.04+ | |
 | Python | 3.11 | 3.11–3.13 |
 | Memory | 1 GB with `--no-voice` | 2 GB or more for local speech recognition |
 | Disk | 2.5 GB free in `/opt` | |
@@ -30,7 +30,10 @@ sudo apt install python3.11 python3.11-venv
 ```
 
 32-bit Raspberry Pi OS can run JARVIS only with `--no-voice`, because the speech engines
-publish no 32-bit ARM builds. Use the 64-bit image.
+publish no 32-bit ARM builds. Use the 64-bit image. On a Pi 4 or 5 the 32-bit system runs a
+64-bit kernel, so the installer checks the system itself and stops with a message if it's
+32-bit. For a Raspberry Pi, follow [the Raspberry Pi guide](raspberry-pi.md): it covers what to
+buy and how to keep it running.
 
 Memory use measured so far is in the
 [benchmark report](../reports/benchmark-report.md). Only figures actually measured are there,
@@ -192,7 +195,10 @@ sudo -u jarvis JARVIS_DATA_DIR=/var/lib/jarvis /opt/jarvis/venv/bin/jarvis-recov
 has no extra capabilities, a read-only view of the system except `/var/lib/jarvis`, no access to
 home directories, only the sound devices, and only the network address families it needs. Files
 it creates are private (`UMask=0077`). `jarvis-launch` starts the active release and rolls back
-a release that keeps failing.
+a release that keeps failing. systemd restarts JARVIS if it crashes, and also if it hangs: JARVIS
+sends a heartbeat from its event loop, and if that stops for two minutes (`WatchdogSec=120`)
+systemd restarts it, after JARVIS has logged where every thread was stuck. No core files are
+written (`LimitCORE=0`).
 
 The Control Centre is for your home network. By default the service accepts connections only
 from private address ranges; Settings → Security shows the list. To change it, set

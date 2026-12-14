@@ -9,7 +9,8 @@ JARVIS has two parts:
 
 | You want to… | Read |
 |---|---|
-| Install on a Raspberry Pi, mini PC or old laptop (recommended) | [linux-host.md](linux-host.md) |
+| Run it on a Raspberry Pi that's always on (recommended) | [raspberry-pi.md](raspberry-pi.md): what to buy, setting it up, keeping it running |
+| Install on a mini PC, old laptop or your own Linux computer | [linux-host.md](linux-host.md) |
 | Run it in Docker on a home server or NAS | [docker.md](docker.md) |
 | Use an Echo Dot (2nd Gen) as a device | [echo-dot-2.md](echo-dot-2.md): an owner-approved stage, **not yet performed on a real unit** |
 | Update, back up or recover | [../guides/updates.md](../guides/updates.md) |

@@ -16,10 +16,11 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Callable
 
-from . import __version__
+from . import __version__, watchdog
 from .ai.services import ServiceRegistry
 from .config import ConfigManager, JarvisConfig
 from .db import Database, iso, utcnow
+from .hosthealth import HostHealth
 from .db_migrations import MIGRATIONS
 from .events import EventBus
 from .logging_setup import RING, configure_logging
@@ -76,6 +77,12 @@ class JarvisRuntime:
         RING.sink = self._persist_log
         self.supervisor.add(FunctionService("housekeeping", self._housekeeping,
                                             "Expires sessions, trims logs and activity"))
+        self.host_health = HostHealth(data_dir=self.paths.data)
+        self.supervisor.add(FunctionService("host-health", self.host_health.run,
+                                            "Watches this computer's power supply, temperature and disk space"))
+        if watchdog.interval(self.environ) is not None:  # only under systemd with WatchdogSec=
+            self.supervisor.add(FunctionService("watchdog", lambda: watchdog.heartbeat(self.environ),
+                                                "Tells systemd JARVIS is responding, so a hang gets it restarted"))
         self._build_subsystems()
 
     # ------------------------------------------------------------------ properties
@@ -179,4 +186,5 @@ class JarvisRuntime:
             "disk": {"total": du.total, "used": du.used, "percent": du.percent},
             "data_dir": str(self.paths.data),
             "timezone": self.config.general.timezone,
+            "host_health": self.host_health.last(),
         }

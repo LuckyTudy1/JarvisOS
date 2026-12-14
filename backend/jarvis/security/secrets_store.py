@@ -47,6 +47,8 @@ class SecretStore:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as fh:
             fh.write("\n".join(k.decode() for k in keys) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())  # on disk before it replaces the old one: a power cut can't leave it empty
         os.replace(tmp, self.key_path)
         os.chmod(self.key_path, 0o600)
 
@@ -73,6 +75,8 @@ class SecretStore:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "wb") as fh:
             fh.write(blob)
+            fh.flush()
+            os.fsync(fh.fileno())  # see _write_keyfile
         os.replace(tmp, self.data_path)
 
     def get(self, name: str, default: str | None = None) -> str | None:

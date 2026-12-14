@@ -116,6 +116,8 @@ export interface Status {
   process_memory_rss: number;
   disk: { total: number; used: number; percent: number };
   timezone: string;
+  /** This computer's model, temperature and power, where it reports them (a Raspberry Pi does). */
+  host_health?: { model: string | null; temperature_c: number | null; undervoltage: boolean | null; undervoltage_seen: number; warnings: string[] };
   services: ServiceInfo[];
   pending_approvals: number;
   scheduler?: { timers: number; alarms: number; reminders: number; ringing: number; next_alarm?: string | null };

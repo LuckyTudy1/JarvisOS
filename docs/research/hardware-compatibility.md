@@ -37,7 +37,9 @@
 | Scheduler, automations, dashboard, integrations | Need persistent storage and a Python runtime that the Dot does not have | **JARVIS host** |
 
 The Dot therefore behaves as an independent JARVIS device (its own wake word, LEDs, buttons,
-voice) while the heavy processing runs on an existing computer on the same network. This is
+voice) while the heavy processing runs on another computer on the same network: since
+[ADR-0010](../adr/0010-raspberry-pi-host.md) a Raspberry Pi 5 that's always on is the
+recommended one ([guide](../deployment/raspberry-pi.md)). This is
 the split the brief allows when the hardware cannot handle a task. JARVIS itself can't move onto
 the Dot: with local speech recognition and speech output it used 590–680 MB of memory on an
 x86_64 computer in the [benchmarks](../reports/benchmark-report.md), more than the Dot's 512 MB,

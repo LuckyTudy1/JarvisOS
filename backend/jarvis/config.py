@@ -492,11 +492,11 @@ class ConfigManager:
             data = self.config.model_dump(mode="json", exclude_defaults=True)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(
-                "# JARVIS OS configuration - only values changed from the defaults are stored.\n"
-                + yaml.safe_dump(data, sort_keys=True, allow_unicode=True),
-                encoding="utf-8",
-            )
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write("# JARVIS OS configuration - only values changed from the defaults are stored.\n"
+                         + yaml.safe_dump(data, sort_keys=True, allow_unicode=True))
+                fh.flush()
+                os.fsync(fh.fileno())  # on disk before it replaces the old one: a power cut can't leave it empty
             os.replace(tmp, self.path)
 
     def schema(self) -> dict:

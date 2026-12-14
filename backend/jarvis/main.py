@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import os
 from pathlib import Path
 
@@ -16,6 +17,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, help="port (overrides server.port)")
     parser.add_argument("--log-level", default=os.environ.get("JARVIS_LOG_LEVEL", "INFO"))
     args = parser.parse_args(argv)
+    # If JARVIS hangs, systemd's watchdog stops it with SIGABRT: print where every thread was stuck
+    # to the log first, so the hang can be fixed.
+    faulthandler.enable()
 
     if args.data_dir:
         os.environ["JARVIS_DATA_DIR"] = str(args.data_dir)

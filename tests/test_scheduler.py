@@ -143,6 +143,59 @@ def test_missed_items_are_reported_not_dropped(runtime):
     assert sch.take_missed_announcements() == []
 
 
+async def test_clock_jump_reports_missed_instead_of_ringing_hours_late(runtime):
+    """A Raspberry Pi has no battery-backed clock: after a power cut it starts with an old time
+    and corrects it from the internet later. An alarm the clock jumps past by hours is missed,
+    not rung now; one only a minute late still rings."""
+    sch = runtime.scheduler
+    seen = []
+    runtime.events.subscribe("alarm.ringing", lambda e: seen.append(("ringing", e.data["id"])))
+    runtime.events.subscribe("schedule.missed", lambda e: seen.append(("missed", e.data["id"])))
+    seven = sch.create_alarm(datetime.now(LONDON) + timedelta(hours=1))
+    just_now = sch.create_alarm(datetime.now(LONDON) + timedelta(hours=1, minutes=1))
+    task = asyncio.create_task(sch.run())
+    try:
+        await asyncio.sleep(0.05)
+        assert seen == []
+        # The clock jumps forward while JARVIS runs: one alarm is now 2 hours overdue, the other 1 minute.
+        runtime.db.execute("UPDATE schedules SET due_at = ? WHERE id = ?", (iso(utcnow() - timedelta(hours=2)), seven.id))
+        runtime.db.execute("UPDATE schedules SET due_at = ? WHERE id = ?", (iso(utcnow() - timedelta(minutes=1)), just_now.id))
+        for _ in range(60):
+            await asyncio.sleep(0.05)
+            if len(seen) == 2:
+                break
+        assert sorted(seen) == [("missed", seven.id), ("ringing", just_now.id)]
+        assert sch.get(seven.id).state == "missed"
+        assert sch.get(just_now.id).state == "ringing"
+        assert [m["id"] for m in sch.take_missed_announcements()] == [seven.id]
+    finally:
+        task.cancel()
+
+
+async def test_missed_after_a_clock_jump_is_announced_on_a_connected_device(runtime):
+    said = []
+
+    class Pipe:
+        async def announce(self, text):
+            said.append(text)
+
+    runtime.devices.pipelines["kitchen"] = Pipe()
+    sch = runtime.scheduler
+    alarm = sch.create_alarm(datetime.now(LONDON) + timedelta(hours=1))
+    runtime.db.execute("UPDATE schedules SET due_at = ? WHERE id = ?", (iso(utcnow() - timedelta(hours=2)), alarm.id))
+    task = asyncio.create_task(sch.run())
+    try:
+        for _ in range(60):
+            await asyncio.sleep(0.05)
+            if said:
+                break
+        assert len(said) == 1 and said[0].startswith("While I was offline, I missed an alarm at ")
+        assert sch.take_missed_announcements() == []
+    finally:
+        task.cancel()
+        runtime.devices.pipelines.pop("kitchen", None)
+
+
 def test_schedules_api(owner_client):
     r = owner_client.post("/api/v1/schedules/timers", json={"seconds": 300, "name": "tea"})
     assert r.status_code == 200, r.text

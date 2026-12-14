@@ -24,6 +24,7 @@ Everything here is implemented and covered by automated tests. "Live" means it w
 - **Wikipedia look-ups that check the article is about the question.**
 - **The Echo Dot 2nd Gen listens for "Jarvis" itself** and sends nothing until it hears it (EchoMuse's private listening), with the action button and follow-ups as short turns, and a button-only fallback that never streams. Tested against a simulated Dot only.
 - **The encrypted Echo link**, so a Dot set up with EchoMuse's current wizard can connect, and **any Echo as JARVIS's speaker over Bluetooth**, with Alexa left on it.
+- **JARVIS on a Raspberry Pi that keeps itself running** ([guide](docs/deployment/raspberry-pi.md), [ADR-0010](docs/adr/0010-raspberry-pi-host.md)): a watchdog that restarts a hung JARVIS, power, heat and disk warnings on the Overview, alarms that a power cut's clock jump would have rung hours late reported as missed instead, settings and credentials written safely, and an installer that catches 32-bit Raspberry Pi OS. Not run on a real Pi.
 - A local AI model for everyday questions was added and then removed at the owner's request, before release: JARVIS is Claude-only again ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), [ADR-0009](docs/adr/0009-claude-only-again.md)).
 
 ## Under development
@@ -32,9 +33,10 @@ Nothing is being changed right now. The next work is checking JARVIS for real:
 
 1. Claude with the owner's API key, paid for by their Claude Max plan's monthly API credit: answers, streaming, tool use, model discovery and cost.
 2. Part A of the [hardware acceptance checklist](docs/testing/hardware-acceptance-checklist.md): the owner's own Linux computer with a microphone, and their tall Echo or Echo Dot with Clock as its speaker over Bluetooth ([guide](docs/guides/echo-speaker.md)). Alexa stays on the Echo.
-3. Part B of the checklist on an Echo Dot 2nd Gen, if the owner gets one and chooses to carry out the [Echo stage](docs/deployment/echo-dot-2.md). Their own Dot is a 3rd Gen with Clock, which can't be used.
+3. Part C of the checklist on a Raspberry Pi 5, set up with [the Pi guide](docs/deployment/raspberry-pi.md), as the always-on JARVIS computer: speed, power and heat, crash, hang and power-cut recovery, and a week's soak.
+4. Part B of the checklist on an Echo Dot 2nd Gen, if the owner gets one and chooses to carry out the [Echo stage](docs/deployment/echo-dot-2.md). Their own Dot is a 3rd Gen with Clock, which can't be used.
 
-When 2 passes (and 3, for Echo use), 0.1.0 or its successor becomes the first stable release.
+When 2 passes (and 3 for a Pi, 4 for an Echo Dot), 0.1.0 or its successor becomes the first stable release.
 
 ## Planned
 
@@ -55,7 +57,7 @@ Roughly in order of value.
 
 These come from the [security and privacy review](docs/reports/security-privacy-review.md#residual-risks) and the [final report](docs/reports/final-implementation-report.md#partly-done).
 
-- **Not tested on real hardware:** no Echo Dot, no microphone, no ARM computer, no booted systemd.
+- **Not tested on real hardware:** no Echo Dot, no microphone, no Raspberry Pi, no booted systemd.
 - **Claude needs an API key with credit.** A Claude Max, Ultra or Team plan now includes monthly API credit ([ADR-0009](docs/adr/0009-claude-only-again.md)); otherwise the API is paid for separately.
 - **The Control Centre uses plain HTTP** unless you add a certificate. HTTPS with an Echo Dot is untested.
 - **Plugins aren't sandboxed.** Install only plugins you trust; installing one needs an approval.
@@ -95,11 +97,11 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 | Hardware | Today | Plan |
 |---|---|---|
 | Echo Dot (2nd Gen, RS03QR) | Link, encrypted link and on-Dot wake word implemented and tested against a simulated EchoMuse device; never run on a unit | Checklist part B with an owner who chooses the Echo stage |
-| Raspberry Pi 4 / 5 (64-bit) | Expected to work (Debian-family, aarch64 wheels exist for the speech engines); not run | None: not a goal of this project since [ADR-0009](docs/adr/0009-claude-only-again.md). Results from anyone who tries are welcome in the benchmark report |
+| Raspberry Pi 5 / 4 (64-bit) | **The recommended always-on JARVIS computer** ([ADR-0010](docs/adr/0010-raspberry-pi-host.md), [guide](docs/deployment/raspberry-pi.md)). The installer and service have Pi-specific checks and tests; not run on a real Pi | Checklist part C on a Pi 5, and its speed in the benchmark report |
 | Echo Dot (3rd Gen) with Clock (36EBT3) | **Not possible**: no USB port, a bootloader that only starts Amazon-signed software, and no published way in ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)) | None, unless a supported route is published. Use `jarvis-device` instead, with the Dot as a [Bluetooth speaker](docs/guides/echo-speaker.md) if you like |
 | Echo (1st Gen, the tall one) | **Not supported**: Amazon locks its software, and the project doesn't get round a device's protections or modify its hardware | Bluetooth speaker only ([guide](docs/guides/echo-speaker.md)), not yet tried |
 | Echo Dot (3rd Gen, 2018, D9N29T) | Not supported. Others have unlocked it by opening the case | A possible future target, if EchoMuse or a compatible daemon runs on it and someone can test |
-| 32-bit Raspberry Pi OS | Only with `--no-voice` (no 32-bit speech-engine builds) | No plan; use the 64-bit image |
+| 32-bit Raspberry Pi OS | Only with `--no-voice` (no 32-bit speech-engine builds). The installer stops on it, even under the 64-bit kernel a Pi 4 or 5 runs | No plan; use the 64-bit image |
 | x86_64 mini PCs and laptops | Tested in Debian 12 and Docker containers | Run on a real machine with systemd |
 | USB microphones and speakers | Supported by `jarvis-device` through PortAudio; not tried | Checklist part A |
 | Other Echo models | Not supported | Only if EchoMuse supports them and someone can test |

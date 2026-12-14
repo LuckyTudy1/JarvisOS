@@ -41,7 +41,9 @@ Alexa with JARVIS bolted on:
 - **The JARVIS computer does the thinking**: speech recognition, Claude, JARVIS's voice, and
   your timers, alarms and routines. JARVIS can't run on the Dot itself: with its speech engines
   it used 590–680 MB of memory in the [benchmarks](../reports/benchmark-report.md), and the Dot
-  has 512 MB in all. So the JARVIS computer must be on for the Dot to answer.
+  has 512 MB in all. So the JARVIS computer must be on for the Dot to answer: a Raspberry Pi
+  that's always on is the recommended one ([guide](raspberry-pi.md)), so your own computer can
+  be off.
 - **Its light ring shows JARVIS's colours**, its four buttons work (action, volume up and down,
   microphone off), and its speaker plays JARVIS's replies, music and alarms. The microphone-off
   button is handled on the Dot, so nothing can turn the microphones back on remotely.

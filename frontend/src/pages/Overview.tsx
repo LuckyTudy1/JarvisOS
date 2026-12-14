@@ -1,7 +1,7 @@
 import { FormEvent, useRef, useState } from "react";
 import { api, Device, Reply, Status } from "../api";
 import { fmtBytes, fmtDuration, fmtTime, fmtUsd, useAction, useApi, useSession } from "../hooks";
-import { Badge, Button, Card, Empty, ErrorNote, Loading, Meter, PageHeader, StateBadge, Thinking } from "../components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Loading, Meter, Note, PageHeader, StateBadge, Thinking } from "../components/ui";
 
 interface ScheduleItem {
   id: number;
@@ -85,8 +85,13 @@ export default function Overview() {
               <Meter label="Disk" value={s.disk.percent} detail={`${fmtBytes(s.disk.used)} of ${fmtBytes(s.disk.total)}`} />
             </div>
             <p className="muted small mt">
+              {s.host_health?.model && <>{s.host_health.model} · </>}
+              {s.host_health?.temperature_c != null && <>{Math.round(s.host_health.temperature_c)} °C · </>}
               jarvisd uses {fmtBytes(s.process_memory_rss)} · Python {s.python} · {s.platform}
             </p>
+            {s.host_health?.warnings.map((w) => (
+              <Note key={w} tone="warn">{w}</Note>
+            ))}
           </Card>
 
           <Card title="Ask Jarvis" className="span-2" subtitle="Typed here exactly as if spoken. Simple requests are answered locally.">

@@ -7,7 +7,9 @@ time that does not exist on a spring-forward day (e.g. 01:30) rings at the first
 after it; an ambiguous autumn time rings once, at its first occurrence.
 
 Nothing is silently discarded after a power cut: items that fell due while JARVIS was off are
-marked ``missed`` and announced once the system is back.
+marked ``missed`` and announced once the system is back. So are items the clock jumps past by
+more than :data:`TOO_LATE_TO_RING` (a computer with no battery-backed clock, such as a Raspberry
+Pi, starts with an old time after a power cut and corrects it once it reaches the internet).
 """
 
 from __future__ import annotations
@@ -36,6 +38,10 @@ LIVE_STATES = (ACTIVE, PAUSED, RINGING)
 KINDS = ("timer", "alarm", "reminder")
 MAX_TIMER_SECONDS = 24 * 3600
 MISSED_TIMER_GRACE = timedelta(seconds=30)
+# Ringing this late is worse than saying it was missed. It happens when the clock jumps forward:
+# a Raspberry Pi has no battery-backed clock, so after a power cut it starts with an old time and
+# corrects it from the internet a little later.
+TOO_LATE_TO_RING = timedelta(minutes=5)
 
 
 class SchedulerError(Exception):
@@ -393,7 +399,9 @@ class Scheduler(Service):
             next_due: datetime | None = None
             for item in self.list():
                 if item.state == ACTIVE and item.due_at:
-                    if item.due_at <= now:
+                    if item.due_at < now - TOO_LATE_TO_RING:
+                        self._mark_missed(item)
+                    elif item.due_at <= now:
                         await self._fire(item)
                     elif next_due is None or item.due_at < next_due:
                         next_due = item.due_at

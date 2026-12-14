@@ -26,6 +26,13 @@ ExecStart=/opt/jarvis/venv/bin/jarvis-launch
 Restart=always
 RestartSec=3
 TimeoutStopSec=20
+# A JARVIS that has hung rather than crashed: if it stops responding for two minutes, systemd
+# restarts it. The heartbeat comes from JARVIS's event loop (jarvis/watchdog.py), and the SIGABRT
+# that stops it makes it log where every thread was stuck first.
+WatchdogSec=120
+NotifyAccess=main
+# No core files: they are large, and an SD card wears out with writing.
+LimitCORE=0
 
 # Hardening: JARVIS needs its data directory, the network and audio, and nothing else.
 NoNewPrivileges=yes

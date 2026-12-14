@@ -50,7 +50,10 @@ def read_state(releases: Path) -> dict[str, Any]:
 def write_state(releases: Path, state: dict[str, Any]) -> None:
     releases.mkdir(parents=True, exist_ok=True)
     tmp = releases / "state.json.tmp"
-    tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(state, indent=2))
+        fh.flush()
+        os.fsync(fh.fileno())  # on disk before it replaces the old one, in case the power goes
     os.replace(tmp, releases / "state.json")
 
 

@@ -16,6 +16,8 @@ The owner may buy an Echo Dot 2nd Gen. The Echo link was re-checked against Echo
 
 Then the owner asked for the Dot to **replace the Echo software, not just be a connector**, and chose "the Dot is JARVIS, the computer thinks". After the Echo stage Amazon's software is gone from the Dot (emOS and EchoMuse replace it), and the Dot now **listens for "Jarvis" itself** (EchoMuse's private listening), sending no audio until it hears it, while the JARVIS computer does speech recognition, Claude and the voice (`jarvisd` needs 590–680 MB; the Dot has 512 MB). This is the default for any Dot that can do it (`devices.echo_listening`, Settings → Security); a Dot without its wake-word files is button-only and never streams. While checking against upstream, a real bug turned up: `owwOnDevice` was sent as `true` instead of `"on"`, which makes the Dot drop the whole settings message. Fixed. [What the Dot becomes](docs/deployment/echo-dot-2.md#what-the-dot-becomes). Tested with a simulated Dot only.
 
+Then the owner asked whether the JARVIS computer could live in the cloud and switch on only when they say "Jarvis". It can't (the Dot listens only while connected to a running JARVIS, gives it 3 seconds to answer, and alarms need JARVIS running), so they asked for JARVIS to run on a **Raspberry Pi** and "always run on that" ([ADR-0010](docs/adr/0010-raspberry-pi-host.md)). Added: [the Raspberry Pi guide](docs/deployment/raspberry-pi.md); a **systemd watchdog** (`jarvis/watchdog.py`, `WatchdogSec=120`) that restarts a hung JARVIS after it logs where every thread was stuck; **power, heat and disk checks** (`jarvis/hosthealth.py`) shown on the Overview; an installer that checks the system's own architecture (32-bit Raspberry Pi OS runs a 64-bit kernel) and warns about under-voltage and overheating; settings, credentials and update state flushed to disk before replacing; and a real fix: an alarm a Pi's clock jumps past after a power cut was rung hours late, and is now reported as missed and announced. An install and test run on emulated 64-bit ARM (Debian 12 and 13 under QEMU) was still running when this was written. Nothing has been run on a real Pi.
+
 ## Completed
 
 | Phase | What | Evidence |
@@ -34,7 +36,7 @@ Then the owner asked for the Dot to **replace the Echo software, not just be a c
 
 ## Outstanding
 
-- Everything that needs hardware: checklist parts A (Linux computer with a microphone) and B (Echo Dot).
+- Everything that needs hardware: checklist parts A (Linux computer with a microphone), B (Echo Dot) and C (Raspberry Pi).
 - Claude with a real API key.
 - Real accounts: Home Assistant, Google, Microsoft, a mail server, Spotify Premium.
 - Gaps against the brief: no pronunciation dictionary; no guided background-noise test; wake-word pronunciation can't be trained in JARVIS; routines can't be created by voice; plugins aren't sandboxed; no Bluetooth audio on the Dot. See [ROADMAP.md](ROADMAP.md).
@@ -42,7 +44,7 @@ Then the owner asked for the Dot to **replace the Echo software, not just be a c
 
 ## Files
 
-256 files are tracked. The main ones:
+263 files are tracked. The main ones:
 
 | Area | Where |
 |---|---|
@@ -52,7 +54,7 @@ Then the owner asked for the Dot to **replace the Echo software, not just be a c
 | Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
 | Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
 | Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
-| Tests | `tests/` (20 test files, `fakes.py`, `conftest.py`) |
+| Tests | `tests/` (23 test files, `fakes.py`, `conftest.py`) |
 | Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
 
 ## Key decisions
@@ -66,6 +68,7 @@ All in `docs/adr/`.
 5. **A local intent parser before any model call**, so everyday commands work without Claude or the internet (ADR-0005).
 6. **React, TypeScript and Vite** for the Control Centre, built into the backend (ADR-0006).
 7. **Signed update packages** with release folders, a trial period and rollback (ADR-0007).
+8. **A Raspberry Pi 5 that's always on is the recommended JARVIS computer** (ADR-0010, replacing ADR-0009's "no Raspberry Pi"). JARVIS keeps itself running: crash and hang restarts, power and heat warnings, and alarms that a clock jump passes are reported missed rather than rung late.
 
 Later decisions, recorded in the code and docs:
 
@@ -80,12 +83,13 @@ Later decisions, recorded in the code and docs:
 
 ## Test results (14 December 2026)
 
-- `pytest`: **312 passed**, 1 deselected (the network test), after private listening on the Echo Dot (298 before it). 242 passed for 0.1.0.
+- `pytest`: **329 passed**, 1 deselected (the network test), after the Raspberry Pi work (312 before it, 298 before private listening on the Echo Dot). 242 passed for 0.1.0.
+- Emulated 64-bit ARM (Debian 12 and 13 under QEMU): install and test run still in progress.
 - `install.sh --dry-run --device-desktop`: runs and prints the desktop steps. The new user service passes `systemd-analyze --user verify`.
 - Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
-- Browser test: **20 of 20 steps**, run again after private listening; the settings step now also checks the Echo Dot listening setting. (0.1.0's docs said 21; that was a miscount.)
+- Browser test: **20 of 20 steps**, run again after the Raspberry Pi work; the settings step now also checks the Echo Dot listening setting. (0.1.0's docs said 21; that was a miscount.)
 - `ruff`: clean. `tsc --noEmit`: clean.
-- `scripts/security_check.sh` (14 December, again after private listening): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed, unchanged).
+- `scripts/security_check.sh` (14 December, again after the Raspberry Pi work): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed, unchanged).
 - Live checks, benchmarks and the real-process update: see the [final report](docs/reports/final-implementation-report.md#live-checks).
 
 ## Known bugs
@@ -100,7 +104,7 @@ Later decisions, recorded in the code and docs:
 - **No Claude API key yet.** The owner has Claude Max, whose monthly API credit can pay for one ([guide](docs/guides/integrations.md#adding-the-key)); the key goes into the Control Centre on their own computer, never into the repository. JARVIS will never buy credits.
 - **The owner's Echo Dot is a 3rd Gen with Clock** (found 4 December 2026), not a 2nd Gen, and their other Echo is a tall 1st Gen (14 December). Neither can run JARVIS, so the Echo stage can't be done with them. Either can be JARVIS's speaker over Bluetooth ([guide](docs/guides/echo-speaker.md), untried); a 2nd Gen Dot is the only Echo JARVIS can take over ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)).
 - **The Echo unlock is the owner's decision** (firebreak/amonet, upstream tools). JARVIS will never automate it.
-- **No microphone, speaker, ARM computer or booted systemd** in the development environment.
+- **No microphone, speaker, Raspberry Pi or booted systemd** in the development environment (64-bit ARM only under QEMU emulation).
 - **Owner accounts** are needed for Home Assistant, Google, Microsoft, email and Spotify.
 
 ## Next steps
@@ -109,8 +113,9 @@ Later decisions, recorded in the code and docs:
 2. Install on the owner's Linux computer with a microphone, using their Echo as the speaker over Bluetooth (`sudo bash deploy/install.sh --device-desktop`, then [the guide](docs/guides/echo-speaker.md)), and work through checklist part A, including A12–A17. Fix what it finds.
 3. Link real accounts, Home Assistant first, and check each integration.
 4. If the owner gets an Echo Dot 2nd Gen ([what to check when buying](docs/deployment/echo-dot-2.md#buying-one)) and chooses to, carry out the Echo stage, including copying the EchoMuse controller's certificate (step 4) and checking the Dot listens for "Jarvis" itself (step 7), and checklist part B (B22–B26 cover private listening). Re-check upstream EchoMuse for wire-contract changes first (`docs/device-controller-interface.md` in their repository, against `45263e3`).
-5. Declare the first stable release in `CHANGELOG.md`.
-6. Then the [roadmap](ROADMAP.md#planned): plugin isolation, passphrase-protected backups, two-factor sign-in.
+5. If the owner gets a Raspberry Pi, set it up with [the Pi guide](docs/deployment/raspberry-pi.md) and work through checklist part C, including the benchmark, the hang and power-cut checks and a week's soak.
+6. Declare the first stable release in `CHANGELOG.md`.
+7. Then the [roadmap](ROADMAP.md#planned): plugin isolation, passphrase-protected backups, two-factor sign-in.
 
 ## How to resume
 

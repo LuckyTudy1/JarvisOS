@@ -11,6 +11,10 @@ listening, the default). The Dot sends no audio until it hears "Jarvis", then on
 end of the request. Everything else in this decision stands: the Dot can't hold speech
 recognition, speech synthesis or the rest of `jarvisd` (590–680 MB with the speech engines, in
 the [benchmarks](../reports/benchmark-report.md)).
+
+*Update, 14 December 2026:* the owner asked for JARVIS to run on a Raspberry Pi, as the always-on JARVIS
+computer, so their PC can be off ([ADR-0010](0010-raspberry-pi-host.md)). The split above is
+unchanged; the "existing computer" may now be a new Pi.
 ## Why
 512 MB RAM and four Cortex-A53 cores are fully used by the device audio pipeline; no
 published benchmark shows Whisper-class ASR running acceptably alongside it. The brief allows

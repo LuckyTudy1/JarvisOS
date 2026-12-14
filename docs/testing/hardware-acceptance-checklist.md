@@ -19,7 +19,7 @@ Record the setup first:
 
 ```
 Date:                     Tester:
-JARVIS OS version:        JARVIS host (model, RAM, OS):
+JARVIS OS version:        JARVIS host (model, RAM, OS, storage):
 Device:                   Echo Dot 2 (RS03QR) / jarvis-device on ______ / Bluetooth speaker: ______
 emOS / EchoMuse versions (Echo only):
 Room (size, background noise):
@@ -90,7 +90,25 @@ ticked and the record sheet is filled in.
 | B25 | Private listening | Say "Jarvis" while JARVIS is speaking a long answer | It stops talking and listens | ☐ |
 | B26 | Private listening | On the Voice page set **Keep listening for a follow-up** to a few seconds, ask something, then speak again straight after the reply | The answer is heard without saying "Jarvis" again; afterwards the Dot is back to *Heard on this device* | ☐ |
 
-## C. After the test
+## C. Raspberry Pi as the JARVIS computer
+
+Set it up with [the Raspberry Pi guide](../deployment/raspberry-pi.md). Nobody on the project has
+run JARVIS on a real Pi.
+
+| # | Area | Do | Expect | Result |
+|---|---|---|---|---|
+| C1 | Install | `sudo deploy/install.sh` on 64-bit Raspberry Pi OS Lite | It names the Pi model, installs, and prints the Control Centre's address | ☐ |
+| C2 | 32-bit refusal | Run `sudo deploy/install.sh --dry-run` on 32-bit Raspberry Pi OS (on a spare card) | It stops: *This is a 32-bit system* | ☐ |
+| C3 | Health | Open the Overview | The System card shows the Pi model and its temperature; no warnings with the official power supply | ☐ |
+| C4 | Under-voltage | Power it from a weak phone charger for a few minutes, under load (run the benchmark) | The Overview warns that the power supply ran short, and the log says *under-voltage*. Put the official supply back afterwards | ☐ |
+| C5 | Speed | `sudo /opt/jarvis/venv/bin/python ~/jarvis-os/scripts/benchmark.py --models /var/lib/jarvis/models` | Record the results in the benchmark report, under the Pi's name | ☐ |
+| C6 | Crash | `sudo systemctl kill -s KILL jarvisd` | JARVIS is back within about half a minute; the Dot reconnects | ☐ |
+| C7 | Hang | `sudo systemctl kill -s STOP jarvisd` (freezes it) | Two to three minutes later the log says *Watchdog timeout* and JARVIS starts again by itself | ☐ |
+| C8 | Power cut | Set an alarm for 5 minutes' time, pull the Pi's power for 10 minutes, then plug it back in | JARVIS comes back by itself; the alarm doesn't ring late; the Dot says it missed an alarm | ☐ |
+| C9 | Clock | After C8, run `timedatectl` | *System clock synchronized: yes*, with the right time | ☐ |
+| C10 | Soak | Leave it running for 7 days with the Dot connected | No restarts in `journalctl -u jarvisd` except your own; note jarvisd's memory on day 1 and day 7 | ☐ |
+
+## D. After the test
 
 - Copy the results into `docs/research/hardware-compatibility.md`. Change a component's status to
   *Real-device validated* only if its items passed.

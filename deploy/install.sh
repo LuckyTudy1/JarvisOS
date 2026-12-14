@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install or upgrade JARVIS OS on Debian 12+, Raspberry Pi OS (Bookworm, 64-bit) or Ubuntu 22.04+.
+# Install or upgrade JARVIS OS on Debian 12+, 64-bit Raspberry Pi OS (Bookworm or Trixie) or Ubuntu 22.04+.
 #
 #   sudo deploy/install.sh               # install, start, and print the address
 #   sudo deploy/install.sh --dry-run     # show what would happen, change nothing
@@ -70,12 +70,29 @@ for cand in python3 python3.13 python3.12 python3.11; do
   fi
 done
 [[ -n $PY ]] || die "Python 3.11 or newer is needed (found: $(python3 -V 2>/dev/null || echo 'no python3')). On Ubuntu 22.04: sudo apt install python3.11 python3.11-venv, then run this again."
-case "$(uname -m)" in
-  x86_64|aarch64|arm64) ;;
-  armv7l|armv6l)
-    [[ $VOICE == 0 ]] || die "32-bit ARM has no builds of the local speech engines. Use 64-bit Raspberry Pi OS, or --no-voice." ;;
-  *) warn "Untested architecture $(uname -m)." ;;
+# The system's own architecture, not the kernel's: 32-bit Raspberry Pi OS runs a 64-bit kernel on a
+# Pi 4 or 5, so "uname -m" says aarch64 there while every program, Python included, is 32-bit.
+arch=$(dpkg --print-architecture 2>/dev/null || uname -m)
+case "$arch" in
+  amd64|arm64|x86_64|aarch64) ;;
+  armhf|armel|armv7l|armv6l)
+    [[ $VOICE == 0 ]] || die "This is a 32-bit system ($arch), even if its kernel is 64-bit, and the local speech engines have no 32-bit builds. Install the 64-bit Raspberry Pi OS (Raspberry Pi Imager: \"Raspberry Pi OS Lite (64-bit)\"), or use --no-voice." ;;
+  *) warn "Untested architecture $arch." ;;
 esac
+# A Raspberry Pi: say which, and whether its power supply or cooling is already letting it down.
+model=$(tr -d '\0' 2>/dev/null </proc/device-tree/model || true)
+if [[ $model == Raspberry* ]]; then
+  say "Hardware: $model"
+  throttled=$(vcgencmd get_throttled 2>/dev/null | sed -n 's/^throttled=//p' || true)
+  if [[ $throttled == 0x* ]]; then
+    if (( throttled & 0x10001 )); then
+      warn "This Pi has had too little power since it started (under-voltage). That causes random crashes and can corrupt the SD card: use the official power supply."
+    fi
+    if (( throttled & 0xC000C )); then
+      warn "This Pi has slowed itself down to cool off since it started. Give it a heatsink or fan (the Pi 5 Active Cooler, or a case with a fan)."
+    fi
+  fi
+fi
 mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 [[ $VOICE == 0 ]] || (( mem_mb >= 1800 )) || warn "Only ${mem_mb} MB of RAM. Local speech recognition wants 2 GB or more; consider --no-voice."
 need_mb=2500; [[ $VOICE == 0 ]] && need_mb=600
@@ -86,7 +103,7 @@ SYSTEMD=1
 
 # ------------------------------------------------------------------ system packages
 PKGS=("$VENV_PKG" ca-certificates)
-[[ $HOST == 1 ]] && PKGS+=(ffmpeg)
+[[ $HOST == 1 ]] && PKGS+=(ffmpeg curl)  # curl: to wait for JARVIS to start, below
 [[ $DEVICE == 1 ]] && PKGS+=(libportaudio2)
 missing=()
 for p in "${PKGS[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done

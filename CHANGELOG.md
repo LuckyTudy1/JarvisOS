@@ -19,6 +19,10 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 - Each device on the Devices page has a **Wake word** line saying where its wake word is heard, and whether anything is sent before it.
 - [echo-dot-2.md](docs/deployment/echo-dot-2.md#what-the-dot-becomes) says what the Dot becomes after the Echo stage: Amazon's software is replaced, the Dot works as JARVIS in that room, and the JARVIS computer does the thinking.
 - `jarvis-device --list-devices` lists the computer's microphones and speakers and marks the defaults. `--input-device` and `--output-device` take a number from that list as well as part of a name.
+- **JARVIS on a Raspberry Pi**, as the computer that's always on: a new guide, [raspberry-pi.md](docs/deployment/raspberry-pi.md), covers what to buy, setting it up from your own computer, connecting the Echo Dot and keeping it running ([ADR-0010](docs/adr/0010-raspberry-pi-host.md)). Not run on a real Pi.
+- **A watchdog restarts JARVIS if it hangs.** Under systemd (`WatchdogSec=120` in `jarvisd.service`), JARVIS sends a heartbeat from its event loop. If it stops responding for two minutes, systemd restarts it, and JARVIS first logs where every thread was stuck. It appears as the *watchdog* service.
+- **Power, heat and disk warnings.** The Overview's System card shows the computer's model and temperature where it reports them. It warns when a Raspberry Pi's power supply runs short (the Pi's own under-voltage alarm), when the computer reaches 80 °C, or when the data disk is 90% full, and logs each one as it starts. It appears as the *host-health* service.
+- On a Raspberry Pi the installer names the model and warns if the Pi has already run short of power or slowed down to cool off since it started.
 
 ### Changed
 
@@ -38,6 +42,10 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 - The installer stopped on Ubuntu 22.04, which was listed as supported, because its `python3` is 3.10. It now uses Python 3.11 or newer installed alongside (`sudo apt install python3.11 python3.11-venv`), and says so when there isn't one.
 - The Control Centre's live-events connection could end with an error when it closed at the same moment an event was being sent (seen as an intermittent test failure).
 - A speech model download that fails part-way no longer leaves a partial file behind.
+- An alarm, timer or reminder that the clock jumped past rang as soon as the clock caught up, hours late. That happens on a Raspberry Pi after a power cut: it has no battery-backed clock, so it starts with an old time and corrects it from the internet. Anything more than five minutes overdue is now reported as missed and said straight away on a connected device ("While I was offline, I missed an alarm at 7 am"), as after a restart.
+- The installer accepted 32-bit Raspberry Pi OS on a Pi 4 or 5, because its kernel is 64-bit, and then failed part-way through installing the speech engines. It now checks the system's own architecture and stops at the start, saying to use the 64-bit image.
+- Settings, saved credentials and the update state weren't flushed to disk before replacing the old file, so a power cut at the wrong moment could leave one empty. For credentials, JARVIS would then have forgotten every saved key. They are now written to disk first.
+- The installer now installs `curl`, which it uses to wait for JARVIS to start. A minimal Debian has none, and the installer then wrongly reported that JARVIS hadn't started.
 
 ## 0.1.0 (4 December 2026)
 

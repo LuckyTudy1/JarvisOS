@@ -123,7 +123,7 @@ def assemble(rt: "JarvisRuntime") -> None:
 
     rt.config_manager.on_change(on_config_change)
 
-    async def announce_missed(event) -> None:
+    async def say_missed(pipe) -> None:
         missed = rt.scheduler.take_missed_announcements()
         if not missed:
             return
@@ -137,12 +137,24 @@ def assemble(rt: "JarvisRuntime") -> None:
             what = {"timer": "a timer", "alarm": "an alarm", "reminder": f"a reminder to {m.get('message')}"}[m["kind"]]
             parts.append(f"{what} at {when}")
         text = "While I was offline, I missed " + "; ".join(parts) + "."
+        await asyncio.sleep(1.0)
+        await pipe.announce(text)
+
+    async def announce_missed(event) -> None:
         pipe = rt.devices.pipeline(event.data.get("id"))
         if pipe:
-            await asyncio.sleep(1.0)
-            await pipe.announce(text)
+            await say_missed(pipe)
+
+    async def announce_missed_now(event) -> None:
+        # Missed while devices are connected: the clock jumped forward (see TOO_LATE_TO_RING).
+        # Say so now, on the device it was set on or any connected one; with none connected it
+        # waits for the next device to connect.
+        pipe = rt.devices.pipeline(event.data.get("device_id")) or next(iter(rt.devices.pipelines.values()), None)
+        if pipe:
+            await say_missed(pipe)
 
     rt.events.subscribe("device.connected", announce_missed)
+    rt.events.subscribe("schedule.missed", announce_missed_now)
 
     # Optional feature modules (Phase 5+) register themselves here when present.
     for module in ("jarvis.integrations.setup", "jarvis.automations.setup", "jarvis.plugins.setup",

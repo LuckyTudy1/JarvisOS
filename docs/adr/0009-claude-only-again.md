@@ -1,7 +1,8 @@
 # ADR-0009: Claude only again; the local model is removed
 
 - Status: Accepted (14 December 2026). Supersedes [ADR-0008](0008-local-model-for-everyday-questions.md);
-  [ADR-0004](0004-claude-only-llm.md) applies again.
+  [ADR-0004](0004-claude-only-llm.md) applies again. Point 4 ("No Raspberry Pi plan") is
+  superseded by [ADR-0010](0010-raspberry-pi-host.md): the owner now wants JARVIS on a Pi.
 
 ## Context
 
