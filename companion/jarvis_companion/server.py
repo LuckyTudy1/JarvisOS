@@ -83,10 +83,12 @@ def stats() -> dict[str, Any]:
            "memory_total_gb": round(vm.total / 1e9, 1), "memory_percent": vm.percent,
            "disk_free_gb": round(disk.free / 1e9, 1), "disk_total_gb": round(disk.total / 1e9, 1),
            "disk_percent": disk.percent}
-    if hasattr(psutil, "sensors_battery"):
-        bat = psutil.sensors_battery()
-        if bat is not None:
-            out["battery_percent"] = round(bat.percent)
+    try:
+        bat = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
+    except (OSError, RuntimeError):  # e.g. Linux without /sys/class/power_supply: no battery to report
+        bat = None
+    if bat is not None:
+        out["battery_percent"] = round(bat.percent)
     return out
 
 

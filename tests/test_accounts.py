@@ -340,6 +340,20 @@ async def test_companion_end_to_end(runtime, companion_server, monkeypatch):
     assert "rejected my credentials" in r.speech and len(launched) == 1
 
 
+def test_companion_stats_on_a_computer_without_a_battery_folder(monkeypatch):
+    """On Linux without /sys/class/power_supply, psutil raises instead of saying there's no
+    battery. The memory and disk answers must not be lost with it (found on emulated ARM)."""
+    psutil = pytest.importorskip("psutil")
+    from jarvis_companion import server as srv_mod
+
+    def missing():
+        raise FileNotFoundError(2, "No such file or directory", "/sys/class/power_supply")
+
+    monkeypatch.setattr(psutil, "sensors_battery", missing)
+    out = srv_mod.stats()
+    assert out["memory_total_gb"] > 0 and out["disk_total_gb"] > 0 and "battery_percent" not in out
+
+
 # ---------------------------------------------------------------------------- OAuth + Spotify
 async def test_oauth_pkce_flow_and_refresh(runtime, monkeypatch):
     posts = []

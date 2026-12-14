@@ -62,7 +62,7 @@ class ModelDiscoveryService(Service):
         self.rt = rt
 
     async def run(self) -> None:
-        # Importing the Claude SDK takes about a second on a PC and several on a Raspberry Pi.
+        # Importing the Claude SDK takes about a second on a PC, and longer on a Raspberry Pi.
         # On a worker thread, JARVIS keeps answering while it starts.
         with contextlib.suppress(ImportError):
             await asyncio.to_thread(importlib.import_module, "anthropic")
