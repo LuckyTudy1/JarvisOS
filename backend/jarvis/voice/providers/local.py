@@ -105,8 +105,14 @@ class FasterWhisper(SpeechToText):
     def _load(self):
         if self._model is None:
             t = time.perf_counter()
-            self._model = self._cls(self.model_name, device="cpu", compute_type=self.compute_type,
-                                    download_root=str(self.download_root))
+            opts = {"device": "cpu", "compute_type": self.compute_type, "download_root": str(self.download_root)}
+            try:
+                # Use the copy on disk without asking huggingface.co about it first, so JARVIS
+                # contacts no one when it starts, and starts the same with the internet down.
+                self._model = self._cls(self.model_name, local_files_only=True, **opts)
+            except FileNotFoundError:  # not downloaded yet (huggingface_hub's LocalEntryNotFoundError)
+                log.info("downloading Whisper %s into %s", self.model_name, self.download_root)
+                self._model = self._cls(self.model_name, **opts)
             log.info("loaded Whisper %s (%s) in %.1fs", self.model_name, self.compute_type, time.perf_counter() - t)
         return self._model
 

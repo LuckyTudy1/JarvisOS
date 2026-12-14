@@ -159,7 +159,7 @@ Most requests are answered locally and never leave the computer: timers, alarms,
 | Google, Microsoft | If the owner links a calendar or mailbox | API requests with the owner's tokens |
 | Spotify | If linked | Playback commands |
 | Your update source | When checking for updates | A request for the release index |
-| Hugging Face, GitHub | Installing speech models | Model downloads (install time only) |
+| Hugging Face, GitHub | Installing speech models | Model downloads (install time only; until 14 December 2026, loading Whisper also asked Hugging Face about the model each time JARVIS started, which is now fixed) |
 
 Home Assistant, the companion, Wyoming speech servers and devices are all on the local network.
 

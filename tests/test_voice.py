@@ -451,6 +451,32 @@ async def test_real_engines_loopback(tmp_path):
     assert word_error_rate(said, tr.text) <= 0.2, tr.text
 
 
+@pytest.mark.parametrize("downloaded", [True, False])
+async def test_whisper_uses_the_model_on_disk_without_going_online(tmp_path, monkeypatch, downloaded):
+    """Speech models are fetched when JARVIS is installed, not each time it starts: a downloaded
+    Whisper model is loaded without asking huggingface.co about it, so a Pi that restarts with the
+    internet down still understands speech. Only a model that isn't there yet is downloaded."""
+    import sys
+    from types import SimpleNamespace
+
+    calls: list[bool] = []
+
+    class FakeWhisperModel:
+        def __init__(self, name, *, local_files_only=False, **opts):
+            calls.append(local_files_only)
+            assert opts["download_root"] == str(tmp_path)
+            if local_files_only and not downloaded:
+                raise FileNotFoundError("not in the local cache")  # as huggingface_hub's LocalEntryNotFoundError
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeWhisperModel))
+    from jarvis.voice.providers.local import FasterWhisper
+
+    stt = FasterWhisper("base.en", "int8", tmp_path)
+    await stt.warm_up()
+    await stt.warm_up()  # loaded once, then reused
+    assert calls == ([True] if downloaded else [True, False])
+
+
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 async def test_music_player_streams_local_file_to_device(runtime, tmp_path):
     lib = tmp_path / "music" / "Test Artist" / "Test Album"

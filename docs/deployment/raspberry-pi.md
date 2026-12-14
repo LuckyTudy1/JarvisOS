@@ -164,6 +164,9 @@ Raspberry Pi OS with someone logged in. That hasn't been tried on a Pi.
   that stops for two minutes, systemd restarts it, and JARVIS first writes to its log where it
   was stuck (`sudo journalctl -u jarvisd`). The Control Centre lists this as the *watchdog*
   service.
+- **Finds the network again.** If the Pi starts before your router is ready, or the router
+  gives it a new address, JARVIS announces itself on the new address within half a minute, so
+  the Dot can find it.
 - **Rolls back a bad update** that fails to start three times.
 - **Watches the power supply, temperature and disk.** The Control Centre's Overview shows the Pi
   model and temperature, and a warning if the power supply has run short, the Pi is running hot
@@ -173,7 +176,8 @@ Raspberry Pi OS with someone logged in. That hasn't been tried on a Pi.
 ### After a power cut
 
 Everything comes back by itself when the power does: the Pi starts, JARVIS starts, and the Dot
-reconnects. Alarms, timers and reminders that fell due while it was off aren't rung late: JARVIS
+reconnects. The Pi usually starts before the router is ready. JARVIS waits for the router and
+announces itself as soon as the Pi has an address, so give it a minute or two. Alarms, timers and reminders that fell due while it was off aren't rung late: JARVIS
 tells you on the next device it can, "While I was offline, I missed an alarm at 7 am."
 
 A Raspberry Pi has no battery-backed clock (a Pi 5 has one only with the optional battery), so
@@ -227,6 +231,9 @@ RTC battery avoids that.
    private as the Pi itself.
 5. **Update it once a month or so**: Raspberry Pi OS with the `apt` commands in step 2, then a
    reboot; JARVIS from its **Updates** page.
+6. **If you like, ask your router to always give the Pi the same address.** Routers call this
+   an *address reservation* or *DHCP reservation*. JARVIS copes with a new address by itself,
+   but with a fixed one, `jarvis.local` and the router's address for the Pi never change.
 
 ## Checking on it
 
@@ -270,6 +277,7 @@ Please add the results to the benchmark report, under the Pi's name.
 | The Overview says the power supply ran short | Use the official power supply for your model, plugged straight into the wall, with its own cable. |
 | The Overview says it's running hot | Fit the Active Cooler or a fan case, and don't shut it in a cupboard. |
 | `jarvis.local` isn't found | Use the Pi's address from your router's list of devices. |
+| The Dot doesn't connect after a power cut | Give it two minutes. Then `sudo journalctl -u jarvisd \| grep mDNS` should end with *advertising jarvis.local. on* the Pi's address. If it says *waiting for a local network address*, the Pi isn't on your network yet: check the router. |
 | The Dot doesn't connect | See [the Echo Dot guide's "If something goes wrong"](echo-dot-2.md#if-something-goes-wrong). The Pi and the Dot must be on the same network. |
 | The Dot keeps dropping off on Wi-Fi | Use an Ethernet cable for the Pi if you can. Otherwise turn off the Pi's Wi-Fi power saving: `nmcli -t -f NAME connection show --active` gives the connection's name, then `sudo nmcli connection modify "NAME" 802-11-wireless.powersave 2` and reboot. |
 | Replies are slow | Use `tiny.en` (step 3), and a Pi 5 rather than a Pi 4. |

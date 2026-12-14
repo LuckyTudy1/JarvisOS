@@ -55,8 +55,11 @@ def test_starts_without_the_optional_speech_engines(tmp_path):
     import tomllib
     from importlib import metadata
 
+    # Modules Python itself loaded before JARVIS (on Python 3.11 a venv's setuptools loads
+    # _distutils_hack at start-up) aren't JARVIS's imports.
     code = f"""
 import json, sys
+already = {{m.split(".")[0] for m in sys.modules}}
 for name in ("faster_whisper", "piper", "openwakeword", "onnxruntime", "vosk", "sounddevice", "ctranslate2"):
     sys.modules[name] = None  # importing any of these now fails, as if not installed
 from pathlib import Path
@@ -65,7 +68,7 @@ from jarvis.runtime import JarvisRuntime
 rt = JarvisRuntime(Path({str(tmp_path)!r}), environ={{"JARVIS__SERVER__MDNS": "false"}}, configure_logs=False,
                    enable_network_services=False)
 rt.voice.build()
-print(json.dumps(sorted({{m.split(".")[0] for m, mod in sys.modules.items() if mod is not None}})))
+print(json.dumps(sorted({{m.split(".")[0] for m, mod in sys.modules.items() if mod is not None}} - already)))
 """
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr[-2000:]

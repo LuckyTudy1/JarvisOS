@@ -7,6 +7,8 @@ added (or replaced) in one place.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import importlib
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -60,6 +62,10 @@ class ModelDiscoveryService(Service):
         self.rt = rt
 
     async def run(self) -> None:
+        # Importing the Claude SDK takes about a second on a PC and several on a Raspberry Pi.
+        # On a worker thread, JARVIS keeps answering while it starts.
+        with contextlib.suppress(ImportError):
+            await asyncio.to_thread(importlib.import_module, "anthropic")
         while True:
             ok, _ = self.rt.ai.provider.available()
             if ok and self.rt.config.ai.discover_models and self.rt.enable_network_services:

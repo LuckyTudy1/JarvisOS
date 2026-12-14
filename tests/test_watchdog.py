@@ -116,14 +116,18 @@ def test_jarvisd_feeds_the_watchdog_as_a_real_process(tmp_path, systemd):
     proc = subprocess.Popen([sys.executable, "-m", "jarvis.main", "--host", "127.0.0.1", "--port", str(port),
                              "--log-level", "WARNING"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
-        deadline = time.monotonic() + 60
-        while time.monotonic() < deadline and systemd.drain().count("WATCHDOG=1") < 3:
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline and systemd.drain().count("WATCHDOG=1") < 6:
             assert proc.poll() is None, proc.stderr.read().decode()[-2000:]
             time.sleep(0.2)
         messages = systemd.drain()
-        assert "READY=1" in messages and messages.count("WATCHDOG=1") >= 3
+        assert "READY=1" in messages and messages.count("WATCHDOG=1") >= 6
+        # About one a second: half of WATCHDOG_USEC. Averaged over the run, because the times are
+        # when this test read them, and on a busy or emulated machine one late read bunches two
+        # heartbeats together (seen on 64-bit ARM under QEMU).
         beats = [t for t, m in systemd.received if m == "WATCHDOG=1"]
-        assert all(b - a < 1.6 for a, b in zip(beats, beats[1:]))
+        mean = (beats[-1] - beats[0]) / (len(beats) - 1)
+        assert 0.5 < mean < 1.6, [round(b - beats[0], 2) for b in beats]
     finally:
         proc.terminate()
         proc.wait(timeout=30)
