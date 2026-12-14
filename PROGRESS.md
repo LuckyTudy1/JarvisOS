@@ -16,7 +16,7 @@ The owner may buy an Echo Dot 2nd Gen. The Echo link was re-checked against Echo
 
 Then the owner asked for the Dot to **replace the Echo software, not just be a connector**, and chose "the Dot is JARVIS, the computer thinks". After the Echo stage Amazon's software is gone from the Dot (emOS and EchoMuse replace it), and the Dot now **listens for "Jarvis" itself** (EchoMuse's private listening), sending no audio until it hears it, while the JARVIS computer does speech recognition, Claude and the voice (`jarvisd` needs 590–680 MB; the Dot has 512 MB). This is the default for any Dot that can do it (`devices.echo_listening`, Settings → Security); a Dot without its wake-word files is button-only and never streams. While checking against upstream, a real bug turned up: `owwOnDevice` was sent as `true` instead of `"on"`, which makes the Dot drop the whole settings message. Fixed. [What the Dot becomes](docs/deployment/echo-dot-2.md#what-the-dot-becomes). Tested with a simulated Dot only.
 
-Then the owner asked whether the JARVIS computer could live in the cloud and switch on only when they say "Jarvis". It can't (the Dot listens only while connected to a running JARVIS, gives it 3 seconds to answer, and alarms need JARVIS running), so they asked for JARVIS to run on a **Raspberry Pi** and "always run on that" ([ADR-0010](docs/adr/0010-raspberry-pi-host.md)). Added: [the Raspberry Pi guide](docs/deployment/raspberry-pi.md); a **systemd watchdog** (`jarvis/watchdog.py`, `WatchdogSec=120`) that restarts a hung JARVIS after it logs where every thread was stuck; **power, heat and disk checks** (`jarvis/hosthealth.py`) shown on the Overview; an installer that checks the system's own architecture (32-bit Raspberry Pi OS runs a 64-bit kernel) and warns about under-voltage and overheating; settings, credentials and update state flushed to disk before replacing; and a real fix: an alarm a Pi's clock jumps past after a power cut was rung hours late, and is now reported as missed and announced. An install and test run on emulated 64-bit ARM (Debian 12 and 13 under QEMU) was still running when this was written. Nothing has been run on a real Pi.
+Then the owner asked whether the JARVIS computer could live in the cloud and switch on only when they say "Jarvis". It can't (the Dot listens only while connected to a running JARVIS, gives it 3 seconds to answer, and alarms need JARVIS running), so they asked for JARVIS to run on a **Raspberry Pi** and "always run on that" ([ADR-0010](docs/adr/0010-raspberry-pi-host.md)). Added: [the Raspberry Pi guide](docs/deployment/raspberry-pi.md); a **systemd watchdog** (`jarvis/watchdog.py`, `WatchdogSec=120`) that restarts a hung JARVIS after it logs where every thread was stuck; **power, heat and disk checks** (`jarvis/hosthealth.py`) shown on the Overview; an installer that checks the system's own architecture (32-bit Raspberry Pi OS runs a 64-bit kernel) and warns about under-voltage and overheating; settings, credentials and update state flushed to disk before replacing; and a real fix: an alarm a Pi's clock jumps past after a power cut was rung hours late, and is now reported as missed and announced. JARVIS was then installed and run on emulated 64-bit ARM (Debian 12 and 13, the bases of Raspberry Pi OS, under QEMU): the installer finished on both, JARVIS started as its service account, all four speech engines worked, and the whole test suite passed with QEMU imitating a Pi 5's and a Pi 4's processor. That found and fixed real problems: mDNS never announced JARVIS if it started before the computer had an address (usual for a Pi after a power cut), so the Dot couldn't find it until a restart; loading Whisper asked huggingface.co about the model on every start, and failed outright if that connection was cut off; importing the Claude SDK held up JARVIS's start; and the companion's status answer failed on a Linux computer without a battery folder. QEMU couldn't run mDNS at all (it doesn't support a multicast socket option), so finding the Dot is unchecked. Nothing has been run on a real Pi.
 
 ## Completed
 
@@ -44,7 +44,7 @@ Then the owner asked whether the JARVIS computer could live in the cloud and swi
 
 ## Files
 
-263 files are tracked. The main ones:
+264 files are tracked. The main ones:
 
 | Area | Where |
 |---|---|
@@ -54,7 +54,7 @@ Then the owner asked whether the JARVIS computer could live in the cloud and swi
 | Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
 | Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
 | Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
-| Tests | `tests/` (23 test files, `fakes.py`, `conftest.py`) |
+| Tests | `tests/` (24 test files, `fakes.py`, `conftest.py`) |
 | Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
 
 ## Key decisions
@@ -83,8 +83,13 @@ Later decisions, recorded in the code and docs:
 
 ## Test results (14 December 2026)
 
-- `pytest`: **329 passed**, 1 deselected (the network test), after the Raspberry Pi work (312 before it, 298 before private listening on the Echo Dot). 242 passed for 0.1.0.
-- Emulated 64-bit ARM (Debian 12 and 13 under QEMU): install and test run still in progress.
+- `pytest`: **336 passed**, 1 deselected (the network test), after the Raspberry Pi work (312 before it, 298 before private listening on the Echo Dot). 242 passed for 0.1.0.
+- Emulated 64-bit ARM (arm64 containers under QEMU 8.2 user-mode emulation, on x86_64):
+  - Debian 12 (Python 3.11.2) and Debian 13 (Python 3.13.5): `install.sh --yes` finished (exit 0) with faster-whisper 1.2.1, CTranslate2 4.9.3, piper-tts 1.9.1 and onnxruntime 1.32.0 from 64-bit ARM wheels (openWakeWord 0.6.0 on Python 3.11, 0.4.0 on 3.13); `fetch_models.py --check` passed; jarvisd started as the `jarvis` user and `/api/v1/health` answered.
+  - Speech engines, one phrase each on both: Piper spoke, openWakeWord heard "Hey Jarvis", Silero VAD found the speech, and Whisper `base.en` transcribed "What time is it?" exactly, with no network. That was with QEMU imitating a Pi 5's processor (`QEMU_CPU=cortex-a76`) on both, and a Pi 4's (`cortex-a72`) on Debian 13.
+  - Test suite with the final code, QEMU imitating a Pi 5's processor: Debian 12 **335 passed**, Debian 13 **335 passed**; Debian 13 imitating a Pi 4's: **335 passed**. Each had 1 skipped (the real-engine test, whose models weren't copied; the one-phrase check above covers it). The first run, before the fixes, had 4 failures on Debian 12: three from running the tests against the installed copy and Python 3.11's setuptools start-up hook, and one timing assertion; all fixed in the tests.
+  - QEMU's default processor ("max") has ARM features no Raspberry Pi has (SVE, SME). With it, Debian 13's numpy 2.5.5 picks OpenBLAS 0.3.34's `armv9sme` routines, whose float32 matrix multiply came out wrong (largest error 90, against 3×10⁻⁵ otherwise), so Whisper misheard "What time is it?" as unrelated words. `OPENBLAS_CORETYPE=ARMV8` or a Pi's processor fixes it; Debian 12's numpy 2.4.6 isn't affected. Whether real SME hardware does the same is unknown. JARVIS also took 35 s to start on that processor (6 s imitating a Pi 5), past the HTTPS test's 30 s, which now waits a minute.
+  - Not meaningful under emulation: speed (the benchmark's speech part ran for over 1½ hours and was stopped), memory, and mDNS (QEMU 8.2 doesn't support `IP_MULTICAST_IF`; the same call works natively).
 - `install.sh --dry-run --device-desktop`: runs and prints the desktop steps. The new user service passes `systemd-analyze --user verify`.
 - Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
 - Browser test: **20 of 20 steps**, run again after the Raspberry Pi work; the settings step now also checks the Echo Dot listening setting. (0.1.0's docs said 21; that was a miscount.)

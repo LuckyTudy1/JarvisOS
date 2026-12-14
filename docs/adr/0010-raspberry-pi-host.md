@@ -39,6 +39,11 @@ run on a Raspberry Pi, and to "always run on that".
    - **clock jumps**: a Pi has no battery-backed clock, so after a power cut it starts with an
      old time and corrects it later. An alarm the clock jumps past by more than five minutes is
      reported as missed, and said on a connected device, instead of ringing hours late;
+   - **the network after a power cut**: a Pi usually starts before the router, so JARVIS checks
+     its addresses every 30 seconds and announces itself (mDNS) again as soon as it has one, or
+     when the router gives it a new one. Before, the Dot couldn't find JARVIS until a restart;
+   - **speech models load from disk** without asking huggingface.co about them, so JARVIS
+     starts the same with the internet down;
    - **settings, credentials and update state are flushed to disk** before they replace the
      old copies, so a power cut can't leave them empty;
    - the **installer checks the system's own architecture** (32-bit Raspberry Pi OS runs a 64-bit
@@ -59,6 +64,10 @@ run on a Raspberry Pi, and to "always run on that".
 
 ## Consequences
 
+- JARVIS has been installed, started and tested on **emulated** 64-bit ARM: the Debian 12 and
+  13 that Raspberry Pi OS is built on, under QEMU on an x86_64 computer. That found the network
+  and speech-model problems above. Emulation is many times slower than a Pi and can't run mDNS,
+  so it says nothing about speed, heat, power or finding the Dot.
 - JARVIS has not been run on a real Pi. Its speed, temperature and behaviour through real power
   cuts are unmeasured; the [hardware acceptance checklist](../testing/hardware-acceptance-checklist.md#c-raspberry-pi-as-the-jarvis-computer)
   lists what to check.

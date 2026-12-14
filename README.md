@@ -8,7 +8,7 @@ A private, local-first home assistant called JARVIS, built to replace Alexa on a
 
 | Works, with evidence | Not yet proven |
 |---|---|
-| The whole backend, the voice pipeline, timers, alarms, reminders, routines, the Control Centre, the terminal, plugins, signed updates with rollback, backups. 329 automated tests pass. | **Any physical Echo Dot.** No unit was available. The link to the Dot was tested against a simulated device. |
+| The whole backend, the voice pipeline, timers, alarms, reminders, routines, the Control Centre, the terminal, plugins, signed updates with rollback, backups. 336 automated tests pass. | **Any physical Echo Dot.** No unit was available. The link to the Dot was tested against a simulated device. |
 | Weather, news, Wikipedia look-ups and internet radio, against the real services | **Claude for real.** It needs your own API key, which costs money. It was tested against a simulated API. |
 | Speech recognition and the wake word, with synthetic speech | **A real voice and microphone** |
 | Installing on Debian 12 and in Docker (in containers) | Home Assistant, Google, Microsoft, Spotify and email with real accounts |

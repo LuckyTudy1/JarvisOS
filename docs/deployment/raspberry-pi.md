@@ -5,10 +5,24 @@ night, uses a few watts, and your Echo Dot connects to it exactly as it would to
 JARVIS on the Pi your own computer can be switched off: it's needed only to set the Pi up and,
 once, for the Dot's own setup.
 
-> **What has been tested.** The Raspberry Pi parts of JARVIS (the installer's checks, the watchdog, the power and heat checks, and the handling of the clock after a power cut) have automated tests, run on an ordinary x86_64 computer. An install on emulated 64-bit ARM (the Debian 12 and 13 that Raspberry Pi OS is built on, under QEMU) is under way; its results will be added here.
+> **What has been tested.** The Raspberry Pi parts of JARVIS (the installer's checks, the
+> watchdog, the power and heat checks, and how it handles the clock and the network after a
+> power cut) have automated tests. JARVIS has also been installed and run on **emulated** 64-bit
+> ARM: the Debian 12 and Debian 13 that Raspberry Pi OS is built on, running under QEMU on an
+> ordinary PC, with QEMU imitating a Pi 5's processor (and a Pi 4's for Debian 13). On both:
 >
-> It has **not** been run on a real Raspberry Pi, so how fast it is, how warm the Pi gets and
-> how it copes with real power cuts are all unknown. The
+> - the installer finished, including the speech engines' 64-bit ARM packages, and JARVIS
+>   started as its service account and answered;
+> - Piper spoke, the "Hey Jarvis" wake word was heard, and Whisper understood "What time is
+>   it?", spoken by Piper, exactly;
+> - the whole test suite passed.
+>
+> Doing that found two problems a Pi would have hit, both now fixed: the Dot couldn't find a
+> JARVIS that started before the router, and loading speech recognition went online each time.
+>
+> Emulation is many times slower than a real Pi, and it can't run the network discovery the Dot
+> uses, so it says nothing about speed, memory, heat or power. JARVIS has **not** been run on a
+> real Raspberry Pi. The
 > [hardware acceptance checklist](../testing/hardware-acceptance-checklist.md#c-raspberry-pi-as-the-jarvis-computer)
 > lists what to check on the real thing.
 
