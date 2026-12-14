@@ -106,6 +106,7 @@ run JARVIS on a real Pi.
 | C7 | Hang | `sudo systemctl kill -s STOP jarvisd` (freezes it) | Two to three minutes later the log says *Watchdog timeout* and JARVIS starts again by itself | ☐ |
 | C8 | Power cut | Set an alarm for 5 minutes' time, pull the Pi's power for 10 minutes, then plug it back in | JARVIS comes back by itself; the alarm doesn't ring late; the Dot says it missed an alarm | ☐ |
 | C9 | Clock | After C8, run `timedatectl` | *System clock synchronized: yes*, with the right time | ☐ |
+| C9a | Router last | Turn the router and the Pi off. Turn the Pi on, wait two minutes, then turn the router on | Within about two minutes of the router being ready, the Dot connects without JARVIS being restarted; `journalctl -u jarvisd \| grep mDNS` shows *waiting for a local network address* and then *advertising* | ☐ |
 | C10 | Soak | Leave it running for 7 days with the Dot connected | No restarts in `journalctl -u jarvisd` except your own; note jarvisd's memory on day 1 and day 7 | ☐ |
 
 ## D. After the test
