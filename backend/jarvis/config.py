@@ -270,6 +270,11 @@ class DevicesConfig(_Section):
     require_token: bool = False  # True: devices must present the per-device token JARVIS issued
     speaker_rate: int = Field(48000, ge=8000, le=48000)  # Echo Link speaker plane sample rate
     offline_after_seconds: int = Field(60, ge=10, le=3600)
+    # The encrypted Echo link (wss), for Echo Dots that hold EchoMuse link credentials. It
+    # starts only when this folder (relative to the data directory, or absolute) holds the
+    # EchoMuse controller's server.pem and server.key. The port is EchoMuse's default; 0 = off.
+    echolink_tls_dir: str = "echomuse-tls"
+    echolink_tls_port: int = Field(8770, ge=0, le=65535)
 
 
 class PrivacyConfig(_Section):

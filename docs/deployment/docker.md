@@ -62,7 +62,9 @@ docker logs jarvis 2>&1 | grep -i "setup code"
 | Updates | The in-app updater is off (`JARVIS_DEPLOYMENT=docker`). The Updates page still makes and restores backups |
 
 Docker Desktop on macOS and Windows has no host networking. There, remove `network_mode`,
-uncomment `ports`, and give devices the address by hand. JARVIS then sees every client as the
+uncomment `ports` (8770 is the encrypted Echo link, used only if you give JARVIS an EchoMuse
+controller's certificate: see [echo-dot-2.md](echo-dot-2.md#4-give-jarvis-the-echomuse-controllers-certificate)),
+and give devices the address by hand. JARVIS then sees every client as the
 Docker gateway address, so its home-network-only check is weaker. Keep the port off the internet.
 
 ## Microphones and speakers

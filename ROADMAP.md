@@ -63,7 +63,7 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 - **Prompt injection is reduced, not solved.** Injected text can change what Claude says, but not what JARVIS does, because permissions and approvals are enforced in code.
 - **A backup contains the key to the stored credentials**, and the key sits beside the encrypted store.
 - **No two-factor sign-in.**
-- **The Echo Dot platform** runs a 2016 vendor kernel, supports WPA2 only, and has no Bluetooth audio on this foundation. Its link to JARVIS is unencrypted unless HTTPS is on.
+- **The Echo Dot platform** runs a 2016 vendor kernel, supports WPA2 only, and has no Bluetooth audio on this foundation. Its link to JARVIS is encrypted when upstream's setup gave it credentials and JARVIS has the EchoMuse controller's certificate ([step 4](docs/deployment/echo-dot-2.md#4-give-jarvis-the-echomuse-controllers-certificate)); otherwise it's plain `ws://`.
 - **Wyoming speech servers have no authentication.** Use them only on a network you trust.
 - **Companion traffic is signed but not encrypted.**
 - **Mail sign-in grants more than JARVIS uses** (Google and Microsoft mailbox-wide permissions).

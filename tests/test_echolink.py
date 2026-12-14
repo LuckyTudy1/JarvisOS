@@ -325,3 +325,24 @@ def test_device_agent_keeps_running_without_a_terminal(tmp_path):
                     proc.wait(10)
                 except subprocess.TimeoutExpired:
                     proc.kill()
+
+
+async def test_a_token_from_another_controller_is_remembered_once_approved(server):
+    """A Dot set up by an EchoMuse controller presents that controller's token. JARVIS ignores
+    it until the owner approves the Dot, then remembers it, so nobody can pose as the Dot."""
+    rt, url = server
+    agent, task = await start_agent(url, device_id="dot-em", token="from-echomuse")
+    try:
+        await wait_for(lambda: agent.state == "pending")
+        assert not rt.echolink.token_state("dot-em").get("hash")  # nothing trusted before approval
+        rt.devices.approve("dot-em")
+        await wait_for(lambda: agent.state == "linked")
+    finally:
+        await stop_agent(task)
+    assert rt.echolink.token_state("dot-em") == {"hash": hash_token("from-echomuse"), "presented": True}
+    impostor, task = await start_agent(url, device_id="dot-em", token="guess")
+    await wait_for(lambda: impostor.state == "refused")
+    await stop_agent(task)
+    tokenless, task = await start_agent(url, device_id="dot-em")
+    await wait_for(lambda: tokenless.state == "refused")
+    await stop_agent(task)

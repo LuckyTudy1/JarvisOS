@@ -13,7 +13,7 @@ services:
     container_name: jarvis
     restart: unless-stopped
     network_mode: host
-    # ports: ["8780:8780"]
+    # ports: ["8780:8780", "8770:8770"]  # 8770: the encrypted Echo link, if you set it up
     volumes:
       - jarvis-data:/data
     environment:

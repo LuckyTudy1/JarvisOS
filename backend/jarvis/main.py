@@ -46,7 +46,17 @@ def main(argv: list[str] | None = None) -> int:
             server.should_exit = True
 
         rt.restart_handler = restart
-    server.run()
+    # Echo Dots holding EchoMuse credentials dial only wss:// (devices/echolink_tls.py).
+    from .devices import echolink_tls
+
+    extra = echolink_tls.make_server(rt, host, args.log_level.lower())
+    if extra is None:
+        server.run()
+    else:
+        import asyncio
+
+        with asyncio.Runner(loop_factory=config.get_loop_factory()) as runner:
+            runner.run(echolink_tls.serve_with(server, *extra))
     return RESTART_EXIT_CODE if rt.restart_reason and rt.restart_handler else 0
 
 

@@ -64,7 +64,7 @@ ticked and the record sheet is filled in.
 | # | Component | Check | Expected | Result |
 |---|---|---|---|---|
 | B1 | Link | Power on the Dot | Appears in Devices as pending; after approval it shows as online with `board` and capabilities | ☐ |
-| B2 | Link | Issue a token, give it to the Dot, turn on *Devices must present the link token* | Dot reconnects with the token; a wrong token is refused (Logs) | ☐ |
+| B2 | Link | With the EchoMuse controller's `server.pem`/`server.key` in `/var/lib/jarvis/echomuse-tls/` and the EchoMuse controller off, restart jarvisd; approve the Dot | Log says *Encrypted Echo link (wss) on port 8770*; the Dot links over it; JARVIS remembers its token, and a device presenting another token under its ID is refused (Logs) | ☐ |
 | B3 | Microphones | Say "Jarvis" from 1 m and 3 m, 10 times each | Detections out of 10 at each distance | ☐ |
 | B4 | Microphones | 30 minutes of TV or radio | False wakes counted | ☐ |
 | B5 | Microphones | Ask a question while music plays from the Dot | Echo cancellation lets the request through | ☐ |

@@ -12,6 +12,9 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 - The [integrations guide](docs/guides/integrations.md#adding-the-key) explains how to pay for Claude with the monthly API credit that now comes with Claude Max (and Ultra and Team) plans.
 - **Any Amazon Echo as JARVIS's speaker, over Bluetooth**, with nothing changed on the Echo and Alexa still working. A new guide, [an Echo as JARVIS's speaker](docs/guides/echo-speaker.md), goes through setting JARVIS up on your computer with one, step by step. Not yet tried with a real Echo.
 - `install.sh --device-desktop` runs the microphone and speaker agent in your desktop session (a systemd user service), so it can use a Bluetooth speaker. The system-wide service can't, because Bluetooth audio belongs to the logged-in person.
+- **The encrypted Echo link**, so an Echo Dot 2nd Gen set up with EchoMuse's current wizard can connect at all. That wizard gives the Dot link credentials, after which it only connects over `wss://` to a server holding the EchoMuse controller's certificate. Copy that controller's `server.pem` and `server.key` into `/var/lib/jarvis/echomuse-tls/` and JARVIS listens on port 8770 (`devices.echolink_tls_port`), serving only the Echo link ([echo-dot-2.md](docs/deployment/echo-dot-2.md#4-give-jarvis-the-echomuse-controllers-certificate)). Tested with a simulated Dot that trusts only its pinned CA; not with a real one.
+- When you approve a device that presented a token JARVIS didn't issue (an EchoMuse controller's), JARVIS remembers it, and refuses that device ID without it afterwards.
+- [echo-dot-2.md](docs/deployment/echo-dot-2.md#buying-one) says what to check when buying a 2nd Gen Dot.
 - `jarvis-device --list-devices` lists the computer's microphones and speakers and marks the defaults. `--input-device` and `--output-device` take a number from that list as well as part of a name.
 
 ### Changed
@@ -23,6 +26,7 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 
 ### Fixed
 
+- The Echo link was re-checked against EchoMuse as of 14 December 2026 (`45263e3`). The one change to its wire contract since `044c34f`, the optional `playback_started` message, is ignored by JARVIS, and now tested.
 - `jarvis-device --output-device 3` (or `--input-device`) looked for a device with "3" in its name instead of device number 3. A device that can't be opened now stops the agent with a message saying which one and how to list them, instead of a traceback.
 - `jarvis-device` on the same computer as JARVIS now finds it even when mDNS doesn't work (a firewall, or no multicast).
 - The installer stopped on Ubuntu 22.04, which was listed as supported, because its `python3` is 3.10. It now uses Python 3.11 or newer installed alongside (`sudo apt install python3.11 python3.11-venv`), and says so when there isn't one.

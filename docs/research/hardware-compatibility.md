@@ -22,6 +22,7 @@
 | Ambient light sensor | tsl2584 / tsl2540 (unit dependent) | `ambient_light` event (`lux`) | Upstream-reported · recorded by JARVIS, unused |
 | Headphone jack | `/sys/class/switch/h2w/state` | Handled by the device daemon | Upstream-reported |
 | Clock | No RTC battery | Controller sends `time_ms` in `ack`; device steps clock if ≥30 s off | Implemented (simulated) |
+| Link encryption | — | A Dot holding EchoMuse link credentials (upstream's setup wizard gives them) dials only `wss://` at the advertised `tls_port`, trusting only its pinned CA, for the name `echomuse-controller`. JARVIS serves that with the EchoMuse controller's own certificate, copied by the owner ([step 4](../deployment/echo-dot-2.md#4-give-jarvis-the-echomuse-controllers-certificate)) | Implemented (simulated): `tests/test_echolink_tls.py`. Re-checked against EchoMuse `45263e3`, 14 Dec 2026 |
 
 ## Can the Dot run JARVIS components itself?
 
@@ -48,6 +49,7 @@ the 3rd Gen family, from the two projects that have looked at it most closely:
 | Model | Model number, codename | Can other software run on it? | JARVIS |
 |---|---|---|---|
 | Echo Dot (2nd Gen, 2016) | RS03QR, `biscuit` | Yes: the unlock goes over micro-USB, with no soldering | The device this project was built for. Untested on a real unit |
+| Echo (2nd Gen, 2017, the tall one) | `radar` | Yes, according to EchoMuse, which supports it (FAQ, 14 Dec 2026) | Not written or tested for JARVIS. It speaks the same protocol, so it may well work, but its light ring and speaker differ |
 | Echo Dot (3rd Gen, 2018) | D9N29T, `donut` | Yes, by opening the case and connecting wires to test pads on the board (echo-dot-assist, using R0rt1z2's MediaTek exploits); it can brick the Dot | Not supported: JARVIS's Echo link speaks EchoMuse, which hasn't been ported to it. A possible future target |
 | Echo Dot (3rd Gen, 2019–2020) | C78MP8 | No known way: echo-dot-assist calls it "another model, and not supported" | Not possible |
 | **Echo Dot (3rd Gen) with Clock** | **36EBT3**, `doebrite` (MediaTek MT8167, Fire OS 6) | **No known way.** It has no USB port. Its bootloader only starts software signed by Amazon, and a security study found "no user firmware can be installed on this device through its network interfaces". No exploit has been published | **Not possible.** JARVIS can't drive its light ring, its clock display, its microphones or its speaker |

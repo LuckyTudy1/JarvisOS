@@ -47,6 +47,17 @@ def lan_addresses() -> list[str]:
     return out
 
 
+def controller_properties(rt, base: dict[str, str]) -> dict[str, str]:
+    """TXT properties for ``_emcontroller._tcp``. Echo Dots without EchoMuse credentials dial
+    plain ws:// on the advertised port; Dots holding them dial wss:// on ``tls_port``, which is
+    only advertised while the encrypted Echo link is listening (devices/echolink_tls.py)."""
+    props = dict(base)
+    tls_port = getattr(rt, "echolink_tls_port", None)
+    if tls_port:
+        props["tls_port"] = str(tls_port)
+    return props
+
+
 class MdnsService(Service):
     name = "mdns"
     description = "Advertises JARVIS on the local network (mDNS)"
@@ -85,9 +96,8 @@ class MdnsService(Service):
         self._infos = [ServiceInfo(JARVIS_TYPE, f"JARVIS.{JARVIS_TYPE}", addresses=packed, port=port,
                                    properties={**props, "path": "/"}, server=server)]
         if self.rt.config.devices.echolink_enabled:
-            # No tls_port: devices without a CA dial plain ws:// (see docs/deployment/echo-dot-2.md).
             self._infos.append(ServiceInfo(CONTROLLER_TYPE, f"JARVIS.{CONTROLLER_TYPE}", addresses=packed, port=port,
-                                           properties=props, server=server))
+                                           properties=controller_properties(self.rt, props), server=server))
         self._zc = AsyncZeroconf()
         for info in self._infos:
             await self._zc.async_register_service(info, allow_name_change=True)

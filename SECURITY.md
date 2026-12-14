@@ -39,7 +39,7 @@ Don't include real passwords, API keys, recordings or anyone's personal data in 
 
 ## Known limitations
 
-No two-factor sign-in; plugins run inside JARVIS; plain HTTP unless you add a certificate; the Echo Dot's link is unencrypted without HTTPS, and its kernel is old; Wyoming speech servers have no authentication. The full list, with plans, is in the [security review](docs/reports/security-privacy-review.md#residual-risks) and [ROADMAP.md](ROADMAP.md#known-limitations).
+No two-factor sign-in; plugins run inside JARVIS; plain HTTP unless you add a certificate; an Echo Dot's link is encrypted only when it holds EchoMuse credentials and JARVIS has the EchoMuse controller's certificate, and its kernel is old; Wyoming speech servers have no authentication. The full list, with plans, is in the [security review](docs/reports/security-privacy-review.md#residual-risks) and [ROADMAP.md](ROADMAP.md#known-limitations).
 
 The review was carried out as part of development. It is not an independent audit or penetration test, and doesn't cover real Echo Dot hardware or a real Claude key.
 

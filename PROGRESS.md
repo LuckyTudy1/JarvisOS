@@ -12,6 +12,8 @@ Since 0.1.0, at the owner's request (unreleased, in the [changelog](CHANGELOG.md
 
 Also on 14 December 2026: the owner has a tall Echo (1st Gen) too. JARVIS can't be installed on it (Amazon locks it, and the project doesn't bypass device protections), so any Echo can now be JARVIS's **speaker over Bluetooth** instead: `install.sh --device-desktop` runs `jarvis-device` in the desktop session where Bluetooth audio lives, `jarvis-device --list-devices` shows the sound devices, and [an Echo as JARVIS's speaker](docs/guides/echo-speaker.md) is the owner's step-by-step setup guide. Untried with a real Echo.
 
+The owner may buy an Echo Dot 2nd Gen. The Echo link was re-checked against EchoMuse as of 14 December 2026 (`45263e3`): the protocol is compatible, but upstream's setup wizard now gives the Dot link credentials, after which it only dials `wss://` to a server with the EchoMuse controller's certificate. JARVIS now offers that encrypted link (port 8770) once the owner copies the controller's `server.pem` and `server.key` ([step 4](docs/deployment/echo-dot-2.md#4-give-jarvis-the-echomuse-controllers-certificate)), and remembers an approved Dot's token. [Buying one](docs/deployment/echo-dot-2.md#buying-one) says what to check. Tested with a simulated Dot only.
+
 ## Completed
 
 | Phase | What | Evidence |
@@ -38,7 +40,7 @@ Also on 14 December 2026: the owner has a tall Echo (1st Gen) too. JARVIS can't 
 
 ## Files
 
-253 files are tracked. The main ones:
+255 files are tracked. The main ones:
 
 | Area | Where |
 |---|---|
@@ -48,14 +50,14 @@ Also on 14 December 2026: the owner has a tall Echo (1st Gen) too. JARVIS can't 
 | Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
 | Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
 | Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
-| Tests | `tests/` (18 test files, `fakes.py`, `conftest.py`) |
+| Tests | `tests/` (19 test files, `fakes.py`, `conftest.py`) |
 | Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
 
 ## Key decisions
 
 All in `docs/adr/`.
 
-1. **Device foundation:** the Dot runs emOS with the EchoMuse daemon; JARVIS implements EchoMuse's controller protocol (ADR-0001). Written against EchoMuse commit `044c34f`.
+1. **Device foundation:** the Dot runs emOS with the EchoMuse daemon; JARVIS implements EchoMuse's controller protocol (ADR-0001). Written against EchoMuse commit `044c34f`; re-checked against `45263e3` on 14 December 2026.
 2. **Heavy work on an existing computer** (the JARVIS host); the Dot is a microphone, speaker and light ring (ADR-0002).
 3. **Python, FastAPI and SQLite** for the backend (ADR-0003).
 4. **Claude is the only language model.** Disabled until the owner adds an API key; subscription sign-in isn't allowed for third-party apps (ADR-0004). A local model was tried and removed (ADR-0008, superseded by ADR-0009). The owner's Claude Max plan includes US$100 of API credit a month, claimed by linking a Claude Console organisation on claude.ai; that pays for the key.
@@ -75,7 +77,7 @@ Later decisions, recorded in the code and docs:
 
 ## Test results (14 December 2026)
 
-- `pytest`: **291 passed**, 1 deselected (the network test), after the Bluetooth-speaker work. 242 passed for 0.1.0.
+- `pytest`: **298 passed**, 1 deselected (the network test), after the Bluetooth-speaker and Echo Dot 2 work. 242 passed for 0.1.0.
 - `install.sh --dry-run --device-desktop`: runs and prints the desktop steps. The new user service passes `systemd-analyze --user verify`.
 - Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
 - Browser test: **20 of 20 steps**, run again after the Bluetooth-speaker work. (0.1.0's docs said 21; that was a miscount.)
@@ -103,7 +105,7 @@ Later decisions, recorded in the code and docs:
 1. The owner links a Claude Console organisation to their Max plan, creates an API key and adds it in the Control Centre. Then check Claude for real: answers, streaming, model discovery, tool use, cost.
 2. Install on the owner's Linux computer with a microphone, using their Echo as the speaker over Bluetooth (`sudo bash deploy/install.sh --device-desktop`, then [the guide](docs/guides/echo-speaker.md)), and work through checklist part A, including A12–A17. Fix what it finds.
 3. Link real accounts, Home Assistant first, and check each integration.
-4. If the owner gets an Echo Dot 2nd Gen and chooses to, carry out the Echo stage and checklist part B.
+4. If the owner gets an Echo Dot 2nd Gen ([what to check when buying](docs/deployment/echo-dot-2.md#buying-one)) and chooses to, carry out the Echo stage, including copying the EchoMuse controller's certificate (step 4), and checklist part B. Re-check upstream EchoMuse for wire-contract changes first (`docs/device-controller-interface.md` in their repository, against `45263e3`).
 5. Declare the first stable release in `CHANGELOG.md`.
 6. Then the [roadmap](ROADMAP.md#planned): plugin isolation, passphrase-protected backups, two-factor sign-in, on-device wake word.
 

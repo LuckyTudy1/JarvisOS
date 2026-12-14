@@ -84,7 +84,7 @@ Accepted trade-offs (recorded as risks in the ADR):
   postmarketOS port are the documented migration paths if this becomes unacceptable.
 - WPA2 only.
 - The wire contract has no version field and can change; JARVIS pins the revision it was
-  written against (EchoMuse commit `044c34f`, 3 Dec 2026) and degrades by capability.
+  written against (EchoMuse commit `044c34f`, 3 Dec 2026; re-checked against `45263e3`, 14 Dec 2026) and degrades by capability.
 - Device-firmware and emOS updates are delivered by EchoMuse's own controller. JARVIS v0.1
   does not re-implement them (see `ROADMAP.md`).
 - Bluetooth audio (A2DP) is not offered by EchoMuse; JARVIS cannot use the Dot as a

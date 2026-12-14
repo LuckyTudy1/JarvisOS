@@ -24,10 +24,16 @@ Admission (mirrors EchoMuse's link authentication):
 * clients must come from an allowed (local) network;
 * a wrong ``X-EM-Token`` is always refused; a device that has presented its token once may
   never connect without it again;
+* a token JARVIS didn't issue (an EchoMuse controller's) is ignored until the device is admitted,
+  then remembered, so the device can't be impersonated afterwards;
 * an unknown device is recorded and told ``pending`` until the owner approves it in the
   Control Centre (unless ``devices.require_approval`` is false); nothing it sends is processed;
 * with ``devices.require_token`` a device must also present the token JARVIS issued to it;
 * ``/data`` is accepted only from the address of a live, admitted ``/control`` link.
+
+Devices holding EchoMuse credentials dial only ``wss://``: see ``echolink_tls.py``. Re-checked
+against EchoMuse ``45263e3`` (14 December 2026): its only contract change since ``044c34f`` is the
+optional ``playback_started`` message (capability ``playback_start``), which JARVIS ignores.
 
 Not implemented (deliberately): the ``/shell`` root-shell plane, Wi-Fi changes, BLE proxying
 and Sendspin. JARVIS never needs root access to the device.
@@ -384,7 +390,22 @@ class EchoLinkHub:
         await self.push_config(conn)
         pipe = await self.rt.devices.attach(conn, approved=True)
         conn.on_listen_end = pipe.on_device_endpoint
+        if conn.presented_token and not self.token_state(conn.id).get("hash"):
+            self.adopt_token(conn.id, conn.presented_token)
         await conn.open_wake_stream()
+
+    def adopt_token(self, device_id: str, token: str) -> None:
+        """Remember the token an admitted device presented when JARVIS had issued it none, such as
+        the one an EchoMuse controller gave an Echo Dot. Admission needed the owner's approval
+        (unless they turned approval off), and from now on the device can't connect without it."""
+        row = self.rt.db.query_one("SELECT settings FROM devices WHERE id = ?", (device_id,))
+        if row is None:
+            return
+        settings = loads(row["settings"], {}) or {}
+        settings["token_presented"] = True
+        self.rt.db.update("devices", "id", device_id, {"token_hash": hash_token(token),
+                                                       "settings": json.dumps(settings)})
+        log.info("device %s: remembered the link token it presented", device_id)
 
     async def push_config(self, conn: EchoLinkConnection) -> None:
         w = self.rt.config.voice.wake
