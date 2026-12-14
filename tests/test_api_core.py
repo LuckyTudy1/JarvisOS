@@ -140,9 +140,11 @@ def test_retired_settings_are_ignored(tmp_path):
     from jarvis.config import ConfigManager
 
     path = tmp_path / "config.yaml"
-    path.write_text("security:\n  require_approval_for_sensitive: false\nupdates:\n  auto_install: true\n")
+    path.write_text("security:\n  require_approval_for_sensitive: false\nupdates:\n  auto_install: true\n"
+                    "ai:\n  monthly_spend_limit_usd: 5\n  local:\n    check_wikipedia: false\n")  # local: ADR-0009
     cfg = ConfigManager(path).config
     assert not hasattr(cfg.security, "require_approval_for_sensitive")
+    assert not hasattr(cfg.ai, "local") and cfg.ai.monthly_spend_limit_usd == 5  # the rest of "ai" still applies
 
 
 def test_terminal_core_commands(owner_client):

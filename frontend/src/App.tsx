@@ -145,10 +145,7 @@ function Shell() {
   const [live, setLive] = useState(events.connected);
   const [showApprovals, setShowApprovals] = useState(false);
   const approvals = useApi<{ pending: Approval[]; recent: Approval[] }>("/approvals", { poll: 30000, topics: ["approval."] });
-  const ai = useApi<{ available: boolean; default_model: string | null; local?: { available: boolean; display_name: string } }>("/ai/status", {
-    poll: 60000,
-    topics: ["ai."],
-  });
+  const ai = useApi<{ available: boolean; default_model: string | null }>("/ai/status", { poll: 60000, topics: ["ai."] });
   const pending = approvals.data?.pending ?? [];
 
   useEffect(() => {
@@ -170,7 +167,6 @@ function Shell() {
       live={live}
       pendingCount={pending.length}
       aiOk={ai.data?.available}
-      localAi={ai.data?.local?.available ? ai.data.local.display_name : undefined}
       onApprovals={() => setShowApprovals(true)}
     >
       {showApprovals && <ApprovalsDialog approvals={approvals.data} reload={approvals.reload} onClose={() => setShowApprovals(false)} />}
@@ -231,7 +227,6 @@ function SessionShell(props: {
   live: boolean;
   pendingCount: number;
   aiOk?: boolean;
-  localAi?: string;
   onApprovals: () => void;
   children?: ReactNode;
 }) {
@@ -261,8 +256,7 @@ function SessionShell(props: {
           ))}
         </div>
         <div className="sidebar-foot">
-          Runs on your network. Only what a request needs (a weather lookup, a Wikipedia check, a question for Claude if connected) goes out to
-          the internet.
+          Runs on your network. Only what a request needs (a weather lookup, a question for Claude) goes out to the internet.
         </div>
       </nav>
       <div className="main">
@@ -272,12 +266,7 @@ function SessionShell(props: {
             <span className="muted">{props.live ? "Live" : "Reconnecting…"}</span>
           </span>
           <span className="row gap small">
-            {props.localAi && (
-              <Badge tone="ok" title="Local model for everyday questions">
-                Local AI ready
-              </Badge>
-            )}
-            <Badge tone={props.aiOk ? "ok" : "dim"} title="Claude connection (optional)">
+            <Badge tone={props.aiOk ? "ok" : "dim"} title="Claude connection">
               Claude {props.aiOk ? "connected" : props.aiOk === false ? "not connected" : "…"}
             </Badge>
           </span>

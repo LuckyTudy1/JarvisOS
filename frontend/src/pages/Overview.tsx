@@ -60,13 +60,13 @@ export default function Overview() {
           </Card>
           <Card>
             <div className="stat">
-              <span className="label">AI</span>
+              <span className="label">Claude</span>
               <span className="value" style={{ fontSize: 18 }}>
-                {s.local_ai?.available ? `${s.local_ai.display_name} (local)` : "No local model"}
+                {s.ai?.available ? s.ai.default_model : "Not connected"}
               </span>
               {s.ai && (
                 <span className="muted small">
-                  Claude: {s.ai.available ? `${s.ai.default_model} · ${fmtUsd(s.ai.month_spend_usd)} of ${fmtUsd(s.ai.monthly_limit_usd)} this month` : "not connected"}
+                  {fmtUsd(s.ai.month_spend_usd)} of {fmtUsd(s.ai.monthly_limit_usd)} this month
                 </span>
               )}
             </div>
@@ -203,7 +203,7 @@ function AskBox() {
   return (
     <div className="stack">
       <div className="chat" aria-live="polite">
-        {log.length === 0 && <p className="muted small">Try “what time is it”, “set a pasta timer for 9 minutes” or “what is the capital of Peru”.</p>}
+        {log.length === 0 && <p className="muted small">Try “what time is it”, “set a pasta timer for 9 minutes” or “use Sonnet for this: explain DNS”.</p>}
         {log.map((x, i) => (
           <div key={i} className="stack-sm">
             <div className="bubble me">{x.me}</div>
@@ -211,11 +211,7 @@ function AskBox() {
               <div className={`bubble jarvis ${x.reply.error ? "bad" : ""}`}>
                 {x.reply.speech}
                 <div className="meta">
-                  {x.reply.intent === "ai.local"
-                    ? `local model · ${x.reply.model ?? ""}`
-                    : x.reply.level === 1 || !x.reply.model
-                      ? "answered locally"
-                      : `Claude · ${x.reply.model}`}
+                  {x.reply.level === 1 || !x.reply.model ? "answered locally" : `Claude · ${x.reply.model}`}
                   {x.reply.intent && ` · ${x.reply.intent}`}
                   {typeof x.reply.data?.attribution === "string" && ` · ${x.reply.data.attribution}`}
                 </div>

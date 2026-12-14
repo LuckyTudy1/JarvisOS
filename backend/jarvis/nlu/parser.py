@@ -332,7 +332,7 @@ def _build_rules(p: IntentParser) -> None:  # noqa: C901 - a flat rule table is 
     r(r"^(?:put on|start playing|listen to) (?P<q>.+)$", music_play)
 
     # ---- weather
-    # Questions *about* weather words, not about today's weather: these are for the local model or Claude.
+    # Questions *about* weather words, not about today's weather: these are for Claude.
     not_forecast = re.compile(
         r"\b(?:difference between|what causes|what is (?:a |an )?(?:weather|forecast|humidity)\b|why (?:does|do|is|are)\b"
         r"|how (?:does|do|is|are) (?:a |an |the )?(?:rain|snow|weather|forecast|rainbow|sunset|sunrise)\b|made of|formed\b"
