@@ -229,6 +229,13 @@ def test_error_translation():
     conn = anthropic.APIConnectionError(request=req)
     assert _translate(conn).kind == "offline"
     assert isinstance(_translate(RuntimeError("x")), ProviderError)
+    # When the month's API credit (for example a Claude Max plan's) runs out, requests are refused
+    # with this message until more arrives.
+    body = {"type": "error", "error": {"type": "invalid_request_error",
+                                       "message": "Your credit balance is too low to access the Anthropic API."}}
+    broke = anthropic.BadRequestError("low", response=httpx2.Response(400, request=req), body=body)
+    assert _translate(broke).kind == "billing"
+    assert str(_translate(broke)) == "The Claude API account has no remaining credit."
 
 
 def test_untrusted_content_cannot_close_its_wrapper():

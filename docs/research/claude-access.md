@@ -1,4 +1,18 @@
-# Claude integration: what is officially possible (researched 3 Dec 2026)
+# Claude integration: what is officially possible (researched 3 Dec 2026, updated 14 Dec 2026)
+
+> **Update, 14 December 2026.** Claude Max, Ultra and Team plans now include **monthly Claude
+> API credit**: US$100 a month for Max, US$200 for Ultra, and US$20 or US$100 per Team seat
+> (pooled, at most US$500). The subscriber links one Claude Console organisation on claude.ai
+> (Settings → Billing → *API credits*), and API keys from that organisation draw on it to "build
+> and run your own applications and agents". No payment method is needed. Unused credit expires
+> each billing period; when it runs out, "API requests stop until your next monthly API credits
+> arrive. Usage is never charged to your Claude plan", unless the organisation has bought credit
+> or turned on auto-reload. Sources, read on 14 December 2026:
+> [API credits for Max, Ultra, and Team plans](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
+> and [Monthly API credits for Max, Ultra, and Team plans](https://support.claude.com/en/articles/17154008-api-credits-for-max-and-team-plans).
+> The owner has Claude Max, so JARVIS can use Claude at no cost beyond it
+> ([ADR-0009](../adr/0009-claude-only-again.md)). The subscription's sign-in still can't be used:
+> JARVIS takes an API key.
 
 ## Summary
 
@@ -6,8 +20,8 @@
 |---|---|
 | Can a Claude Free/Pro/Max **subscription** power a third-party app like JARVIS? | **No.** Anthropic's consumer terms and its Legal & Compliance page (revised February 2026) state that subscription OAuth is intended only for Claude Code and Claude.ai. Server-side blocks on third-party use of subscription tokens were reported from January 2026. Using a subscription token in JARVIS would breach the terms. |
 | What is the supported route for an app? | **The Claude API** (Claude Console account; API key or `ant auth login` profile), or Claude through a supported cloud provider. |
-| Is the Claude API free? | **No.** API usage is billed per token from prepaid credit. A Claude subscription does not include API credit. |
-| Effect on the £0 budget | JARVIS **cannot legitimately call Claude at £0**. The Claude provider ships **disabled**; it becomes active only when the owner supplies their own API credential. Nothing in JARVIS buys credit. |
+| Is the Claude API free? | **No.** API usage is billed per token from prepaid credit. *Updated 14 Dec 2026:* Max, Ultra and Team plans now include monthly API credit (see above); Free and Pro don't. |
+| Effect on the £0 budget | Without a plan that includes API credit, JARVIS **cannot legitimately call Claude at £0**. With the owner's Claude Max plan, the monthly API credit covers it. The Claude provider ships **disabled**; it becomes active only when the owner supplies their own API credential. Nothing in JARVIS buys credit. |
 | Can JARVIS access claude.ai chats, Projects, Cowork sessions or connectors? | **No supported API exists for consumer chats/projects.** JARVIS defines extension interfaces (`jarvis.ai.services`) for these and leaves them unimplemented. |
 | Do API calls appear in claude.ai chat history? | No. API requests are not claude.ai conversations. |
 | Does Anthropic retain API data? | Anthropic applies its own API data-retention policy. JARVIS deletes its *local* copy of a temporary conversation; it **does not and cannot promise** that the provider has deleted anything. |

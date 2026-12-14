@@ -8,26 +8,20 @@ An update never needs a reinstall. Your settings, users, data and credentials ar
 
 ### Added
 
-- **A local AI model for everyday questions** ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), [guide](docs/guides/local-ai.md)). Facts, everyday help and homework are answered on the JARVIS computer by a small openly licensed model (SmolLM3-3B, Apache-2.0) run by llama.cpp: free, no account, and the question stays in the house. Factual questions are checked against a Wikipedia summary first when online. Answers are spoken sentence by sentence. It's optional: install it with `sudo deploy/install.sh --local-ai`, or `--build-arg LOCAL_AI=1` for Docker.
-- **First-aid and medicine answers from the local model end with "If it's serious, call 999, or 111 for advice."** In testing, one model said to wash a burn with soap.
-- **Exact sums and spelling**: "what's 23 times 17", "what's 15 percent of 80", "how do you spell necessary" are worked out by JARVIS, not by any model.
-- `fetch_models.py --local-ai [MODEL]` and `--no-speech`: fetches one of four evaluated models, pinned by commit and SHA-256.
-- `scripts/eval_local_ai.py`, with 81 test questions in two sets, to compare local models on your own computer. The [evaluation report](docs/reports/local-ai-evaluation.md) compares the four models: SmolLM3-3B got 154 of 162 answers right, SmolLM2-1.7B 152, Qwen3.5-2B 147 and Qwen3.5-0.8B 134.
-- If the local model starts repeating itself, JARVIS stops it and keeps the answer only up to where the repetition began.
-- Loading the local model doesn't count against an answer's time limit. A question asked while it's still loading waits for it, and if loading takes longer than the limit, JARVIS says "My local AI model is still loading" instead of "that took too long".
-- The AI models page has a **Local model** card with its status and settings; the top bar shows *Local AI ready*.
+- **Exact sums and spelling**: "what's 23 times 17", "what's 15 percent of 80", "how do you spell necessary" are worked out by JARVIS itself, instantly and without Claude.
+- The [integrations guide](docs/guides/integrations.md#adding-the-key) explains how to pay for Claude with the monthly API credit that now comes with Claude Max (and Ultra and Team) plans.
 
 ### Changed
 
 - **The light ring pulses purple while JARVIS is thinking** (working out an answer), and *Thinking…* appears in the Control Centre's top bar, on the device's card, in the chat box and on `jarvis-device`'s terminal. Voice training, which used purple, now pulses slowly in white. If you set your own `leds.colours`, yours are kept. Devices that declare the new `display` capability are sent the text; an Echo Dot never is.
-- **Questions JARVIS can't answer with a built-in skill now go to the local model first**, if it's installed. Claude, if connected, gets big jobs (essays, letters, plans, code, "in detail", anything over about 40 words) and anything you ask it for by name ("use Sonnet for this…"). Without the local model, nothing changes. Without Claude, big jobs get "That's a bigger job than my local AI model can do well".
-- "What model are you using" names the local model too.
-- `ai.local.model` is a sensitive setting: changing it needs a password or PIN, because llama.cpp parses the file in native code.
-- **Wikipedia look-ups check that the article is about what was asked.** JARVIS passes over a first search hit that mentions little of the question (or is a film or book of the same name) for a better one in the top three, and drops an article that mentions under half of it. Before, "what's the longest river in the UK" could read out an article about the West Midlands. The local model also gets the search passage that matched, which often holds the answer.
+- **Wikipedia look-ups check that the article is about what was asked.** JARVIS passes over a first search hit that mentions little of the question (or is a film or book of the same name) for a better one in the top three, and drops an article that mentions under half of it. Before, "what's the longest river in the UK" could read out an article about the West Midlands.
+- Questions *about* weather words ("what temperature should a fridge be", "why does it rain") are no longer answered with the forecast; they go to Claude.
+- When Claude's API credit runs out, JARVIS says "The Claude API account has no remaining credit" (now tested with Anthropic's own error message).
 
 ### Fixed
 
 - The Control Centre's live-events connection could end with an error when it closed at the same moment an event was being sent (seen as an intermittent test failure).
+- A speech model download that fails part-way no longer leaves a partial file behind.
 
 ## 0.1.0 (4 December 2026)
 

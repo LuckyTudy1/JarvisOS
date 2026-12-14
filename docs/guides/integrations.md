@@ -6,13 +6,22 @@ Credentials (API keys, tokens, app passwords, pairing secrets) are typed into th
 
 ## Claude
 
-Claude is optional. Everyday questions can be answered by the free [local AI model](local-ai.md) on the JARVIS computer; Claude takes the big jobs (essays, letters, plans, code) and anything you ask it for by name. Until you add a key, JARVIS says so when a request needs Claude, and everything else keeps working.
+Claude is the only language model JARVIS uses. Until you add a key, JARVIS says so when a question needs Claude, and everything else keeps working.
 
 ### Adding the key
 
-1. Get an **API key** from the Anthropic Console. A Claude.ai Pro or Max subscription can't be used by other software; the API is billed separately, by use.
-2. In the Control Centre, open **AI models → Claude connection**, paste the key into **Anthropic API key** and save. JARVIS checks it with Anthropic before saving.
-3. The badge at the top of the Control Centre changes to *Claude connected*.
+JARVIS needs a **Claude API key**. It never uses your claude.ai sign-in: Anthropic only allows that for its own apps.
+
+**With Claude Max** (or Ultra, or a Team plan), the API is paid for by monthly API credit that comes with the plan: US$100 a month with Max, as of December 2026 ([Anthropic's page](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)).
+
+1. On claude.ai, open **Settings → Billing**. In the **API credits** section, choose the Claude Console organisation that should get the credit, and link it. If you don't have one yet, create a free account at the Claude Console first. A plan can only be linked to one organisation, and you can't change it yourself afterwards, so pick the one you'll use for JARVIS.
+2. In the Claude Console, in that organisation, create an **API key**, and copy it.
+3. In the Control Centre, open **AI models → Claude connection**, paste the key into **Anthropic API key** and save. JARVIS checks it with Anthropic before saving.
+4. The badge at the top of the Control Centre changes to *Claude connected*.
+
+The credit doesn't roll over: what's left expires at the end of each billing period. **If it runs out, Claude stops answering until next month's credit arrives** (JARVIS says "The Claude API account has no remaining credit"), and nothing is charged, unless you've bought extra credit or turned on auto-reload in the Console. Leave auto-reload off if you don't want to pay more.
+
+**Without one of those plans**, buy prepaid credit in the Claude Console instead, then follow steps 2 to 4.
 
 JARVIS never buys credits or changes your Anthropic account. **This has not yet been tested with a real key**: everything about Claude was tested against a simulated API ([final report](../reports/final-implementation-report.md)).
 
@@ -20,8 +29,8 @@ JARVIS never buys credits or changes your Anthropic account. **This has not yet 
 
 | Level | Model | Used for |
 |---|---|---|
-| 1 Local | built-in skills and the local AI model | Everyday commands, sums and spelling, and everyday questions, answered on the JARVIS computer. Only a Wikipedia look-up leaves the house |
-| 2 Default | the newest Haiku | Big jobs, and every open question if the local model isn't installed |
+| 1 Local | none | Everyday commands, sums and spellings, answered on the JARVIS computer. Nothing leaves the house |
+| 2 Default | the newest Haiku | Open questions and conversation |
 | 3 Advanced | Sonnet | Only when you ask: "use Sonnet for this: plan a week of dinners" |
 | 4 Deep | Opus | Only when you ask: "use Opus for this…" or "think hard about…" |
 
@@ -29,7 +38,7 @@ JARVIS never moves to a bigger model by itself. "What model are you using" tells
 
 ### Spending
 
-**Monthly spend limit** on the AI models page is US$1.00 by default. JARVIS estimates the cost of each request from its token counts and stops calling Claude when the month's estimate reaches the limit. 0 turns Claude off. The estimate is not your bill: check the Anthropic Console for what you were actually charged. `ai usage` in the [terminal](terminal.md) shows the same figures.
+**Monthly spend limit** on the AI models page is US$1.00 by default. JARVIS estimates the cost of each request from its token counts and stops calling Claude when the month's estimate reaches the limit. 0 turns Claude off. It's a safety net on top of your Anthropic credit: with Max's monthly credit you can raise it, for example to US$10, and still stay well inside the credit. The estimate is not your bill: check the Anthropic Console for what you were actually charged. `ai usage` in the [terminal](terminal.md) shows the same figures.
 
 ### What Claude can do
 

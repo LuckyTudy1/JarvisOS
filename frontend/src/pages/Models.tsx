@@ -66,8 +66,9 @@ export default function ModelsPage() {
               />
               {can("secrets.manage") && <Credential connected={s.available || !!s.credential_source} onChange={reloadAll} />}
               <p className="muted small">
-                A Claude.ai subscription (Pro/Max) can't be used by other software. JARVIS needs an API key from the Anthropic Console, which
-                is billed separately. JARVIS never buys credits and stops calling Claude when the monthly limit is reached. Anthropic's data
+                JARVIS needs an API key from the Claude Console; it can't use your claude.ai sign-in. With Claude Max, link a Console
+                organisation under Settings → Billing → API credits on claude.ai, and the plan's monthly API credit pays for it. JARVIS never
+                buys credits and stops calling Claude when the monthly limit below is reached. Anthropic's data
                 handling: <a href={s.retention_notice ?? "https://www.anthropic.com/legal/privacy"} target="_blank" rel="noreferrer">privacy policy</a>.
               </p>
             </div>

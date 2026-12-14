@@ -1,6 +1,9 @@
 # ADR-0008: A local model answers everyday questions; Claude is kept for big jobs
 
-- Status: Accepted (4 December 2026). Amends [ADR-0004](0004-claude-only-llm.md).
+- Status: **Superseded** by [ADR-0009](0009-claude-only-again.md) (14 December 2026): the local model
+  was removed before it was released. Accepted 4 December 2026; it amended
+  [ADR-0004](0004-claude-only-llm.md). The code, the evaluation report and its results are in the
+  git history, up to commit `4b9c42f`.
 
 ## Context
 
@@ -27,7 +30,7 @@ useful model needs well over 1 GB.
 2. **Only evaluated, openly licensed models are offered.** Each is pinned by repository commit
    and SHA-256 in `scripts/fetch_models.py`, and measured with `scripts/eval_local_ai.py`
    before it's offered. All four candidates are Apache 2.0. The default is **SmolLM3-3B**,
-   which the [evaluation](../reports/local-ai-evaluation.md) found most accurate (154 of 162
+   which the evaluation (`docs/reports/local-ai-evaluation.md`, now only in the git history) found most accurate (154 of 162
    hand-marked answers right). SmolLM2-1.7B came within two answers and is faster; it's
    offered as the choice for a slower computer.
 3. **Routing**, in order:
