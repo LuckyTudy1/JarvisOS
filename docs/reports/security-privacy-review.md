@@ -133,6 +133,7 @@ The low findings are the usual patterns (`assert` in scripts, `subprocess` with 
 | Data | Kept where | For how long | Who can see it |
 |---|---|---|---|
 | Microphone audio | Memory only, while being recognised | Discarded straight away. Kept only if the owner turns on *Save voice training recordings* | Owners and admins |
+| An Echo Dot's audio before "Jarvis" | Not sent: the Dot listens for the wake word itself and sends nothing until it hears it, unless the owner chooses streaming (Settings → Security). A Dot that can't load its wake word answers only its button; it never falls back to streaming | — | — |
 | Recognised speech and replies | In-memory event history (last 500 events) | Until the service restarts | Owners and admins; others see "(hidden)" |
 | Voice training examples (text, not audio) | Database | Until deleted (Settings → Privacy & data) | Owners and admins; others see only how many there are |
 | Conversations with Claude | Memory only | At most the last 10 exchanges. Forgotten after 120 s of silence or on "forget this conversation" | Not shown anywhere |

@@ -8,13 +8,14 @@
  │ Hardware layer: EchoMuse device daemon (MIT, upstream, unmodified)                      │
  │   7 mics → AEC/beamforming → 16 kHz mono PCM      LED ring renderer (12 RGB)            │
  │   speaker mixer (voice + music planes)            buttons, mute line, volume            │
+ │   wake word scored on the Dot: no audio is sent until it hears "Jarvis"                 │
  └───────────────▲──────────── WebSocket /control (JSON) + /data (binary), token ─────────┘
                  │  mDNS _emcontroller._tcp  (device dials out; it listens on nothing)
  ┌───────────────┴──────────────── JARVIS host (an existing computer) ────────────────────┐
  │ jarvisd  (Python 3.11+, FastAPI, SQLite)                                                │
  │                                                                                          │
  │  Device links      Echo Link (EchoMuse contract) · JARVIS device protocol · simulator    │
- │  Voice engine      wake word → VAD → ASR → training/corrections → TTS → device           │
+ │  Voice engine      wake word (jarvis-device) → VAD → ASR → corrections → TTS → device    │
  │  JARVIS Core       intents · router · conversations · tasks · tools · permissions         │
  │  Claude layer      model registry · provider (disabled until credential) · temp sessions │
  │  Features          scheduler · weather · news · music · smart home · calendar · email    │
@@ -49,13 +50,20 @@ Every replaceable part is behind a small Python interface in `backend/jarvis/`:
 
 ## 3. A voice request, end to end
 
-1. The device streams microphone audio (16 kHz mono) only while it is not muted.
-2. The **wake-word detector** scores 80 ms frames. When "Jarvis" crosses the threshold, the
-   **arbiter** waits `arbitration_window_ms` (default 250 ms) for other devices that heard
-   the same word and picks the one with the best score/level.
+1. **An Echo Dot listens for "Jarvis" itself** (EchoMuse's private listening, the default)
+   and sends nothing until it hears it. It then reports the wake with a session number, and
+   that session's audio follows as `0x07` frames, starting where the wake word ended. JARVIS
+   acknowledges the session (`listen_ack`) when it takes the turn, or closes it at once
+   (`listen_close`: muted, busy, or another device won). A `jarvis-device` microphone instead
+   streams its audio (16 kHz mono) while it is not muted, and JARVIS's **wake-word detector**
+   scores it in 80 ms frames.
+2. When "Jarvis" is heard, the **arbiter** waits `arbitration_window_ms` (default 250 ms) for
+   other devices that heard the same word and picks the one with the best score.
 3. The chosen device plays the activation cue, its ring turns **blue → moving cyan**, music
    is ducked.
-4. **VAD** ends the utterance on trailing silence (or `max_listen_seconds`).
+4. **VAD** ends the utterance on trailing silence (or `max_listen_seconds`), and JARVIS closes
+   the Dot's session. The action button and follow-up questions use a short turn the Dot ends
+   itself (`mic_start` with `lock_mic`), after which it listens locally again.
 5. **ASR** transcribes, biased by the training vocabulary; **correction mappings** learnt in
    training are applied (`"jarvis set a timer for tin minutes" → "ten minutes"`).
 6. The **intent parser** (deterministic, British English) tries local skills first

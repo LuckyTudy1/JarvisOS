@@ -114,6 +114,20 @@ Press **Edit** on a device to set its name and room.
 
 Some rooms are noisier than others. In **Edit**, turn on **Its own wake word sensitivity** and move **Wake threshold for this device**: higher means fewer false wakes but you may need to speak more clearly. Turn it off to go back to the Voice page's setting. The change reaches the device straight away.
 
+## Where a device hears "Jarvis"
+
+Each device's **Wake word** line says where its wake word is heard:
+
+| It says | Meaning |
+|---|---|
+| Heard on this device | An Echo Dot listening for "Jarvis" itself. Nothing is sent until it hears it |
+| Waiting for the device | The Dot hasn't said it's listening yet. Nothing is sent meanwhile |
+| Not available on this device | The Dot couldn't load its wake-word files; the reason is shown. Only the action button works, and nothing is sent until you press it ([what to do](../deployment/echo-dot-2.md#7-check-it-listens-for-jarvis-itself)) |
+| Heard by JARVIS on this computer | The microphone streams to JARVIS, which listens for the wake word: every `jarvis-device`, and an Echo Dot if you chose that |
+| Off | The wake word is switched off on the Voice page; use the action button |
+
+An Echo Dot listens for "Jarvis" itself unless you change **Where an Echo Dot listens for "Jarvis"** in Settings → Security → Device links. That asks for your password or PIN, and a connected Dot reconnects to apply it.
+
 ## Several devices in earshot
 
 If more than one device hears "Jarvis", JARVIS waits 250 ms, and the device that heard it loudest answers. To change the wait, set `JARVIS__DEVICES__ARBITRATION_WINDOW_MS=400` in `/etc/jarvis/jarvisd.env` and restart `jarvisd` (0 turns it off). Device settings are security settings, so the terminal's `config set` refuses them.

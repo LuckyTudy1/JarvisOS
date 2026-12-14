@@ -788,6 +788,20 @@ function Security() {
             Issue a token on the Devices page and give it to the device before you turn this on, or the device will be refused. A device that has used its
             token once is always refused without it.
           </p>
+          <Field label="Where an Echo Dot listens for “Jarvis”">
+            <select
+              value={d.echo_listening}
+              disabled={!admin}
+              onChange={(e) => save("devices.echo_listening", e.target.value, "where Echo Dots listen for the wake word")}
+            >
+              <option value="private">On the Dot: it sends nothing until it hears “Jarvis” (recommended)</option>
+              <option value="stream">On this computer: the Dot sends its microphone to JARVIS all the time</option>
+            </select>
+          </Field>
+          <p className="muted small">
+            On the Dot needs the wake-word files that EchoMuse's setup installs. A Dot without them only answers its action button; it never falls back to
+            sending audio all the time. A connected Dot reconnects to apply a change. jarvis-device microphones always send their audio to JARVIS.
+          </p>
         </div>
       </Card>
       <Card title="Network" subtitle="Set in config.yaml or by environment variables; shown here for reference.">

@@ -22,6 +22,8 @@ Everything here is implemented and covered by automated tests. "Live" means it w
 - **A purple pulsing ring and *Thinking…*** while JARVIS works out an answer, on any device's light ring, in the Control Centre and on `jarvis-device`'s terminal.
 - **Exact sums and spellings**, worked out by JARVIS without Claude.
 - **Wikipedia look-ups that check the article is about the question.**
+- **The Echo Dot 2nd Gen listens for "Jarvis" itself** and sends nothing until it hears it (EchoMuse's private listening), with the action button and follow-ups as short turns, and a button-only fallback that never streams. Tested against a simulated Dot only.
+- **The encrypted Echo link**, so a Dot set up with EchoMuse's current wizard can connect, and **any Echo as JARVIS's speaker over Bluetooth**, with Alexa left on it.
 - A local AI model for everyday questions was added and then removed at the owner's request, before release: JARVIS is Claude-only again ([ADR-0008](docs/adr/0008-local-model-for-everyday-questions.md), [ADR-0009](docs/adr/0009-claude-only-again.md)).
 
 ## Under development
@@ -42,7 +44,6 @@ Roughly in order of value.
 - **Passphrase-protected backups**, so a copied backup doesn't give away the stored credentials.
 - **Key storage outside the data folder:** the OS keyring or a TPM where available.
 - **Two-factor sign-in** for the Control Centre.
-- **On-device wake word on the Echo Dot.** EchoMuse can score the wake word itself, so the Dot would send audio only after "Jarvis".
 - **Speaker recognition, as a convenience only.** Personal answers for whoever is talking, never a replacement for the PIN.
 - **Pronunciation dictionary** for names JARVIS says wrongly (Piper phonemes), and a guided background-noise test in voice training.
 - **Creating and editing routines by voice**, not just listing, running and switching them on and off.
@@ -93,7 +94,7 @@ These come from the [security and privacy review](docs/reports/security-privacy-
 
 | Hardware | Today | Plan |
 |---|---|---|
-| Echo Dot (2nd Gen, RS03QR) | Link implemented and tested against a simulated EchoMuse device; never run on a unit | Checklist part B with an owner who chooses the Echo stage; then on-device wake word |
+| Echo Dot (2nd Gen, RS03QR) | Link, encrypted link and on-Dot wake word implemented and tested against a simulated EchoMuse device; never run on a unit | Checklist part B with an owner who chooses the Echo stage |
 | Raspberry Pi 4 / 5 (64-bit) | Expected to work (Debian-family, aarch64 wheels exist for the speech engines); not run | None: not a goal of this project since [ADR-0009](docs/adr/0009-claude-only-again.md). Results from anyone who tries are welcome in the benchmark report |
 | Echo Dot (3rd Gen) with Clock (36EBT3) | **Not possible**: no USB port, a bootloader that only starts Amazon-signed software, and no published way in ([details](docs/research/hardware-compatibility.md#other-echo-dots-including-the-owners-3rd-gen-with-clock)) | None, unless a supported route is published. Use `jarvis-device` instead, with the Dot as a [Bluetooth speaker](docs/guides/echo-speaker.md) if you like |
 | Echo (1st Gen, the tall one) | **Not supported**: Amazon locks its software, and the project doesn't get round a device's protections or modify its hardware | Bluetooth speaker only ([guide](docs/guides/echo-speaker.md)), not yet tried |

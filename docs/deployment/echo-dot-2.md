@@ -10,7 +10,11 @@
 > `playback_started` message, which JARVIS ignores. The check found one real problem, now
 > fixed: upstream's setup wizard gives the Dot link credentials, and a Dot holding them only
 > connects over an encrypted link that JARVIS didn't offer. See
-> [step 4](#4-give-jarvis-the-echomuse-controllers-certificate).
+> [step 4](#4-give-jarvis-the-echomuse-controllers-certificate). The same day JARVIS learnt
+> EchoMuse's private listening, so the Dot listens for "Jarvis" itself
+> ([what the Dot becomes](#what-the-dot-becomes)). While checking it, a second problem turned up
+> and was fixed: with the wake engine set to "device", JARVIS sent one wake-word setting in a
+> form the Dot rejects, which would have made it ignore all the settings in that message.
 
 > **Only for the Echo Dot 2nd Gen (RS03QR)**: hard plastic, buttons on top, no clock. If your
 > Dot is covered in fabric, or shows the time, it's a 3rd Gen, and **this page doesn't apply**.
@@ -22,6 +26,25 @@ JARVIS never changes an Echo Dot by itself. It contains no unlock tool, flashing
 exploit, and it doesn't run one for you. Putting JARVIS on an Echo Dot is a separate stage
 that only the device's owner can decide on and carry out, using the upstream projects' own
 instructions, after the checks below.
+
+## What the Dot becomes
+
+After this stage the Dot **no longer runs Amazon's software**. Fire OS and Alexa are replaced
+by emOS and the EchoMuse device software, and the Dot works as JARVIS in that room. It isn't an
+Alexa with JARVIS bolted on:
+
+- **It listens for "Jarvis" itself.** Until it hears the wake word, no audio leaves the Dot.
+  Then it sends what you say to the JARVIS computer, and stops when you stop speaking. As with
+  every wake-word system, Amazon's included, a false wake sends a few seconds you didn't mean
+  to. You can choose to have the Dot stream to JARVIS all the time instead (Settings →
+  Security → *Where an Echo Dot listens*), but there's no need to.
+- **The JARVIS computer does the thinking**: speech recognition, Claude, JARVIS's voice, and
+  your timers, alarms and routines. JARVIS can't run on the Dot itself: with its speech engines
+  it used 590–680 MB of memory in the [benchmarks](../reports/benchmark-report.md), and the Dot
+  has 512 MB in all. So the JARVIS computer must be on for the Dot to answer.
+- **Its light ring shows JARVIS's colours**, its four buttons work (action, volume up and down,
+  microphone off), and its speaker plays JARVIS's replies, music and alarms. The microphone-off
+  button is handled on the Dot, so nothing can turn the microphones back on remotely.
 
 ## Buying one
 
@@ -107,8 +130,9 @@ Don't start until every box is ticked. Write the answers in the record sheet at 
 - [ ] **Exact upstream versions.** You've written down the firebreak, emOS and EchoMuse
       versions you'll use, and read *their* current instructions and recovery documentation
       for that version. JARVIS was written against EchoMuse commit `044c34f`
-      (3 December 2026). The wire contract has no version number, so a much newer EchoMuse
-      may need JARVIS changes.
+      (3 December 2026) and re-checked against `45263e3` (14 December 2026), which is also what
+      its private listening follows. The wire contract has no version number, so a much newer
+      EchoMuse may need JARVIS changes.
 - [ ] **Recovery is verified, not just read about.** Upstream emOS keeps an escrowed copy of
       the original boot image and can restore it. As part of the upstream install:
       1. copy the escrowed image off the device to **two** places (for example this
@@ -129,6 +153,12 @@ Follow the upstream instructions for the versions you recorded. JARVIS doesn't c
 commands here: they change between releases, and nobody on the JARVIS project has run them.
 Upstream's own controller has a setup wizard for this, so you'll run the EchoMuse controller
 while you do it.
+
+**Let the wizard finish completely.** Among other things it installs the wake-word files on the
+Dot (the openWakeWord runtime and the standard wake words, "Hey Jarvis" among them; upstream
+`em_oww_assets.py`). The Dot needs them to listen for "Jarvis" by itself. JARVIS can't install
+them later: upstream does that over its root-shell channel, which JARVIS deliberately doesn't
+have.
 
 ### 2. Verify recovery
 
@@ -203,7 +233,19 @@ has linked, you can turn on **Devices must present the link token issued to them
 Settings → Security; it accepts the remembered token. Don't use **Issue link token** for this
 Dot: it can't receive a new token without upstream's tools, and would be refused.
 
-### 7. Run the hardware acceptance checklist
+### 7. Check it listens for "Jarvis" itself
+
+On the Devices page, open the Dot. **Wake word** should say *Heard on this device. Nothing is
+sent until it hears "Jarvis"*. Say "Jarvis" and a question: the ring lights, and JARVIS
+answers on the Dot.
+
+If it says *Not available on this device*, the Dot couldn't load its wake-word files (the
+reason is shown, and it's in the Logs page). The action button still works, and the Dot still
+sends nothing until you press it: it never falls back to streaming. Put the files back with
+upstream's tools, then restart the Dot. If it says *Waiting for the device*, the Dot hasn't
+reported yet: give it a minute, then check its EchoMuse version.
+
+### 8. Run the hardware acceptance checklist
    ([`docs/testing/hardware-acceptance-checklist.md`](../testing/hardware-acceptance-checklist.md))
    and record the results. Only items you have actually seen work on the real Dot may be
    marked as real-device validated.
@@ -216,6 +258,8 @@ Dot: it can't receive a new token without upstream's tools, and would be refused
 | It appears but stays *pending* | Approve it, and check the Logs page (source `jarvis.echolink`) for refusals. |
 | *Refused: token* in Logs | The Dot presented a different token from the one JARVIS remembered, for example after upstream's tools gave it new credentials. Remove the device on the Devices page and approve it again. |
 | Light ring shows the upstream "link down" colour | The JARVIS computer is off or unreachable. Alarms and timers live on the JARVIS computer. |
+| It doesn't respond to "Jarvis", but the action button works | See [step 7](#7-check-it-listens-for-jarvis-itself). If **Wake word** says it's heard on the device, it may need a lower wake threshold: Devices → **Edit** → *Its own wake word sensitivity*, then move **Wake threshold** down. JARVIS sends the new value to the Dot straight away. |
+| It wakes when nobody said "Jarvis" | Raise its **Wake threshold** the same way, or raise **Frames needed in a row** on the Voice page (the Dot accepts 1 to 4). |
 | The Dot won't boot | Use the upstream recovery path and the escrowed boot image you verified. JARVIS can't help on the device itself. |
 
 To take the Dot out of JARVIS, remove it on the Devices page. That deletes its token and
@@ -243,6 +287,7 @@ EchoMuse commit:
 JARVIS OS version:
 EchoMuse server.pem/.key copied to JARVIS on (date):
 EchoMuse data folder backed up to:
+Wake word heard on the Dot (Devices page says so) on (date):
 Escrowed boot image SHA-256:
 Copy 1 location:              Copy 2 location:
 Recovery path checked on (date):

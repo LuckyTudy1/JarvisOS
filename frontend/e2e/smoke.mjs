@@ -211,6 +211,17 @@ try {
     await dialog.getByRole("button", { name: "Cancel" }).click();
     const cfg = await page.evaluate(async () => (await fetch("/api/v1/config")).json());
     if (cfg.security.voice_personal_data !== false) throw new Error("setting changed without a PIN");
+    // where an Echo Dot listens: on the Dot by default, and changing it needs the PIN too
+    const where = page.getByLabel("Where an Echo Dot listens for “Jarvis”");
+    if ((await where.inputValue()) !== "private") throw new Error("Echo Dots don't listen privately by default");
+    await where.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(shots, "23-security-device-links.png") });
+    await where.selectOption("stream");
+    const ask = page.locator(".modal", { hasText: "Confirm security change" });
+    await ask.waitFor({ timeout: 5000 });
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    const after = await page.evaluate(async () => (await fetch("/api/v1/config")).json());
+    if (after.devices.echo_listening !== "private") throw new Error("listening setting changed without a PIN");
     checkProblems("settings");
   });
 

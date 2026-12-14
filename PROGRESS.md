@@ -14,6 +14,8 @@ Also on 14 December 2026: the owner has a tall Echo (1st Gen) too. JARVIS can't 
 
 The owner may buy an Echo Dot 2nd Gen. The Echo link was re-checked against EchoMuse as of 14 December 2026 (`45263e3`): the protocol is compatible, but upstream's setup wizard now gives the Dot link credentials, after which it only dials `wss://` to a server with the EchoMuse controller's certificate. JARVIS now offers that encrypted link (port 8770) once the owner copies the controller's `server.pem` and `server.key` ([step 4](docs/deployment/echo-dot-2.md#4-give-jarvis-the-echomuse-controllers-certificate)), and remembers an approved Dot's token. [Buying one](docs/deployment/echo-dot-2.md#buying-one) says what to check. Tested with a simulated Dot only.
 
+Then the owner asked for the Dot to **replace the Echo software, not just be a connector**, and chose "the Dot is JARVIS, the computer thinks". After the Echo stage Amazon's software is gone from the Dot (emOS and EchoMuse replace it), and the Dot now **listens for "Jarvis" itself** (EchoMuse's private listening), sending no audio until it hears it, while the JARVIS computer does speech recognition, Claude and the voice (`jarvisd` needs 590–680 MB; the Dot has 512 MB). This is the default for any Dot that can do it (`devices.echo_listening`, Settings → Security); a Dot without its wake-word files is button-only and never streams. While checking against upstream, a real bug turned up: `owwOnDevice` was sent as `true` instead of `"on"`, which makes the Dot drop the whole settings message. Fixed. [What the Dot becomes](docs/deployment/echo-dot-2.md#what-the-dot-becomes). Tested with a simulated Dot only.
+
 ## Completed
 
 | Phase | What | Evidence |
@@ -40,7 +42,7 @@ The owner may buy an Echo Dot 2nd Gen. The Echo link was re-checked against Echo
 
 ## Files
 
-255 files are tracked. The main ones:
+256 files are tracked. The main ones:
 
 | Area | Where |
 |---|---|
@@ -50,7 +52,7 @@ The owner may buy an Echo Dot 2nd Gen. The Echo link was re-checked against Echo
 | Plugins | `plugin-sdk/`, `plugins/unit_converter/` |
 | Deployment | `deploy/install.sh`, `deploy/uninstall.sh`, `deploy/systemd/`, `deploy/docker/` |
 | Scripts | `scripts/` (models, frontend build, benchmarks, security check, releases) |
-| Tests | `tests/` (19 test files, `fakes.py`, `conftest.py`) |
+| Tests | `tests/` (20 test files, `fakes.py`, `conftest.py`) |
 | Docs | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/` (architecture, ADRs, research, guides, deployment, reports, checklist, licensing) |
 
 ## Key decisions
@@ -74,15 +76,16 @@ Later decisions, recorded in the code and docs:
 - Sums and spellings are worked out by JARVIS, never by Claude: exact, instant and free.
 - While JARVIS works out an answer, the light ring pulses purple and *Thinking…* is shown wherever there's a display. Voice training pulses white.
 - Future Claude services get an interface (`jarvis.ai.services`) and an empty registry until a supported API exists.
+- An Echo Dot hears the wake word itself and sends nothing before it (EchoMuse's private listening). Nothing ever falls back to streaming without the owner choosing it; `jarvis-device` microphones still stream to JARVIS, which listens for the wake word.
 
 ## Test results (14 December 2026)
 
-- `pytest`: **298 passed**, 1 deselected (the network test), after the Bluetooth-speaker and Echo Dot 2 work. 242 passed for 0.1.0.
+- `pytest`: **312 passed**, 1 deselected (the network test), after private listening on the Echo Dot (298 before it). 242 passed for 0.1.0.
 - `install.sh --dry-run --device-desktop`: runs and prints the desktop steps. The new user service passes `systemd-analyze --user verify`.
 - Network test (live Open-Meteo): passed at 00:04. It can hit HTTP 429 on a shared IP address.
-- Browser test: **20 of 20 steps**, run again after the Bluetooth-speaker work. (0.1.0's docs said 21; that was a miscount.)
+- Browser test: **20 of 20 steps**, run again after private listening; the settings step now also checks the Echo Dot listening setting. (0.1.0's docs said 21; that was a miscount.)
 - `ruff`: clean. `tsc --noEmit`: clean.
-- `scripts/security_check.sh` (14 December, again after the Bluetooth-speaker work): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed, unchanged).
+- `scripts/security_check.sh` (14 December, again after private listening): pip-audit and npm audit found nothing; bandit 0 high, 10 medium (reviewed, unchanged).
 - Live checks, benchmarks and the real-process update: see the [final report](docs/reports/final-implementation-report.md#live-checks).
 
 ## Known bugs
@@ -105,9 +108,9 @@ Later decisions, recorded in the code and docs:
 1. The owner links a Claude Console organisation to their Max plan, creates an API key and adds it in the Control Centre. Then check Claude for real: answers, streaming, model discovery, tool use, cost.
 2. Install on the owner's Linux computer with a microphone, using their Echo as the speaker over Bluetooth (`sudo bash deploy/install.sh --device-desktop`, then [the guide](docs/guides/echo-speaker.md)), and work through checklist part A, including A12–A17. Fix what it finds.
 3. Link real accounts, Home Assistant first, and check each integration.
-4. If the owner gets an Echo Dot 2nd Gen ([what to check when buying](docs/deployment/echo-dot-2.md#buying-one)) and chooses to, carry out the Echo stage, including copying the EchoMuse controller's certificate (step 4), and checklist part B. Re-check upstream EchoMuse for wire-contract changes first (`docs/device-controller-interface.md` in their repository, against `45263e3`).
+4. If the owner gets an Echo Dot 2nd Gen ([what to check when buying](docs/deployment/echo-dot-2.md#buying-one)) and chooses to, carry out the Echo stage, including copying the EchoMuse controller's certificate (step 4) and checking the Dot listens for "Jarvis" itself (step 7), and checklist part B (B22–B26 cover private listening). Re-check upstream EchoMuse for wire-contract changes first (`docs/device-controller-interface.md` in their repository, against `45263e3`).
 5. Declare the first stable release in `CHANGELOG.md`.
-6. Then the [roadmap](ROADMAP.md#planned): plugin isolation, passphrase-protected backups, two-factor sign-in, on-device wake word.
+6. Then the [roadmap](ROADMAP.md#planned): plugin isolation, passphrase-protected backups, two-factor sign-in.
 
 ## How to resume
 

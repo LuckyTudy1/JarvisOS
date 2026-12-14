@@ -2,7 +2,7 @@
 
 ## How a voice request works
 
-1. **Wake word.** openWakeWord listens for "Jarvis" on each device's microphone stream. The stock `hey_jarvis` model is used. In testing with synthetic speech it fired on "Jarvis" alone as well as on "Hey Jarvis" ([speech engine research](../research/speech-engines.md)), but how well it works in a real room hasn't been measured. A chime plays and the light ring shows *listening*.
+1. **Wake word.** An Echo Dot listens for "Jarvis" itself and sends no audio until it hears it. For a `jarvis-device` microphone, openWakeWord on the JARVIS computer listens to its stream. Both use the stock `hey_jarvis` model. In testing with synthetic speech it fired on "Jarvis" alone as well as on "Hey Jarvis" ([speech engine research](../research/speech-engines.md)), but how well it works in a real room hasn't been measured. A chime plays and the light ring shows *listening*.
 2. **Listening.** Voice activity detection decides when you've stopped speaking (at most 12 seconds).
 3. **Recognition.** faster-whisper turns the speech into text on the JARVIS computer. Audio is never written to disk, unless you turn on *Save voice training recordings*.
 4. **Understanding.** A built-in parser handles everyday commands, sums and spellings with no internet and no Claude. Anything else is a question for Claude, if you've connected it ([integrations](integrations.md#claude)). While JARVIS works it out, the light ring pulses purple.
@@ -90,5 +90,6 @@ Some settings are only in the configuration. Change them with the [terminal](ter
 ## Privacy
 
 - Audio is processed in memory and thrown away.
+- An Echo Dot sends no audio until it hears "Jarvis", then only until you stop speaking ([what the Dot becomes](../deployment/echo-dot-2.md#what-the-dot-becomes)). A false wake sends a few seconds you didn't mean to. A `jarvis-device` microphone sends its audio to the JARVIS computer all the time, over your home network, so that JARVIS can listen for the wake word.
 - What was recognised, and JARVIS's spoken replies, are visible in the Control Centre only to owners and admins.
 - Voice is never treated as proof of who is speaking. Anyone near a microphone gets the limited voice permissions: no private data, settings or approvals. See the [security and privacy review](../reports/security-privacy-review.md).

@@ -76,6 +76,11 @@ class DeviceConnection(ABC):
     async def stop_listening(self) -> None:
         self.listening = False
 
+    async def decline_wake(self, reason: str = "declined") -> None:
+        """A wake this device reported won't be answered (busy, muted, or another device won).
+        An Echo Dot listening privately stops sending audio; other devices need do nothing."""
+        return None
+
     async def set_volume(self, level: int) -> None:
         self.volume = max(0, min(100, int(level)))
 

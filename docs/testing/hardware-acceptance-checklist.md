@@ -84,6 +84,11 @@ ticked and the record sheet is filled in.
 | B19 | Bluetooth | — | Not available on this foundation; mark not applicable | n/a |
 | B20 | Recovery | Follow the upstream restore once, using the escrowed boot image | Dot boots the restored image; then reinstall emOS | ☐ |
 | B21 | Soak | Leave it running for 7 days | No crashes; note jarvisd memory on day 1 and day 7 | ☐ |
+| B22 | Private listening | Open the Dot on the Devices page | **Wake word** says *Heard on this device*; jarvisd's log says it listens for the wake word itself | ☐ |
+| B23 | Private listening | On the JARVIS computer, count what the Dot sends in a minute: `sudo timeout 60 tcpdump -nn -q -i any src host DOT-ADDRESS \| wc -l`. Once in a quiet room, once while people talk without saying "Jarvis" | Both counts small and about the same (keep-alives and status reports). A Dot streaming its microphone sends hundreds of packets a minute | ☐ |
+| B24 | Private listening | Say "Jarvis, what time is it" in one breath | The whole question is heard (check **Last heard** on the Devices page), not just "time is it" | ☐ |
+| B25 | Private listening | Say "Jarvis" while JARVIS is speaking a long answer | It stops talking and listens | ☐ |
+| B26 | Private listening | On the Voice page set **Keep listening for a follow-up** to a few seconds, ask something, then speak again straight after the reply | The answer is heard without saying "Jarvis" again; afterwards the Dot is back to *Heard on this device* | ☐ |
 
 ## C. After the test
 

@@ -29,7 +29,7 @@
 | Workload | Feasible on the Dot? | Decision |
 |---|---|---|
 | Audio capture, AEC, beamforming, LED rendering, buttons | Yes — the EchoMuse daemon already does it within 512 MB | **On device** |
-| Wake word (openWakeWord) | Yes — EchoMuse can score on device; TECHO5 reports microWakeWord at ~30 % of one core | v0.1: **on the JARVIS host** (works with any model, needs no firmware change). On-device scoring is a planned upgrade |
+| Wake word (openWakeWord) | Yes. EchoMuse scores it on the Dot (upstream: about 0.4 of a core, always) with the runtime and models its setup wizard installs, "Hey Jarvis" included | **On the Dot** since 14 December 2026 (private listening, [EchoMuse `docs/listening.md`](https://github.com/wilbowes/echomuse/blob/main/docs/listening.md)): nothing leaves the Dot until it hears "Jarvis". Implemented and tested against a simulated Dot only (`tests/test_private_listening.py`). The owner can choose to stream to the host instead (Settings → Security) |
 | Voice activity detection | Yes (Silero VAD on device in EchoMuse) | Device-side when available, host-side energy/Silero VAD otherwise |
 | Speech recognition (Whisper) | Technically possible for `tiny` models, but competes with the audio pipeline for 512 MB and 4 slow cores; no published benchmark exists | **Off-loaded to the JARVIS host** (or a Wyoming server) |
 | Speech synthesis (Piper) | Possible for low-quality voices; no published benchmark | **Off-loaded to the JARVIS host** |
@@ -38,7 +38,10 @@
 
 The Dot therefore behaves as an independent JARVIS device (its own wake word, LEDs, buttons,
 voice) while the heavy processing runs on an existing computer on the same network. This is
-the split the brief allows when the hardware cannot handle a task.
+the split the brief allows when the hardware cannot handle a task. JARVIS itself can't move onto
+the Dot: with local speech recognition and speech output it used 590–680 MB of memory on an
+x86_64 computer in the [benchmarks](../reports/benchmark-report.md), more than the Dot's 512 MB,
+which its own audio pipeline already shares.
 
 ## Other Echo Dots, including the owner's 3rd Gen with Clock
 

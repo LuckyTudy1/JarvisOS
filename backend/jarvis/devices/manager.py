@@ -160,9 +160,7 @@ class DeviceManager:
         """Several devices in earshot may hear the same wake word; only the best one answers."""
         window = self.rt.config.devices.arbitration_window_ms / 1000
         if window <= 0 or len(self.pipelines) <= 1:
-            pipe = self.pipelines.get(conn.id)
-            if pipe:
-                await pipe.on_wake(score, source)
+            await self._answer(conn, score, source)
             return
         self._pending_wakes.append((conn, score, source))
         if self._arbitration is None or self._arbitration.done():
@@ -177,9 +175,15 @@ class DeviceManager:
         if len(wakes) > 1:
             log.info("wake arbitration: %s won (%.2f) over %s", conn.name, score,
                      ", ".join(f"{c.name} {s:.2f}" for c, s, _ in wakes if c is not conn))
+        for other, _, _ in wakes:
+            if other is not conn:
+                await other.decline_wake("ceded")
+        await self._answer(conn, score, source)
+
+    async def _answer(self, conn: DeviceConnection, score: float, source: str) -> None:
         pipe = self.pipelines.get(conn.id)
-        if pipe:
-            await pipe.on_wake(score, source)
+        if not (pipe and await pipe.on_wake(score, source)):
+            await conn.decline_wake("busy")
 
     # ------------------------------------------------------------------ alerts
     def _targets(self, device_id: str | None) -> list[VoicePipeline]:

@@ -179,6 +179,8 @@ export interface LiveDevice {
   led_history?: string[];
   audio_log?: { channel?: string; text?: string; kind?: string; ts?: number; [k: string]: unknown }[];
   voice?: VoiceState;
+  /** Where the wake word is heard (Echo Link devices only). */
+  wake_word?: { mode: "private" | "waiting" | "button_only" | "streams" | "off" | "none"; reason?: string };
 }
 
 export interface Device {

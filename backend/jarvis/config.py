@@ -275,6 +275,11 @@ class DevicesConfig(_Section):
     # EchoMuse controller's server.pem and server.key. The port is EchoMuse's default; 0 = off.
     echolink_tls_dir: str = "echomuse-tls"
     echolink_tls_port: int = Field(8770, ge=0, le=65535)
+    # Where an Echo Dot's wake word is heard. "private": the Dot listens for "Jarvis" itself
+    # and sends no audio until it hears it (needs EchoMuse firmware that announces
+    # oww_local_only). "stream": the Dot streams its microphone to JARVIS all the time and
+    # JARVIS listens for the wake word, as it does for jarvis-device microphones.
+    echo_listening: Literal["private", "stream"] = "private"
 
 
 class PrivacyConfig(_Section):

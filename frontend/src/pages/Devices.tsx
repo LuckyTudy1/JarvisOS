@@ -148,6 +148,23 @@ export default function Devices() {
   );
 }
 
+function wakeWordLabel(w: NonNullable<LiveDevice["wake_word"]>): string {
+  switch (w.mode) {
+    case "private":
+      return "Heard on this device. Nothing is sent until it hears “Jarvis”.";
+    case "waiting":
+      return "Waiting for the device to say it is listening. Nothing is sent meanwhile.";
+    case "button_only":
+      return `Not available on this device${w.reason ? ` (${w.reason})` : ""}. The action button still works.`;
+    case "streams":
+      return "Heard by JARVIS on this computer. The microphone is sent here all the time.";
+    case "off":
+      return "Off. Use the action button.";
+    default:
+      return "No microphone";
+  }
+}
+
 function DeviceBody({ device }: { device: Device }) {
   const live: LiveDevice | null = device.live;
   return (
@@ -163,6 +180,7 @@ function DeviceBody({ device }: { device: Device }) {
       <KeyValue
         items={[
           ["Volume", live ? `${live.volume}%` : "–"],
+          ...(live?.wake_word ? [["Wake word", wakeWordLabel(live.wake_word)] as [string, string]] : []),
           ["Capabilities", (device.capabilities ?? []).join(", ") || "–"],
           ["Software", device.software_version || "–"],
           ["Last seen", device.online ? "now" : fmtTime(device.last_seen)],

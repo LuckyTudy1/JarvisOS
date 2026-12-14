@@ -111,29 +111,32 @@ class VoicePipeline:
         self._publish("voice.state", state=state)
 
     # ------------------------------------------------------------------ inputs
-    async def on_wake(self, score: float = 1.0, source: str = "device") -> None:
+    async def on_wake(self, score: float = 1.0, source: str = "device") -> bool:
+        """Start a turn. Returns False if the wake was ignored (muted, or already in a turn)."""
         if self.device.muted:
-            return
+            return False
         if self._ringing:
             # Waking during an alarm stops the sound so the user can be heard ("snooze", "stop").
             await self.stop_ringing_sound()
         if self.state == "speaking":
             await self.interrupt()
         elif self.state in ("listening", "processing"):
-            return
+            return False
         if self._initial_training and not self._initial_training_due():
             # finished or stopped on another device
             self._initial_training = self._training_intro = self.training_mode = False
         self._publish("voice.wake", score=score, source=source)
         if self._training_intro:
             self._training_intro = False
+            await self.device.decline_wake("intro")  # the intro is spoken first; the turn starts after it
             await self.led("wake")
             await self.play_cue("activation")
             await self._speak_one(TRAINING_INTRO)
             if not self._interrupt.is_set():
                 await self.begin_listening(wake=False, timeout=8.0)
-            return
+            return True
         await self.begin_listening(wake=True)
+        return True
 
     async def begin_listening(self, wake: bool = False, timeout: float | None = None) -> None:
         self._audio.clear()
@@ -161,8 +164,10 @@ class VoicePipeline:
         # Host-side wake word: when idle, and while speaking if the device cancels its own echo
         # (otherwise JARVIS saying "Jarvis" could wake itself).
         if self.state == "idle" or (self.state == "speaking" and self.device.has("aec")):
+            if self.device.muted or self.device.has("wake_on_device"):
+                return  # a device that hears the wake word itself reports it; nothing to score here
             wake = self._wake_detector()
-            if wake is not None and not self.device.muted and not self.device.has("wake_on_device"):
+            if wake is not None:
                 dets = await asyncio.to_thread(wake.process, pcm16k)
                 if dets:
                     await self.rt.devices.report_wake(self.device, dets[0].score, source="host")
