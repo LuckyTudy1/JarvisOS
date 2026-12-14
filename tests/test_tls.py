@@ -66,7 +66,7 @@ def test_https_control_centre_and_wss_device(tmp_path):
     trust = ssl.create_default_context(cafile=str(cert))
     try:
         with httpx.Client(verify=trust) as http:
-            for _ in range(120):
+            for _ in range(240):  # up to a minute: JARVIS took 35 s to start on emulated ARM
                 try:
                     if http.get(base + "/api/v1/health").status_code == 200:
                         break
